@@ -1,0 +1,52 @@
+/* Mandorla dark theme: color variables only. Load after base.css. */
+
+.root {
+   /* Surfaces and text */
+   -mnd-bg: #1E1E1E;
+   -mnd-surface: #2D2D2D;
+   -mnd-surface-hover: #353535;
+   -mnd-border: #3A3A3A;
+   -mnd-divider: #363636;
+   -mnd-text: #E0E0E0;
+   -mnd-text-secondary: #B0B0B0;
+   -mnd-text-tertiary: #707070;
+
+   /* Interaction */
+   -mnd-focus: #58A6FF;
+   -mnd-on-accent: #1E1E1E;
+   -mnd-selection-bg: #1A3A52;
+   -mnd-selection-text: #58A6FF;
+   -mnd-selection-bg-inactive: #232F3A;
+   -mnd-hover: #333333;
+   -mnd-disabled: #505050;
+   -mnd-disabled-bg: #262626;
+   -mnd-thumb: #4E4E4E;
+   -mnd-thumb-hover: #626262;
+   -mnd-tooltip-bg: #0F0F0F;
+   -mnd-header-bg-inactive: #272727;
+
+   /* Status */
+   -mnd-error: #F85149;
+   -mnd-warning: #FFA657;
+   -mnd-success: #3FB950;
+   -mnd-info: #79C0FF;
+   -mnd-error-bg: #4A1F1D;
+   -mnd-warning-bg: #4A3320;
+   -mnd-success-bg: #1F3A25;
+   -mnd-info-bg: #1F3547;
+
+   /* Typography */
+   -mnd-font-family: "Segoe UI";
+   -mnd-font-mono: "Consolas";
+
+   /* Spacing scale (base unit 4px): xs 4, sm 8, md 12, lg 16, xl 24, xxl 32 */
+
+   /* Sizing */
+   -mnd-button-height: 32px;
+   -mnd-table-row-height: 24px;
+   -mnd-panel-border-width: 1px;
+   -mnd-panel-border-width-active: 2px;
+   -mnd-toolbar-height: 32px;
+   -mnd-status-bar-height: 24px;
+   -mnd-path-bar-height: 28px;
+}

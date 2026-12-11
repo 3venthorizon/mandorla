@@ -1,0 +1,16 @@
+# Mandorla Project Guide
+
+## Java Code Conventions
+
+This project uses **Checkstyle** to enforce Java conventions. The configuration is defined in `checkstyle.xml` at the project root.
+
+### Key conventions:
+- **Indentation**: 3 spaces (not 4)
+- **Line length**: Maximum 120 characters
+- **Null-safe comparisons**: Use `EqualsAvoidNull` pattern for equals checks
+- **Modifier order**: Follow standard Java conventions (public/private, static, final, etc.)
+- **Braces**: Required for loops (but single-line statements allowed)
+- **Array type style**: Use `int[]` not `int []`
+- **Lambda expressions**: Block-bodied lambdas should not be used as direct method/constructor arguments—extract to a variable or use expression lambdas instead
+
+Checkstyle will validate these rules automatically in your IDE and build process.
