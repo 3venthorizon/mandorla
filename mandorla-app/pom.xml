@@ -27,6 +27,12 @@
             <artifactId>javafx-maven-plugin</artifactId>
             <configuration>
                <mainClass>com.devlambda.mandorla.app/com.devlambda.mandorla.app.Main</mainClass>
+               <launcher>mandorla</launcher>
+               <jlinkImageName>mandorla</jlinkImageName>
+               <jlinkZipName>mandorla</jlinkZipName>
+               <noManPages>true</noManPages>
+               <noHeaderFiles>true</noHeaderFiles>
+               <stripDebug>true</stripDebug>
             </configuration>
          </plugin>
       </plugins>

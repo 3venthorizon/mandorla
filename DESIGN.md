@@ -177,6 +177,6 @@ Decided: package `com.devlambda.mandorla`, external F4 editor, no plugin API in 
 - Hidden files follow the OS definition: on Windows only entries with the hidden attribute, so dot-folders are visible.
 - Key dispatch uses a scene-level filter and a text-field guard (only F-keys dispatch while typing); `Mod+C/V/X` aliases arrive with M2.
 - The window title bar stays light under the dark theme (it belongs to the OS).
-- jlink/jpackage with JPMS is still untested (see section 7).
+- jlink with JPMS works (`./mvnw -pl mandorla-app javafx:jlink` produces a 90 MB runtime image, 29 MB zip, that starts and shows the panels; only `core`, `ui`, `app` and the JavaFX modules are in it). Still open: dependencies without a module descriptor (e.g. commons-compress for archives in M5) and `jpackage` installers (M6). The image start-up prints a JavaFX native-access warning; add `--enable-native-access=javafx.graphics` to the launcher options.
 
 **Next: M2 Operations** (F5 copy, F6 move/rename, F7 mkdir, F8 delete to trash, selection marks, operation queue with progress and conflict handling).
