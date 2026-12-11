@@ -21,7 +21,7 @@ public final class PanelCommands {
     * @param opener opens a file that is not a directory (the application passes the OS default handler)
     */
    public static void register(CommandRegistry registry, Workspace workspace, Consumer<Path> opener) {
-      registry.register(Command.of("panel.switch", "Switch panel", workspace::switchActive, "Tab"));
+      registry.register(Command.of("panel.switch", "Switch panel", workspace::switchActive, "Tab", "Shift+Tab"));
       registry.register(Command.of("panel.open", "Open", () -> open(workspace.active(), opener), "Enter"));
       registry.register(Command.of("panel.up", "Parent folder", () -> workspace.active().goUp(), "Backspace")
             .enabledWhen(() -> workspace.active().canGoUp()));

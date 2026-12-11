@@ -256,6 +256,7 @@ A modern, keyboard-first design system for the dual-panel file manager. Emphasiz
 - Panels are inactive by default; `PanelView` adds the `active` style class to the active one
 - Component style classes: `.panel-view`, `.panel-header`, `.panel-footer`, `.key-bar`, `.status-bar`, `.primary`, `.secondary`/`.tertiary` (labels), `.mono`, `.row-only-here`/`.row-newer`/`.row-different` (compare highlighting), `.text-*`, `.bg-*`
 - Avoid hardcoded colors; always use variables
+- Only colors, fonts and other theme-dependent values are variables. Lengths (heights, border widths) are written literally in `base.css`: JavaFX fails to resolve a variable used as a length (`ClassCastException ... cannot be cast to Size` when it is looked up for `-fx-border-width`)
 - Layout concerns CSS cannot express (equal-width key bar buttons) are handled in code with HBox/GridPane constraints
 
 ### 8.2 Platform-Specific Tweaks

@@ -160,8 +160,23 @@ Implementation: `Command` holds a list of `KeyBinding(mod, shift, alt, key)` ins
 
 Decided: package `com.devlambda.mandorla`, external F4 editor, no plugin API in v1, Maven wrapper included, git repo.
 
-## 8. First steps
-0. `git init`, `.gitignore`, Maven wrapper.
-1. Parent pom + `core`, `ui`, `app`; empty JavaFX window via `./mvnw javafx:run`, Checkstyle enforced.
-2. `FsEntry`, `PathPolicy`, `DirectoryService` and `PanelState` (with its listener API) with tests on `jimfs`.
-3. `PanelPair` with two listing panels, Tab switching and navigation (M1).
+## 8. Status
+
+**Done**
+- Scaffold: git repo, Maven wrapper, parent pom, `core`, `ui`, `app`, Checkstyle enforced.
+- **M1 Panels**, verified by 44 core tests and by driving the running app: two panels, active/inactive styling, details table (name, size, modified), sort by header click, natural name order with folders first, Tab/Shift+Tab to switch, Enter to open (folders navigate, files go to the OS default application), Backspace to go up (cursor returns to the folder just left), back/forward (Alt+Left/Right), refresh (`Mod+R`), hidden-file toggle (`Mod+Period`), path bar (`Mod+L`, Enter to go, Esc to cancel), drive menu (Alt+F1 left, Alt+F2 right), double-click to open, load progress and errors in the panel footer, light/dark theme following the OS (`Platform.getPreferences()` confirmed to exist in JavaFX 25).
+
+**M1 deviations from this document**
+- `PathPolicy` is not written yet; nothing in M1 needed it. It arrives with the first feature that does (case-insensitive name collisions in M2).
+- No file-system watcher yet; panels refresh on demand. Watching comes with M2's operations, which change directories.
+- Only the first batch (500 entries) of a directory is published while it loads; the complete sorted listing replaces it when the load finishes.
+- The selection (Ins/Space marks) is M2; M1 has only the cursor.
+
+**Known issues / to check**
+- Probing drive letters (`Roots.of`) runs on the UI thread when the drive menu opens; a disconnected network drive could stall it (A:\ and B:\ show up on the development machine).
+- Hidden files follow the OS definition: on Windows only entries with the hidden attribute, so dot-folders are visible.
+- Key dispatch uses a scene-level filter and a text-field guard (only F-keys dispatch while typing); `Mod+C/V/X` aliases arrive with M2.
+- The window title bar stays light under the dark theme (it belongs to the OS).
+- jlink/jpackage with JPMS is still untested (see section 7).
+
+**Next: M2 Operations** (F5 copy, F6 move/rename, F7 mkdir, F8 delete to trash, selection marks, operation queue with progress and conflict handling).

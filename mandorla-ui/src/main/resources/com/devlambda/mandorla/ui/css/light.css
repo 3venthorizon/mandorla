@@ -38,15 +38,4 @@
    /* Typography */
    -mnd-font-family: "Segoe UI";
    -mnd-font-mono: "Consolas";
-
-   /* Spacing scale (base unit 4px): xs 4, sm 8, md 12, lg 16, xl 24, xxl 32 */
-
-   /* Sizing */
-   -mnd-button-height: 32px;
-   -mnd-table-row-height: 24px;
-   -mnd-panel-border-width: 1px;
-   -mnd-panel-border-width-active: 2px;
-   -mnd-toolbar-height: 32px;
-   -mnd-status-bar-height: 24px;
-   -mnd-path-bar-height: 28px;
 }

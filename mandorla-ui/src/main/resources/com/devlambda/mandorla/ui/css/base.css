@@ -10,6 +10,7 @@
    -fx-text-fill: -mnd-text;
    -fx-focus-color: -mnd-focus;
    -fx-faint-focus-color: transparent;
+   -fx-table-cell-border-color: -mnd-divider;
    -fx-control-inner-background: -mnd-bg;
    -fx-background-color: -mnd-bg;
 }
@@ -19,7 +20,7 @@
    -fx-padding: 6px 12px;
    -fx-font-size: 11pt;
    -fx-font-weight: 500;
-   -fx-min-height: -mnd-button-height;
+   -fx-min-height: 32px;
    -fx-background-color: -mnd-surface;
    -fx-text-fill: -mnd-text;
    -fx-border-color: -mnd-border;
@@ -103,7 +104,7 @@
 }
 
 .table-view .table-row-cell {
-   -fx-cell-size: -mnd-table-row-height;
+   -fx-cell-size: 24px;
    -fx-padding: 2px 4px;
    -fx-background-color: -mnd-bg;
    -fx-text-fill: -mnd-text;
@@ -113,12 +114,6 @@
 .table-view .table-row-cell:filled:selected {
    -fx-background-color: -mnd-selection-bg;
    -fx-text-fill: -mnd-selection-text;
-}
-
-.table-view .table-row-cell:filled:selected:focused {
-   -fx-background-color: -mnd-selection-bg;
-   -fx-border-color: -mnd-focus;
-   -fx-border-width: 2px;
 }
 
 .table-view .table-row-cell:filled:hover {
@@ -135,6 +130,16 @@
 
 .table-view .table-cell {
    -fx-text-fill: -mnd-text;
+   -fx-border-color: transparent -mnd-divider transparent transparent;
+   -fx-border-width: 0 1 0 0;
+}
+
+.table-view .table-cell.numeric {
+   -fx-alignment: center-right;
+}
+
+.table-row-cell.directory {
+   -fx-font-weight: 600;
 }
 
 .table-view .column-header {
@@ -149,6 +154,10 @@
 
 .table-view .column-header:hover {
    -fx-background-color: -mnd-surface-hover;
+}
+
+.table-view .column-header .label {
+   -fx-alignment: center-left;
 }
 
 .table-view .filler {
@@ -275,6 +284,28 @@
    -fx-border-width: 1 0 0 0;
 }
 
+/* Menu button (drive selector) */
+.menu-button {
+   -fx-background-color: -mnd-surface;
+   -fx-border-color: -mnd-border;
+   -fx-border-width: 1px;
+   -fx-background-radius: 2px;
+   -fx-border-radius: 2px;
+   -fx-min-height: 28px;
+}
+
+.menu-button > .label {
+   -fx-text-fill: -mnd-text;
+}
+
+.menu-button > .arrow-button > .arrow {
+   -fx-background-color: -mnd-text-secondary;
+}
+
+.menu-button:hover {
+   -fx-background-color: -mnd-hover;
+}
+
 /* Choice box, combo box, spinner */
 .choice-box,
 .combo-box,
@@ -398,12 +429,12 @@
 .panel-view {
    -fx-background-color: -mnd-bg;
    -fx-border-color: -mnd-border;
-   -fx-border-width: -mnd-panel-border-width;
+   -fx-border-width: 1px;
 }
 
 .panel-view.active {
    -fx-border-color: -mnd-focus;
-   -fx-border-width: -mnd-panel-border-width-active;
+   -fx-border-width: 2px;
 }
 
 .panel-view .table-view {
@@ -425,7 +456,7 @@
    -fx-border-color: -mnd-border;
    -fx-border-width: 0 0 1 0;
    -fx-padding: 4px 8px;
-   -fx-min-height: -mnd-path-bar-height;
+   -fx-min-height: 28px;
 }
 
 .panel-view.active .panel-header {
@@ -442,7 +473,7 @@
    -fx-background-color: -mnd-surface;
    -fx-border-color: -mnd-border;
    -fx-border-width: 1 0 0 0;
-   -fx-min-height: -mnd-toolbar-height;
+   -fx-min-height: 32px;
    -fx-padding: 0;
 }
 
@@ -464,7 +495,7 @@
    -fx-background-color: -mnd-surface;
    -fx-border-color: -mnd-border;
    -fx-border-width: 1 0 0 0;
-   -fx-min-height: -mnd-status-bar-height;
+   -fx-min-height: 24px;
    -fx-padding: 0 4px;
 }
 
