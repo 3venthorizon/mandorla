@@ -7,8 +7,10 @@ import java.util.concurrent.Executors;
 
 import com.devlambda.mandorla.core.AppInfo;
 import com.devlambda.mandorla.core.command.CommandRegistry;
+import com.devlambda.mandorla.core.command.FileCommands;
 import com.devlambda.mandorla.core.command.PanelCommands;
 import com.devlambda.mandorla.core.fs.DirectoryService;
+import com.devlambda.mandorla.core.operation.OperationEngine;
 import com.devlambda.mandorla.core.panel.PanelState;
 import com.devlambda.mandorla.core.panel.Workspace;
 
@@ -40,6 +42,8 @@ public class MandorlaApplication extends Application {
       CommandRegistry registry = new CommandRegistry();
       PanelCommands.register(registry, workspace, this::openWithDefaultApplication, this::askPattern);
       MainWindow window = new MainWindow(workspace, registry);
+      FileCommands.register(registry, workspace,
+            new OperationController(stage, new OperationEngine(loadExecutor), window.dock()));
 
       Scene scene = new Scene(window, WIDTH, HEIGHT);
       new ThemeManager(scene).install();
@@ -69,6 +73,8 @@ public class MandorlaApplication extends Application {
    }
 
    private Optional<String> askPattern(String title) {
-      return PatternPrompt.ask(primaryStage, title);
+      String header = title + " matching (wildcards * and ?; separate several with ; )";
+
+      return Dialogs.askText(primaryStage, title, header, "Pattern:", "*");
    }
 }

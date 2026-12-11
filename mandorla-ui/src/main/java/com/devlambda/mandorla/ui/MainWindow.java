@@ -7,15 +7,17 @@ import com.devlambda.mandorla.core.panel.Workspace.Side;
 
 import javafx.scene.control.SplitPane;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.VBox;
 
 /**
- * The main window content: the two panels side by side.
+ * The main window content: the two panels side by side, with the running operations and the F-key bar below.
  */
 public final class MainWindow extends BorderPane {
 
    private final Workspace workspace;
    private final PanelView leftView;
    private final PanelView rightView;
+   private final OperationsDock dock = new OperationsDock();
 
    public MainWindow(Workspace workspace, CommandRegistry registry) {
       this.workspace = workspace;
@@ -26,7 +28,12 @@ public final class MainWindow extends BorderPane {
       SplitPane panels = new SplitPane(leftView, rightView);
       panels.setDividerPositions(0.5);
       setCenter(panels);
+      setBottom(new VBox(dock, new KeyBar(registry, this::focusActivePanel)));
       registerCommands(registry);
+   }
+
+   public OperationsDock dock() {
+      return dock;
    }
 
    public void focusActivePanel() {

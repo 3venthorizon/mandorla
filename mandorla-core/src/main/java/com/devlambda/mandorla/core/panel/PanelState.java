@@ -137,8 +137,13 @@ public class PanelState {
 
    /** Reloads the current folder, keeping the cursor where possible. */
    public void refresh() {
+      refresh(cursor);
+   }
+
+   /** Reloads the current folder and puts the cursor on {@code cursorHint} if that entry exists afterwards. */
+   public void refresh(Path cursorHint) {
       if (location != null) {
-         start(location, cursor, Mode.PUSH);
+         start(location, cursorHint, Mode.PUSH);
       }
    }
 

@@ -11,6 +11,8 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.devlambda.mandorla.core.fs.FileNames;
+
 /**
  * Turns an {@link Operation} into a {@link Plan}. Looks at the file system (walks folders, compares volumes) but
  * changes nothing.
@@ -75,7 +77,7 @@ final class OperationPlanner {
    private static void planRename(Operation.Rename rename, List<Step> steps) {
       String name = rename.newName();
 
-      if (name.isBlank() || name.contains("/") || name.contains("\\") || ".".equals(name) || "..".equals(name)) {
+      if (!FileNames.isValid(name)) {
          throw new IllegalArgumentException("Not a valid file name: '" + name + "'");
       }
 

@@ -179,4 +179,17 @@ Decided: package `com.devlambda.mandorla`, external F4 editor, no plugin API in 
 - The window title bar stays light under the dark theme (it belongs to the OS).
 - jlink with JPMS works (`./mvnw -pl mandorla-app javafx:jlink` produces a 90 MB runtime image, 29 MB zip, that starts and shows the panels; only `core`, `ui`, `app` and the JavaFX modules are in it). Still open: dependencies without a module descriptor (e.g. commons-compress for archives in M5) and `jpackage` installers (M6). The image start-up prints a JavaFX native-access warning; add `--enable-native-access=javafx.graphics` to the launcher options.
 
-**Next: M2 Operations** (F5 copy, F6 move/rename, F7 mkdir, F8 delete to trash, selection marks, operation queue with progress and conflict handling).
+**M2 Operations: done so far** (verified by 118 core tests and by driving the running app against a scratch folder)
+- **Marking:** Ins/Space mark and move down, `Mod+A` all, `Mod+Shift+A` none, `+`/`-` (numpad or main keyboard) mark/unmark by wildcard pattern (`*.txt;*.md`), `*` invert files. Marks are cleared on navigation and after an operation, survive a refresh, and are dropped for entries that disappear or are hidden. The footer shows "N marked (size) of M".
+- **Operation engine** (`core.operation`): an `Operation` (copy, move, delete, make folder, rename) is planned into steps with known totals, then run by an `OperationRunner`; jobs queue and run one at a time. Contents are written to a `.mandorla-part` file and moved into place, so a failed or cancelled copy leaves no partial target. Move is a rename within one volume and copy-then-delete across volumes or when merging into an existing folder (entries that were skipped stay in the source). Links are copied as links and never followed on delete. Conflicts offer overwrite, skip, keep both (`name (2).ext`), overwrite if newer, abort, each with "apply to all"; errors offer retry, skip, skip all, abort.
+- **Commands:** F5 or `Mod+C`/`Mod+V` copy, F6 or `Mod+X` move (both to the other panel's folder, editable in a dialog), F2 or Shift+F6 rename (the entry under the cursor), F7 new folder, F8 or Shift+F8 delete with confirmation. Delete is **permanent** until trash support exists (the confirmation says so).
+- **UI:** the F-key bar (clickable), a dock above it listing running operations with progress and Cancel, dialogs for target, name, delete, conflict and error. A worker thread that needs an answer blocks until the dialog is answered.
+
+**M2 still to do**
+- **Trash:** F8 should move to the Recycle Bin/Trash and Shift+F8 delete permanently; needs a platform service (FFM on Windows).
+- **Undo** for move, rename, new folder and trash, with an `UndoStep` journal.
+- **Directory watcher** so panels update by themselves when operations (or other programs) change a folder; today the panels reload after an operation.
+- Copy to a different file name, and a pause button.
+- Known rough edge: a copy or move of many small files reports progress per step, so the byte bar can sit at zero for folders of empty files.
+
+**Next:** trash, then undo and the watcher, then M3 (viewer, bookmarks, quick filter, command line).

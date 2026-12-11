@@ -555,3 +555,14 @@
 .bg-info {
    -fx-background-color: -mnd-info-bg;
 }
+
+/* Running operations */
+.operations-dock {
+   -fx-background-color: -mnd-surface;
+   -fx-border-color: -mnd-border;
+   -fx-border-width: 1 0 0 0;
+}
+
+.operation-row {
+   -fx-padding: 6px 12px;
+}
