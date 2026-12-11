@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +32,7 @@ class PanelCommandsTest {
    private FileSystem fileSystem;
    private Path root;
    private Workspace workspace;
+   private String patternAnswer;
 
    @BeforeEach
    void setUp() throws IOException {
@@ -38,12 +40,13 @@ class PanelCommandsTest {
       root = fileSystem.getPath("/work");
       Files.createDirectories(root.resolve("folder"));
       Files.writeString(root.resolve("notes.txt"), "x");
+      Files.writeString(root.resolve("readme.md"), "x");
       Files.writeString(root.resolve(".hidden"), "x");
 
       workspace = new Workspace(newPanel(), newPanel());
       workspace.left().navigate(root);
       workspace.right().navigate(root);
-      PanelCommands.register(registry, workspace, opened::add);
+      PanelCommands.register(registry, workspace, opened::add, title -> Optional.ofNullable(patternAnswer));
    }
 
    @AfterEach
@@ -127,6 +130,69 @@ class PanelCommandsTest {
 
       run("Mod+Period");
       assertFalse(workspace.left().showHidden());
+   }
+
+   @Test
+   void insertMarksTheCursorEntryAndMovesDown() {
+      workspace.left().setCursor(root.resolve("folder"));
+
+      run("Insert");
+
+      assertEquals(Set.of(root.resolve("folder")), workspace.left().marked());
+      assertEquals(Optional.of(root.resolve("notes.txt")), workspace.left().cursor());
+      assertTrue(workspace.right().marked().isEmpty());
+   }
+
+   @Test
+   void spaceBehavesLikeInsert() {
+      workspace.left().setCursor(root.resolve("notes.txt"));
+
+      run("Space");
+
+      assertEquals(Set.of(root.resolve("notes.txt")), workspace.left().marked());
+   }
+
+   @Test
+   void markAllAndClear() {
+      run("Mod+A");
+      assertEquals(3, workspace.left().marked().size());
+
+      run("Mod+Shift+A");
+      assertTrue(workspace.left().marked().isEmpty());
+   }
+
+   @Test
+   void invertMarksFilesOnly() {
+      workspace.left().toggleMark(root.resolve("folder"));
+
+      run("Multiply");
+
+      assertEquals(Set.of(root.resolve("folder"), root.resolve("notes.txt"), root.resolve("readme.md")),
+            workspace.left().marked());
+   }
+
+   @Test
+   void patternPromptMarksAndUnmarksMatchingFiles() {
+      patternAnswer = "*.txt";
+      run("Add");
+      assertEquals(Set.of(root.resolve("notes.txt")), workspace.left().marked());
+
+      patternAnswer = "*.md";
+      run("Add");
+      assertEquals(Set.of(root.resolve("notes.txt"), root.resolve("readme.md")), workspace.left().marked());
+
+      patternAnswer = "NOTES.*";
+      run("Subtract");
+      assertEquals(Set.of(root.resolve("readme.md")), workspace.left().marked());
+   }
+
+   @Test
+   void cancelledPatternPromptChangesNothing() {
+      patternAnswer = null;
+
+      run("Add");
+
+      assertTrue(workspace.left().marked().isEmpty());
    }
 
    private PanelState newPanel() {

@@ -142,6 +142,11 @@
    -fx-font-weight: 600;
 }
 
+.table-view .table-row-cell.marked .table-cell {
+   -fx-text-fill: -mnd-warning;
+   -fx-font-weight: 600;
+}
+
 .table-view .column-header {
    -fx-background-color: -mnd-surface;
    -fx-text-fill: -mnd-text-secondary;

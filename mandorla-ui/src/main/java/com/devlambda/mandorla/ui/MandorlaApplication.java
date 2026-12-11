@@ -1,6 +1,7 @@
 package com.devlambda.mandorla.ui;
 
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -27,14 +28,17 @@ public class MandorlaApplication extends Application {
 
    private final ExecutorService loadExecutor = Executors.newVirtualThreadPerTaskExecutor();
 
+   private Stage primaryStage;
+
    public MandorlaApplication() {
    }
 
    @Override
    public void start(Stage stage) {
+      primaryStage = stage;
       Workspace workspace = new Workspace(newPanel(), newPanel());
       CommandRegistry registry = new CommandRegistry();
-      PanelCommands.register(registry, workspace, this::openWithDefaultApplication);
+      PanelCommands.register(registry, workspace, this::openWithDefaultApplication, this::askPattern);
       MainWindow window = new MainWindow(workspace, registry);
 
       Scene scene = new Scene(window, WIDTH, HEIGHT);
@@ -62,5 +66,9 @@ public class MandorlaApplication extends Application {
 
    private void openWithDefaultApplication(Path file) {
       getHostServices().showDocument(file.toUri().toString());
+   }
+
+   private Optional<String> askPattern(String title) {
+      return PatternPrompt.ask(primaryStage, title);
    }
 }

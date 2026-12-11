@@ -3,10 +3,13 @@ package com.devlambda.mandorla.core.panel;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -14,6 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import com.devlambda.mandorla.core.fs.DirectoryService;
 import com.devlambda.mandorla.core.fs.EntryOrder;
 import com.devlambda.mandorla.core.fs.FsEntry;
+import com.devlambda.mandorla.core.fs.NamePattern;
 import com.devlambda.mandorla.core.fs.SortKey;
 
 /**
@@ -35,6 +39,7 @@ public class PanelState {
    private final Executor callbackExecutor;
    private final NavigationHistory history = new NavigationHistory();
    private final List<PanelListener> listeners = new CopyOnWriteArrayList<>();
+   private final Set<Path> marked = new LinkedHashSet<>();
 
    private Path location;
    private List<FsEntry> loaded = new ArrayList<>();
@@ -144,6 +149,92 @@ public class PanelState {
       }
    }
 
+   /** Entries marked for an operation (Ins/Space, patterns); cleared when the panel changes folder. */
+   public Set<Path> marked() {
+      return Collections.unmodifiableSet(marked);
+   }
+
+   public boolean isMarked(Path path) {
+      return marked.contains(path);
+   }
+
+   /** Total size of the marked files; folders count as zero. */
+   public long markedSize() {
+      return entries.stream().filter(entry -> marked.contains(entry.path())).mapToLong(FsEntry::size).sum();
+   }
+
+   /**
+    * What an operation acts on: the marked entries in display order, or, when nothing is marked, the entry under the
+    * cursor.
+    */
+   public List<FsEntry> operationTargets() {
+      if (marked.isEmpty()) {
+         return cursorEntry().map(List::of).orElse(List.of());
+      }
+
+      return entries.stream().filter(entry -> marked.contains(entry.path())).toList();
+   }
+
+   public void toggleMark(Path path) {
+      Set<Path> next = new LinkedHashSet<>(marked);
+
+      if (!next.remove(path)) {
+         next.add(path);
+      }
+
+      setMarks(next);
+   }
+
+   /** Marks or unmarks the entry under the cursor and moves the cursor to the next entry, as Ins/Space do. */
+   public void toggleMarkAtCursorAndAdvance() {
+      if (cursor == null) {
+         return;
+      }
+
+      toggleMark(cursor);
+      List<Path> paths = entries.stream().map(FsEntry::path).toList();
+      int index = paths.indexOf(cursor);
+
+      if (index >= 0 && index + 1 < paths.size()) {
+         setCursor(paths.get(index + 1));
+      }
+   }
+
+   public void markAll() {
+      setMarks(new LinkedHashSet<>(entries.stream().map(FsEntry::path).toList()));
+   }
+
+   /** Marks the files (not folders) whose names match the pattern, keeping existing marks. */
+   public void markMatching(NamePattern pattern) {
+      Set<Path> next = new LinkedHashSet<>(marked);
+      matchingFiles(pattern).forEach(next::add);
+      setMarks(next);
+   }
+
+   /** Unmarks the files whose names match the pattern. */
+   public void unmarkMatching(NamePattern pattern) {
+      Set<Path> next = new LinkedHashSet<>(marked);
+      matchingFiles(pattern).forEach(next::remove);
+      setMarks(next);
+   }
+
+   /** Marks the unmarked files and unmarks the marked ones; folders keep their state. */
+   public void invertMarks() {
+      Set<Path> next = new LinkedHashSet<>(marked);
+
+      for (FsEntry entry : entries) {
+         if (!entry.isDirectory() && !next.remove(entry.path())) {
+            next.add(entry.path());
+         }
+      }
+
+      setMarks(next);
+   }
+
+   public void clearMarks() {
+      setMarks(Set.of());
+   }
+
    public void setSort(SortKey key, boolean ascending) {
       if (key == sortKey && ascending == this.ascending) {
          return;
@@ -243,6 +334,10 @@ public class PanelState {
       loaded = load.collected;
       load.committed = true;
       fire(PanelChange.LOCATION);
+
+      if (previous != null && !previous.equals(load.target)) {
+         setMarks(Set.of());
+      }
    }
 
    private void recordVisit(Path previous, Path target) {
@@ -262,6 +357,33 @@ public class PanelState {
          cursor = next;
          fire(PanelChange.CURSOR);
       }
+
+      if (!loading) {
+         pruneMarks();
+      }
+   }
+
+   /** Drops marks of entries that are gone or hidden. Not done while loading, when the listing is partial. */
+   private void pruneMarks() {
+      Set<Path> visible = new LinkedHashSet<>(entries.stream().map(FsEntry::path).toList());
+      Set<Path> next = new LinkedHashSet<>(marked);
+      next.retainAll(visible);
+      setMarks(next);
+   }
+
+   private void setMarks(Set<Path> next) {
+      if (!marked.equals(next)) {
+         marked.clear();
+         marked.addAll(next);
+         fire(PanelChange.MARKS);
+      }
+   }
+
+   private List<Path> matchingFiles(NamePattern pattern) {
+      return entries.stream()
+            .filter(entry -> !entry.isDirectory() && pattern.matches(entry.name()))
+            .map(FsEntry::path)
+            .toList();
    }
 
    private boolean isVisible(FsEntry entry) {

@@ -19,6 +19,7 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
@@ -27,6 +28,7 @@ import javafx.scene.control.TableColumn.SortType;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -43,6 +45,8 @@ public final class PanelView extends BorderPane {
 
    private static final String ACTIVE_STYLE_CLASS = "active";
    private static final String DIRECTORY_STYLE_CLASS = "directory";
+   private static final String MARKED_STYLE_CLASS = "marked";
+   private static final int SCROLL_CONTEXT_ROWS = 3;
    private static final String ERROR_STYLE_CLASS = "text-error";
    private static final double NAME_WIDTH = 320;
    private static final double SIZE_WIDTH = 90;
@@ -149,6 +153,7 @@ public final class PanelView extends BorderPane {
          case LOCATION -> showLocation();
          case ENTRIES -> showEntries();
          case CURSOR -> selectCursor();
+         case MARKS -> showMarks();
          case SORT -> showSortColumn();
          case LOADING, ERROR, FILTER -> showFooter();
       }
@@ -180,9 +185,24 @@ public final class PanelView extends BorderPane {
          boolean wasUpdating = updating;
          updating = true;
          table.getSelectionModel().select(index);
-         table.scrollTo(index);
+
+         if (!isRowFullyVisible(index)) {
+            table.scrollTo(Math.max(0, index - SCROLL_CONTEXT_ROWS));
+         }
+
          updating = wasUpdating;
       }
+   }
+
+   private boolean isRowFullyVisible(int index) {
+      if (table.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
+         IndexedCell<?> first = flow.getFirstVisibleCell();
+         IndexedCell<?> last = flow.getLastVisibleCell();
+
+         return first != null && last != null && index > first.getIndex() && index < last.getIndex();
+      }
+
+      return false;
    }
 
    private int cursorIndex() {
@@ -198,6 +218,11 @@ public final class PanelView extends BorderPane {
       return -1;
    }
 
+   private void showMarks() {
+      table.refresh();
+      showFooter();
+   }
+
    private void showFooter() {
       footer.getStyleClass().remove(ERROR_STYLE_CLASS);
 
@@ -206,6 +231,9 @@ public final class PanelView extends BorderPane {
          footer.getStyleClass().add(ERROR_STYLE_CLASS);
       } else if (panel.loading()) {
          footer.setText("Loading...");
+      } else if (!panel.marked().isEmpty()) {
+         footer.setText(panel.marked().size() + " marked (" + EntryFormat.size(panel.markedSize()) + ") of "
+               + panel.entries().size());
       } else {
          long folders = panel.entries().stream().filter(FsEntry::isDirectory).count();
          footer.setText(folders + " folders, " + (panel.entries().size() - folders) + " files");
@@ -306,9 +334,14 @@ public final class PanelView extends BorderPane {
       protected void updateItem(FsEntry item, boolean empty) {
          super.updateItem(item, empty);
          getStyleClass().remove(DIRECTORY_STYLE_CLASS);
+         getStyleClass().remove(MARKED_STYLE_CLASS);
 
          if (!empty && item != null && item.isDirectory()) {
             getStyleClass().add(DIRECTORY_STYLE_CLASS);
+         }
+
+         if (!empty && item != null && panel.isMarked(item.path())) {
+            getStyleClass().add(MARKED_STYLE_CLASS);
          }
       }
 
