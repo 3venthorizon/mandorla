@@ -2,5 +2,6 @@ module com.devlambda.mandorla.core {
    exports com.devlambda.mandorla.core;
    exports com.devlambda.mandorla.core.command;
    exports com.devlambda.mandorla.core.fs;
+   exports com.devlambda.mandorla.core.operation;
    exports com.devlambda.mandorla.core.panel;
 }
