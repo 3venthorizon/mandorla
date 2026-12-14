@@ -14,3 +14,9 @@ This project uses **Checkstyle** to enforce Java conventions. The configuration 
 - **Lambda expressions**: Block-bodied lambdas should not be used as direct method/constructor arguments—extract to a variable or use expression lambdas instead
 
 Checkstyle will validate these rules automatically in your IDE and build process.
+
+### Comments
+- **Markdown doc comments** (JEP 467, Java 23+): write documentation comments with `///`, never `/** ... */`.
+- **Only when needed:** comment only what the code can't say: a non-obvious reason, a constraint, a workaround, a surprising edge case.
+- **No restating names:** never write a comment that repeats the name or signature. `CopyCommand` needs no "command that copies files"; a getter needs no "returns the X".
+- **No filler:** no Javadoc on every public member, no `@param`/`@return` lines that restate the parameter name.
