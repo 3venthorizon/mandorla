@@ -1,0 +1,93 @@
+package com.devlambda.mandorla.ui.view;
+
+import com.devlambda.mandorla.core.command.CommandRegistry;
+import com.devlambda.mandorla.core.command.DefaultCommands;
+import com.devlambda.mandorla.core.panel.PanelListener.Change;
+import com.devlambda.mandorla.core.panel.PanelModel;
+import com.devlambda.mandorla.core.panel.Side;
+import com.devlambda.mandorla.core.panel.Workspace;
+import com.devlambda.mandorla.ui.View;
+import com.devlambda.mandorla.ui.icon.IconSet;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executor;
+
+/// The window: `left tree | left panel | centre toolbar | right panel | right tree`, top bar, status bar.
+public final class MainView implements View {
+
+   public static final List<List<String>> TOOLBAR = List.of(
+         List.of(DefaultCommands.COPY, DefaultCommands.MOVE),
+         List.of(DefaultCommands.NEW_FOLDER, DefaultCommands.RENAME, DefaultCommands.DELETE),
+         List.of(DefaultCommands.SWAP, DefaultCommands.MIRROR, DefaultCommands.COMPARE),
+         List.of(DefaultCommands.VIEW, DefaultCommands.EDIT, DefaultCommands.TERMINAL));
+   public static final List<String> DIRECTIONAL = List.of(DefaultCommands.COPY, DefaultCommands.MOVE);
+
+   private final Workspace workspace;
+   private final CommandRegistry registry;
+   private final BorderPane root = new BorderPane();
+   private final Map<Side, PanelView> panels = new EnumMap<>(Side.class);
+   private final Map<Side, FolderTree> trees = new EnumMap<>(Side.class);
+   private final CenterToolbar toolbar;
+
+   public MainView(Workspace workspace, CommandRegistry registry, IconSet icons, Executor io, Executor ui) {
+      this.workspace = workspace;
+      this.registry = registry;
+      root.getStyleClass().add("main-view");
+      for (Side side : Side.values()) {
+         PanelModel panel = workspace.panel(side);
+         panels.put(side, new PanelView(panel, side, workspace, icons, this::open));
+         trees.put(side, new FolderTree(panel, side, workspace, icons, io, ui));
+         panel.addListener(this::panelChanged);
+      }
+      toolbar = new CenterToolbar(registry, workspace, icons, TOOLBAR, DIRECTIONAL, this::focusActive);
+      Node leftPanel = panels.get(Side.LEFT).node();
+      Node rightPanel = panels.get(Side.RIGHT).node();
+      HBox.setHgrow(leftPanel, Priority.ALWAYS);
+      HBox.setHgrow(rightPanel, Priority.ALWAYS);
+      HBox work = new HBox(trees.get(Side.LEFT).node(), leftPanel, toolbar.node(), rightPanel,
+            trees.get(Side.RIGHT).node());
+      work.getStyleClass().add("work-area");
+      root.setTop(new TopBar(registry, icons).node());
+      root.setCenter(work);
+      root.setBottom(new StatusBar(registry).node());
+      workspace.onActiveChanged(this::activeChanged);
+   }
+
+   @Override
+   public Node node() {
+      return root;
+   }
+
+   public void install(Scene scene) {
+      new KeyRouter(registry, workspace, toolbar::refresh).install(scene);
+   }
+
+   public void focusActive() {
+      panels.get(workspace.activeSide()).focus();
+   }
+
+   private void open() {
+      registry.find(DefaultCommands.OPEN).ifPresent(c -> c.run(workspace));
+   }
+
+   private void panelChanged(PanelModel panel, Change change) {
+      if (change == Change.LOCATION || change == Change.CURSOR) {
+         toolbar.refresh();
+      }
+   }
+
+   /// Keyboard focus follows the active side, unless it is already on that side (its tree, for instance).
+   private void activeChanged(Side side) {
+      Node focused = root.getScene() == null ? null : root.getScene().getFocusOwner();
+      if (!panels.get(side).contains(focused) && !trees.get(side).contains(focused)) {
+         panels.get(side).focus();
+      }
+   }
+}

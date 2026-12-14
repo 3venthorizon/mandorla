@@ -1,0 +1,557 @@
+/*
+ * All rules; colours only through the -mnd-* tokens of light.css / dark.css.
+ * Lengths are literal: JavaFX cannot resolve looked-up values as sizes.
+ * Panels always reserve their 3px frame, so activating a side changes colours only.
+ */
+
+.root {
+   -fx-background-color: -mnd-win;
+   -fx-font-size: 13px;
+   -fx-text-fill: -mnd-text;
+   -fx-focus-color: transparent;
+   -fx-faint-focus-color: transparent;
+   -fx-accent: -mnd-accent;
+   -fx-base: -mnd-card;
+   -fx-control-inner-background: -mnd-card;
+}
+
+.label {
+   -fx-text-fill: -mnd-text;
+}
+
+/* ---------- icons ---------- */
+
+.icon {
+   -fx-fill: transparent;
+   -fx-stroke: -mnd-text3;
+   -fx-stroke-width: 1.6;
+   -fx-stroke-line-cap: round;
+   -fx-stroke-line-join: round;
+}
+
+.icon-filled {
+   -fx-fill: -mnd-text3;
+   -fx-stroke: transparent;
+}
+
+.icon-filled.icon-folder {
+   -fx-fill: -mnd-folder;
+}
+
+/* ---------- top bar ---------- */
+
+.top-bar {
+   -fx-pref-height: 48;
+   -fx-min-height: 48;
+   -fx-padding: 0 16 0 16;
+   -fx-alignment: center-left;
+}
+
+.logo {
+   -fx-pref-width: 30;
+   -fx-pref-height: 20;
+   -fx-max-height: 20;
+}
+
+.logo-ring {
+   -fx-fill: transparent;
+   -fx-stroke: -mnd-accent;
+   -fx-stroke-width: 2;
+}
+
+.palette {
+   -fx-pref-width: 420;
+   -fx-max-width: 420;
+   -fx-pref-height: 30;
+   -fx-max-height: 30;
+   -fx-padding: 0 14 0 12;
+   -fx-spacing: 8;
+   -fx-alignment: center-left;
+   -fx-background-color: -mnd-card;
+   -fx-background-radius: 15;
+   -fx-border-color: -mnd-border;
+   -fx-border-radius: 15;
+   -fx-border-width: 1;
+}
+
+.palette .prompt,
+.palette .shortcut {
+   -fx-text-fill: -mnd-text3;
+}
+
+.palette .shortcut {
+   -fx-font-size: 11px;
+}
+
+.top-bar .icon-sliders {
+   -fx-stroke: -mnd-text2;
+}
+
+/* ---------- work area ---------- */
+
+.work-area {
+   -fx-spacing: 8;
+   -fx-padding: 0 8 0 8;
+}
+
+/* ---------- panel ---------- */
+
+.panel-view {
+   -fx-background-color: -mnd-card;
+   -fx-background-radius: 10;
+   -fx-border-color: -mnd-card;
+   -fx-border-width: 3;
+   -fx-border-radius: 10;
+   -fx-effect: dropshadow(gaussian, -mnd-shadow, 4, 0, 0, 1);
+   -fx-min-width: 280;
+}
+
+.panel-view.active {
+   -fx-border-color: -mnd-accent;
+}
+
+.breadcrumb {
+   -fx-min-height: 46;
+   -fx-pref-height: 46;
+   -fx-padding: 0 12 0 12;
+   -fx-spacing: 4;
+   -fx-alignment: center-left;
+   -fx-background-radius: 7 7 0 0;
+}
+
+.panel-view.active .breadcrumb {
+   -fx-background-color: -mnd-accent-soft;
+}
+
+.panel-view.active .breadcrumb .icon-drive {
+   -fx-stroke: -mnd-accent;
+}
+
+.crumb {
+   -fx-background-color: transparent;
+   -fx-background-radius: 6;
+   -fx-padding: 3 4 3 4;
+   -fx-text-fill: -mnd-text2;
+   -fx-font-size: 13px;
+   -fx-cursor: hand;
+}
+
+.crumb:hover {
+   -fx-background-color: -mnd-chrome;
+}
+
+.crumb.current {
+   -fx-text-fill: -mnd-text;
+   -fx-font-size: 14px;
+   -fx-font-weight: bold;
+}
+
+.columns {
+   -fx-min-height: 28;
+   -fx-pref-height: 28;
+   -fx-padding: 0 18 0 14;
+   -fx-spacing: 10;
+   -fx-alignment: center-left;
+   -fx-border-color: transparent transparent -mnd-border transparent;
+   -fx-border-width: 0 0 1 0;
+   -fx-border-insets: 0 12 0 12;
+}
+
+.columns .column {
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 11px;
+   -fx-cursor: hand;
+}
+
+.columns .mark-space {
+   -fx-min-width: 3;
+   -fx-pref-width: 3;
+}
+
+.columns .icon-space {
+   -fx-min-width: 18;
+   -fx-pref-width: 18;
+}
+
+.size {
+   -fx-min-width: 70;
+   -fx-pref-width: 70;
+   -fx-alignment: center-right;
+}
+
+.modified {
+   -fx-min-width: 90;
+   -fx-pref-width: 90;
+   -fx-alignment: center-right;
+}
+
+/* ---------- file list ---------- */
+
+.file-list,
+.file-list:focused {
+   -fx-background-color: transparent;
+   -fx-background-insets: 0;
+   -fx-padding: 4 0 4 0;
+}
+
+.file-list .list-cell {
+   -fx-background-color: transparent;
+   -fx-padding: 1 6 1 6;
+}
+
+.file-row {
+   -fx-min-height: 28;
+   -fx-pref-height: 28;
+   -fx-padding: 0 12 0 8;
+   -fx-spacing: 10;
+   -fx-alignment: center-left;
+   -fx-background-radius: 8;
+   -fx-border-radius: 8;
+   -fx-border-width: 1.5;
+   -fx-border-color: transparent;
+}
+
+.file-row .name {
+   -fx-text-fill: -mnd-text2;
+}
+
+.panel-view.active .file-row .name {
+   -fx-text-fill: -mnd-text;
+}
+
+.file-row .meta {
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 12px;
+}
+
+.mark-bar {
+   -fx-min-width: 3;
+   -fx-pref-width: 3;
+   -fx-max-width: 3;
+   -fx-min-height: 16;
+   -fx-max-height: 16;
+   -fx-background-radius: 2;
+}
+
+.file-cell:hover .file-row {
+   -fx-background-color: -mnd-chrome;
+}
+
+.file-cell:marked .mark-bar {
+   -fx-background-color: -mnd-marked;
+}
+
+.file-cell:marked .file-row .name,
+.panel-view.active .file-cell:marked .file-row .name {
+   -fx-text-fill: -mnd-marked;
+   -fx-font-weight: bold;
+}
+
+/* The cursor: outlined in the inactive panel, filled in the active one. */
+.file-cell:selected .file-row {
+   -fx-border-color: -mnd-text3;
+}
+
+.panel-view.active .file-cell:selected .file-row {
+   -fx-background-color: -mnd-accent;
+   -fx-border-color: -mnd-accent;
+}
+
+.panel-view.active .file-cell:selected .file-row .name,
+.panel-view.active .file-cell:selected .file-row .meta {
+   -fx-text-fill: -mnd-on-accent;
+   -fx-font-weight: bold;
+}
+
+.panel-view.active .file-cell:selected .icon {
+   -fx-stroke: -mnd-on-accent;
+}
+
+.panel-view.active .file-cell:selected .icon-filled {
+   -fx-fill: -mnd-on-accent;
+}
+
+.placeholder {
+   -fx-text-fill: -mnd-text3;
+}
+
+/* ---------- panel footer ---------- */
+
+.panel-footer {
+   -fx-min-height: 40;
+   -fx-pref-height: 40;
+   -fx-padding: 0 18 0 18;
+   -fx-spacing: 8;
+   -fx-alignment: center-left;
+   -fx-border-color: -mnd-border transparent transparent transparent;
+   -fx-border-width: 1 0 0 0;
+   -fx-border-insets: 0 12 0 12;
+}
+
+.panel-footer .summary {
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 12px;
+}
+
+.panel-footer .summary.has-marks {
+   -fx-text-fill: -mnd-marked;
+   -fx-font-weight: bold;
+}
+
+.panel-footer .icon-check {
+   -fx-stroke: -mnd-marked;
+   -fx-stroke-width: 2.2;
+}
+
+.disk,
+.disk-track {
+   -fx-min-width: 80;
+   -fx-pref-width: 80;
+   -fx-max-width: 80;
+   -fx-pref-height: 5;
+   -fx-max-height: 5;
+}
+
+.disk-track {
+   -fx-background-color: -mnd-border;
+   -fx-background-radius: 3;
+}
+
+.disk-used {
+   -fx-pref-height: 5;
+   -fx-max-height: 5;
+   -fx-background-color: -mnd-text3;
+   -fx-background-radius: 3;
+}
+
+.panel-view.active .disk-used {
+   -fx-background-color: -mnd-accent;
+}
+
+.panel-footer .free {
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 12px;
+}
+
+/* ---------- folder trees ---------- */
+
+.folder-tree {
+   -fx-pref-width: 212;
+   -fx-min-width: 160;
+   -fx-background-color: transparent;
+   -fx-background-insets: 0;
+   -fx-padding: 4 0 4 0;
+}
+
+.folder-tree .tree-cell {
+   -fx-background-color: transparent;
+   -fx-padding: 4 6 4 2;
+   -fx-indent: 14;
+}
+
+.folder-tree .tree-row {
+   -fx-spacing: 8;
+   -fx-alignment: center-left;
+}
+
+.folder-tree .tree-row .label {
+   -fx-text-fill: -mnd-text2;
+}
+
+.folder-tree .tree-cell:hover {
+   -fx-background-color: -mnd-chrome;
+   -fx-background-radius: 8;
+}
+
+.folder-tree .tree-cell:selected {
+   -fx-background-color: -mnd-chrome;
+   -fx-background-radius: 8;
+}
+
+.folder-tree .tree-cell:selected .tree-row .label {
+   -fx-text-fill: -mnd-text;
+   -fx-font-weight: bold;
+}
+
+.folder-tree.active .tree-cell:selected {
+   -fx-background-color: -mnd-accent-soft;
+}
+
+.folder-tree.active .tree-cell:selected .tree-row .label {
+   -fx-text-fill: -mnd-accent;
+}
+
+.folder-tree.active .tree-cell:selected .icon-drive {
+   -fx-stroke: -mnd-accent;
+}
+
+.folder-tree .icon-drive {
+   -fx-stroke: -mnd-text2;
+}
+
+/* Long names are clipped rather than scrolled sideways. */
+.folder-tree .scroll-bar:horizontal {
+   -fx-opacity: 0;
+   -fx-pref-height: 0;
+   -fx-max-height: 0;
+}
+
+.folder-tree .tree-disclosure-node {
+   -fx-padding: 6 6 6 6;
+}
+
+.folder-tree .tree-disclosure-node > .arrow {
+   -fx-background-color: -mnd-text3;
+   -fx-shape: "M0 0 L4 4 L0 8";
+   -fx-padding: 3.5 2 3.5 2;
+}
+
+/* ---------- centre toolbar ---------- */
+
+.center-toolbar {
+   -fx-min-width: 56;
+   -fx-pref-width: 56;
+   -fx-max-width: 56;
+   -fx-padding: 8;
+   -fx-spacing: 6;
+   -fx-alignment: center;
+   -fx-background-color: -mnd-card;
+   -fx-background-radius: 28;
+   -fx-border-color: -mnd-border;
+   -fx-border-radius: 28;
+   -fx-border-width: 1;
+}
+
+.tool-button {
+   -fx-min-width: 40;
+   -fx-pref-width: 40;
+   -fx-max-width: 40;
+   -fx-min-height: 40;
+   -fx-pref-height: 40;
+   -fx-padding: 0;
+   -fx-background-color: transparent;
+   -fx-background-radius: 10;
+   -fx-cursor: hand;
+}
+
+.tool-button .icon {
+   -fx-stroke: -mnd-text2;
+}
+
+.tool-button:hover {
+   -fx-background-color: -mnd-chrome;
+}
+
+.tool-button:disabled {
+   -fx-opacity: 0.4;
+}
+
+.tool-button.tall {
+   -fx-min-height: 56;
+   -fx-pref-height: 56;
+}
+
+.tool-stack {
+   -fx-spacing: 4;
+   -fx-alignment: center;
+}
+
+.tool-button.primary {
+   -fx-background-color: -mnd-accent;
+}
+
+.tool-button.primary .icon {
+   -fx-stroke: -mnd-on-accent;
+}
+
+.tool-button.secondary {
+   -fx-background-color: -mnd-accent-soft;
+}
+
+.tool-button.secondary .icon {
+   -fx-stroke: -mnd-accent;
+}
+
+.tool-button.tall .icon-arrowRight,
+.tool-button.tall .icon-arrowLeft {
+   -fx-stroke-width: 2;
+}
+
+.tool-separator {
+   -fx-min-width: 24;
+   -fx-max-width: 24;
+   -fx-min-height: 1;
+   -fx-max-height: 1;
+   -fx-background-color: -mnd-border;
+}
+
+/* ---------- status bar ---------- */
+
+.status-bar {
+   -fx-min-height: 36;
+   -fx-pref-height: 36;
+   -fx-padding: 4 12 4 8;
+   -fx-alignment: center-left;
+}
+
+.keys-hint {
+   -fx-min-width: 24;
+   -fx-min-height: 22;
+   -fx-alignment: center;
+   -fx-font-weight: bold;
+   -fx-font-size: 12px;
+   -fx-text-fill: -mnd-text2;
+   -fx-background-color: -mnd-card;
+   -fx-background-radius: 6;
+   -fx-border-color: -mnd-border;
+   -fx-border-radius: 6;
+   -fx-border-width: 1;
+}
+
+/* ---------- tooltips and scroll bars ---------- */
+
+.tooltip {
+   -fx-background-color: -mnd-text;
+   -fx-text-fill: -mnd-card;
+   -fx-background-radius: 6;
+   -fx-padding: 6 10 6 10;
+   -fx-font-size: 12px;
+}
+
+.tooltip.shortcuts {
+   -fx-font-family: "monospace";
+}
+
+.scroll-bar {
+   -fx-background-color: transparent;
+}
+
+.scroll-bar:vertical {
+   -fx-pref-width: 10;
+}
+
+.scroll-bar:horizontal {
+   -fx-pref-height: 10;
+}
+
+.scroll-bar .thumb {
+   -fx-background-color: -mnd-border;
+   -fx-background-radius: 5;
+   -fx-background-insets: 2;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+   -fx-padding: 0;
+   -fx-background-color: transparent;
+}
+
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+   -fx-shape: " ";
+   -fx-padding: 0;
+}
+
+.corner {
+   -fx-background-color: transparent;
+}

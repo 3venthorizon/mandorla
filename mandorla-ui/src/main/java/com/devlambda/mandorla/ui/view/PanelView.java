@@ -1,0 +1,231 @@
+package com.devlambda.mandorla.ui.view;
+
+import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.fs.FileSource.Space;
+import com.devlambda.mandorla.core.panel.PanelListener.Change;
+import com.devlambda.mandorla.core.panel.PanelModel;
+import com.devlambda.mandorla.core.panel.Side;
+import com.devlambda.mandorla.core.panel.Sort;
+import com.devlambda.mandorla.core.panel.Workspace;
+import com.devlambda.mandorla.ui.Formats;
+import com.devlambda.mandorla.ui.View;
+import com.devlambda.mandorla.ui.icon.IconSet;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.skin.VirtualFlow;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
+import java.util.Optional;
+
+/// One panel: breadcrumb, column headers, the file list and a footer with marks and free space.
+public final class PanelView implements View {
+
+   private static final double ROW_HEIGHT = 30;
+
+   private final PanelModel panel;
+   private final Side side;
+   private final Workspace workspace;
+   private final Runnable onOpen;
+   private final VBox root = new VBox();
+   private final ObservableList<FileEntry> items = FXCollections.observableArrayList();
+   private final ListView<FileEntry> list = new ListView<>(items);
+   private final Label placeholder = new Label();
+   private final Label nameHeader = new Label("Name");
+   private final Label sizeHeader = new Label("Size");
+   private final Label modifiedHeader = new Label("Modified");
+   private final Node markIcon;
+   private final Label summary = new Label();
+   private final Region diskUsed = new Region();
+   private final Label free = new Label();
+   private boolean syncing;
+
+   /// `onOpen` runs when an entry is double-clicked, so opening goes through the same command as Enter.
+   public PanelView(PanelModel panel, Side side, Workspace workspace, IconSet icons, Runnable onOpen) {
+      this.panel = panel;
+      this.side = side;
+      this.workspace = workspace;
+      this.onOpen = onOpen;
+      markIcon = icons.icon("check", 14);
+      root.getStyleClass().add("panel-view");
+
+      list.getStyleClass().add("file-list");
+      list.setFixedCellSize(ROW_HEIGHT);
+      list.setCellFactory(v -> cell(icons));
+      list.setPlaceholder(placeholder);
+      placeholder.getStyleClass().add("placeholder");
+      list.getSelectionModel().selectedIndexProperty().addListener((o, was, now) -> selected(now.intValue()));
+      list.focusedProperty().addListener((o, was, now) -> focused(now));
+      VBox.setVgrow(list, Priority.ALWAYS);
+
+      root.getChildren().addAll(new BreadcrumbBar(panel, icons).node(), columns(), list, footer());
+      panel.addListener(this::changed);
+      workspace.onActiveChanged(s -> updateActive());
+      updateActive();
+   }
+
+   @Override
+   public Node node() {
+      return root;
+   }
+
+   public void focus() {
+      list.requestFocus();
+   }
+
+   public boolean contains(Node node) {
+      for (Node n = node; n != null; n = n.getParent()) {
+         if (n == root) {
+            return true;
+         }
+      }
+      return false;
+   }
+
+   private ListCell<FileEntry> cell(IconSet icons) {
+      FileCell cell = new FileCell(panel, icons);
+      cell.addEventFilter(MouseEvent.MOUSE_CLICKED, this::clicked);
+      return cell;
+   }
+
+   private void clicked(MouseEvent event) {
+      if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {
+         onOpen.run();
+      }
+   }
+
+   private HBox columns() {
+      Region markSpace = new Region();
+      markSpace.getStyleClass().add("mark-space");
+      Region iconSpace = new Region();
+      iconSpace.getStyleClass().add("icon-space");
+      nameHeader.getStyleClass().addAll("column", "name");
+      sizeHeader.getStyleClass().addAll("column", "size");
+      modifiedHeader.getStyleClass().addAll("column", "modified");
+      nameHeader.setMaxWidth(Double.MAX_VALUE);
+      HBox.setHgrow(nameHeader, Priority.ALWAYS);
+      nameHeader.setOnMouseClicked(e -> sortBy(Sort.Key.NAME));
+      sizeHeader.setOnMouseClicked(e -> sortBy(Sort.Key.SIZE));
+      modifiedHeader.setOnMouseClicked(e -> sortBy(Sort.Key.MODIFIED));
+      HBox columns = new HBox(markSpace, iconSpace, nameHeader, sizeHeader, modifiedHeader);
+      columns.getStyleClass().add("columns");
+      return columns;
+   }
+
+   private HBox footer() {
+      summary.getStyleClass().add("summary");
+      Region spacer = new Region();
+      HBox.setHgrow(spacer, Priority.ALWAYS);
+      Region track = new Region();
+      track.getStyleClass().add("disk-track");
+      diskUsed.getStyleClass().add("disk-used");
+      StackPane disk = new StackPane(track, diskUsed);
+      disk.getStyleClass().add("disk");
+      StackPane.setAlignment(diskUsed, Pos.CENTER_LEFT);
+      free.getStyleClass().add("free");
+      HBox footer = new HBox(markIcon, summary, spacer, disk, free);
+      footer.getStyleClass().add("panel-footer");
+      return footer;
+   }
+
+   private void sortBy(Sort.Key key) {
+      panel.setSort(panel.sort().toggled(key));
+      workspace.activate(side);
+      focus();
+   }
+
+   private void changed(PanelModel source, Change change) {
+      switch (change) {
+         case LOCATION -> location();
+         case ENTRIES -> entries();
+         case CURSOR -> cursor();
+         case MARKS -> marks();
+      }
+   }
+
+   private void location() {
+      if (panel.loading()) {
+         placeholder.setText("");
+      } else {
+         placeholder.setText(panel.error().orElse("This folder is empty"));
+      }
+      Optional<Space> space = Optional.ofNullable(panel.location()).flatMap(panel.source()::space);
+      free.setText(space.map(s -> Formats.size(s.free()) + " free").orElse(""));
+      diskUsed.setMaxWidth(space.map(s -> 80 * s.usedFraction()).orElse(0.0));
+   }
+
+   private void entries() {
+      syncing = true;
+      items.setAll(panel.entries());
+      syncing = false;
+      updateHeaders();
+   }
+
+   private void cursor() {
+      int index = panel.cursor();
+      if (list.getSelectionModel().getSelectedIndex() != index) {
+         syncing = true;
+         if (index < 0) {
+            list.getSelectionModel().clearSelection();
+         } else {
+            list.getSelectionModel().clearAndSelect(index);
+            list.getFocusModel().focus(index);
+         }
+         syncing = false;
+      }
+      if (index >= 0 && list.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
+         flow.scrollTo(index);
+      }
+   }
+
+   private void marks() {
+      list.refresh();
+      int count = panel.markedEntries().size();
+      boolean any = count > 0;
+      markIcon.setVisible(any);
+      markIcon.setManaged(any);
+      summary.setText(any ? count + " marked · " + Formats.size(panel.markedSize())
+            : panel.entries().size() + " items");
+      summary.getStyleClass().remove("has-marks");
+      if (any) {
+         summary.getStyleClass().add("has-marks");
+      }
+   }
+
+   private void selected(int index) {
+      if (!syncing && index >= 0) {
+         panel.setCursor(index);
+      }
+   }
+
+   private void focused(boolean focused) {
+      if (focused) {
+         workspace.activate(side);
+      }
+   }
+
+   private void updateActive() {
+      root.getStyleClass().remove("active");
+      if (workspace.activeSide() == side) {
+         root.getStyleClass().add("active");
+      }
+   }
+
+   private void updateHeaders() {
+      Sort sort = panel.sort();
+      String arrow = sort.ascending() ? "  ▲" : "  ▼";
+      nameHeader.setText("Name" + (sort.key() == Sort.Key.NAME ? arrow : ""));
+      sizeHeader.setText("Size" + (sort.key() == Sort.Key.SIZE ? arrow : ""));
+      modifiedHeader.setText("Modified" + (sort.key() == Sort.Key.MODIFIED ? arrow : ""));
+   }
+}

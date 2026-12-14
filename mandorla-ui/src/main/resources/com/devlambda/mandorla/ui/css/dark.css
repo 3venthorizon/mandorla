@@ -1,0 +1,16 @@
+/* Colour tokens only. Values come from the FigCraft mockup (docs/design/mockups.js, theme "dark"). */
+.root {
+   -mnd-win: #0F1115;
+   -mnd-card: #171A20;
+   -mnd-chrome: #1E222A;
+   -mnd-border: #272B34;
+   -mnd-text: #E6E9EF;
+   -mnd-text2: #A3ABB9;
+   -mnd-text3: #697284;
+   -mnd-accent: #4C84F5;
+   -mnd-accent-soft: #1A2740;
+   -mnd-on-accent: #FFFFFF;
+   -mnd-marked: #6E9BFA;
+   -mnd-folder: #D9A94A;
+   -mnd-shadow: transparent;
+}

@@ -20,3 +20,9 @@ Checkstyle will validate these rules automatically in your IDE and build process
 - **Only when needed:** comment only what the code can't say: a non-obvious reason, a constraint, a workaround, a surprising edge case.
 - **No restating names:** never write a comment that repeats the name or signature. `CopyCommand` needs no "command that copies files"; a getter needs no "returns the X".
 - **No filler:** no Javadoc on every public member, no `@param`/`@return` lines that restate the parameter name.
+
+## Build and run
+- `./mvnw verify`: build, Checkstyle and tests (the UI layout test needs a display).
+- `./mvnw install` then `./mvnw -pl mandorla-app javafx:run`: start the app.
+- To see the window without a person: `-Djavafx.args="--left=DIR --right=DIR --theme=dark --active=right --snapshot=out.png"` renders it to a PNG and exits.
+- Architecture and its replaceable parts: `docs/ARCHITECTURE.md`. Visual design: `docs/design/`.

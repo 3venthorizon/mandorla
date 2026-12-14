@@ -1,0 +1,213 @@
+package com.devlambda.mandorla.ui.view;
+
+import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.panel.PanelListener.Change;
+import com.devlambda.mandorla.core.panel.PanelModel;
+import com.devlambda.mandorla.core.panel.Side;
+import com.devlambda.mandorla.core.panel.Workspace;
+import com.devlambda.mandorla.ui.View;
+import com.devlambda.mandorla.ui.icon.IconSet;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.TreeCell;
+import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeView;
+import javafx.scene.layout.HBox;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+
+/// The folder tree beside a panel. Selecting a folder navigates the panel; navigating the panel reveals the folder.
+public final class FolderTree implements View {
+
+   private final PanelModel panel;
+   private final Side side;
+   private final Workspace workspace;
+   private final IconSet icons;
+   private final Executor io;
+   private final Executor ui;
+   private final TreeView<Path> tree = new TreeView<>();
+   private boolean revealing;
+   private long revealTicket;
+
+   public FolderTree(PanelModel panel, Side side, Workspace workspace, IconSet icons, Executor io, Executor ui) {
+      this.panel = panel;
+      this.side = side;
+      this.workspace = workspace;
+      this.icons = icons;
+      this.io = io;
+      this.ui = ui;
+      TreeItem<Path> root = new TreeItem<>();
+      panel.source().roots().forEach(r -> root.getChildren().add(new FolderItem(r)));
+      tree.setRoot(root);
+      tree.setShowRoot(false);
+      tree.getStyleClass().add("folder-tree");
+      tree.setCellFactory(v -> new FolderCell());
+      tree.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> selected(now));
+      tree.focusedProperty().addListener((o, was, now) -> focused(now));
+      panel.addListener(this::changed);
+      workspace.onActiveChanged(s -> updateActive());
+      updateActive();
+   }
+
+   @Override
+   public Node node() {
+      return tree;
+   }
+
+   public boolean contains(Node node) {
+      for (Node n = node; n != null; n = n.getParent()) {
+         if (n == tree) {
+            return true;
+         }
+      }
+      return false;
+   }
+
+   private void changed(PanelModel source, Change change) {
+      if (change == Change.LOCATION && panel.location() != null) {
+         reveal(panel.location());
+      }
+   }
+
+   private void selected(TreeItem<Path> item) {
+      if (!revealing && item != null && item.getValue() != null && !item.getValue().equals(panel.location())) {
+         workspace.activate(side);
+         panel.navigate(item.getValue());
+      }
+   }
+
+   private void focused(boolean focused) {
+      if (focused) {
+         workspace.activate(side);
+      }
+   }
+
+   private void updateActive() {
+      tree.getStyleClass().remove("active");
+      if (workspace.activeSide() == side) {
+         tree.getStyleClass().add("active");
+      }
+   }
+
+   private void reveal(Path target) {
+      long ticket = ++revealTicket;
+      tree.getRoot().getChildren().stream()
+            .filter(item -> target.startsWith(item.getValue()))
+            .findFirst()
+            .ifPresent(item -> step((FolderItem) item, target, ticket));
+   }
+
+   private void step(FolderItem item, Path target, long ticket) {
+      if (ticket != revealTicket) {
+         return;
+      }
+      if (item.getValue().equals(target)) {
+         item.setExpanded(true);
+         select(item);
+      } else {
+         item.load().thenRun(() -> descend(item, target, ticket));
+      }
+   }
+
+   private void descend(FolderItem item, Path target, long ticket) {
+      item.setExpanded(true);
+      item.getChildren().stream()
+            .filter(child -> target.startsWith(child.getValue()))
+            .findFirst()
+            .ifPresentOrElse(child -> step((FolderItem) child, target, ticket), () -> select(item));
+   }
+
+   private void select(TreeItem<Path> item) {
+      revealing = true;
+      tree.getSelectionModel().select(item);
+      revealing = false;
+      int row = tree.getRow(item);
+      if (row >= 0) {
+         tree.scrollTo(Math.max(0, row - 3));
+      }
+   }
+
+   private List<Path> folders(Path directory) {
+      try {
+         return panel.source().list(directory).stream()
+               .filter(FileEntry::directory)
+               .filter(e -> panel.showHidden() || !e.hidden())
+               .map(FileEntry::path)
+               .sorted(Comparator.comparing(p -> p.getFileName().toString(), String.CASE_INSENSITIVE_ORDER))
+               .toList();
+      } catch (IOException | SecurityException e) {
+         return List.of();
+      }
+   }
+
+   /// Lists its sub-folders in the background the first time it is expanded or revealed.
+   private final class FolderItem extends TreeItem<Path> {
+
+      private CompletableFuture<Void> loaded;
+      private boolean done;
+
+      FolderItem(Path path) {
+         super(path);
+         expandedProperty().addListener((o, was, now) -> expanded(now));
+      }
+
+      @Override
+      public boolean isLeaf() {
+         return done && getChildren().isEmpty();
+      }
+
+      CompletableFuture<Void> load() {
+         if (loaded == null) {
+            loaded = new CompletableFuture<>();
+            io.execute(() -> listed(folders(getValue())));
+         }
+         return loaded;
+      }
+
+      private void expanded(boolean expanded) {
+         if (expanded) {
+            load();
+         }
+      }
+
+      private void listed(List<Path> folders) {
+         ui.execute(() -> apply(folders));
+      }
+
+      private void apply(List<Path> folders) {
+         getChildren().setAll(folders.stream().map(FolderItem::new).toList());
+         done = true;
+         loaded.complete(null);
+      }
+   }
+
+   private final class FolderCell extends TreeCell<Path> {
+
+      private final Label label = new Label();
+
+      @Override
+      protected void updateItem(Path path, boolean empty) {
+         super.updateItem(path, empty);
+         setText(null);
+         if (empty || path == null) {
+            setGraphic(null);
+            return;
+         }
+         boolean root = path.getParent() == null;
+         label.setText(root ? rootName(path) : path.getFileName().toString());
+         HBox box = new HBox(icons.icon(root ? "drive" : "folder", 16), label);
+         box.getStyleClass().add("tree-row");
+         setGraphic(box);
+      }
+
+      private static String rootName(Path path) {
+         String name = path.toString();
+         return name.length() > 1 ? name.substring(0, name.length() - 1) : name;
+      }
+   }
+}

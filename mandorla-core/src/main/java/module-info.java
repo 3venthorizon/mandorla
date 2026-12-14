@@ -1,0 +1,5 @@
+module com.devlambda.mandorla.core {
+   exports com.devlambda.mandorla.core.fs;
+   exports com.devlambda.mandorla.core.panel;
+   exports com.devlambda.mandorla.core.command;
+}

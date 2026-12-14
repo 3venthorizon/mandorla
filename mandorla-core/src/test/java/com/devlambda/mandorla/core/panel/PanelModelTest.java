@@ -1,0 +1,131 @@
+package com.devlambda.mandorla.core.panel;
+
+import com.devlambda.mandorla.core.fs.FileEntry;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PanelModelTest {
+
+   private final Fixture fx = new Fixture();
+
+   @Test
+   void listsFoldersFirstInNaturalOrder() {
+      fx.file("/p/file10.txt", 1);
+      fx.file("/p/file2.txt", 1);
+      fx.dir("/p/zeta");
+      fx.dir("/p/alpha");
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p"));
+      assertEquals(List.of("alpha", "zeta", "file2.txt", "file10.txt"), names(panel));
+      assertEquals(0, panel.cursor());
+   }
+
+   @Test
+   void upPutsTheCursorOnTheFolderJustLeft() {
+      fx.dir("/p/a");
+      fx.dir("/p/b/inner");
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p/b"));
+      panel.up();
+      assertEquals(fx.fs.getPath("/p"), panel.location());
+      assertEquals("b", panel.cursorEntry().orElseThrow().name());
+   }
+
+   @Test
+   void backAndForwardRetraceNavigation() {
+      fx.dir("/p/a");
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p"));
+      panel.navigate(fx.fs.getPath("/p/a"));
+      panel.back();
+      assertEquals(fx.fs.getPath("/p"), panel.location());
+      assertTrue(panel.canGoForward());
+      panel.forward();
+      assertEquals(fx.fs.getPath("/p/a"), panel.location());
+   }
+
+   @Test
+   void markingTogglesAndAdvances() {
+      fx.file("/p/a.txt", 10);
+      fx.file("/p/b.txt", 20);
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p"));
+      panel.toggleMark();
+      assertEquals(1, panel.cursor());
+      panel.toggleMark();
+      assertEquals(30, panel.markedSize());
+      panel.setCursor(0);
+      panel.toggleMark();
+      assertEquals(List.of("b.txt"), panel.markedEntries().stream().map(FileEntry::name).toList());
+   }
+
+   @Test
+   void marksAreClearedOnNavigationButSurviveRefresh() {
+      fx.file("/p/a.txt", 1);
+      fx.dir("/q");
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p"));
+      panel.markAll();
+      panel.refresh();
+      assertEquals(1, panel.markedEntries().size());
+      panel.navigate(fx.fs.getPath("/q"));
+      panel.navigate(fx.fs.getPath("/p"));
+      assertTrue(panel.markedEntries().isEmpty());
+   }
+
+   @Test
+   void hiddenEntriesAreFilteredUnlessShown() {
+      fx.file("/p/.secret", 1);
+      fx.file("/p/plain", 1);
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p"));
+      assertEquals(List.of("plain"), names(panel));
+      panel.setShowHidden(true);
+      assertEquals(List.of(".secret", "plain"), names(panel));
+   }
+
+   @Test
+   void sortKeepsTheCursorOnTheSameEntry() {
+      fx.file("/p/big", 100);
+      fx.file("/p/small", 1);
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p"));
+      panel.setCursor(1);
+      panel.setSort(new Sort(Sort.Key.SIZE, true));
+      assertEquals("small", names(panel).getFirst());
+      assertEquals("small", panel.cursorEntry().orElseThrow().name());
+   }
+
+   @Test
+   void aMissingFolderReportsAnErrorAndAnEmptyList() {
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/nowhere"));
+      assertTrue(panel.error().isPresent());
+      assertTrue(panel.entries().isEmpty());
+      assertFalse(panel.loading());
+   }
+
+   @Test
+   void aStaleListingIsDropped() {
+      fx.dir("/p/old");
+      fx.dir("/q/new");
+      List<Runnable> pending = new ArrayList<>();
+      PanelModel panel = new PanelModel(fx.source, pending::add, Fixture.DIRECT);
+      panel.navigate(fx.fs.getPath("/p"));
+      panel.navigate(fx.fs.getPath("/q"));
+      pending.get(1).run();
+      pending.get(0).run();
+      assertEquals(fx.fs.getPath("/q"), panel.location());
+      assertEquals(List.of("new"), names(panel));
+   }
+
+   private static List<String> names(PanelModel panel) {
+      return panel.entries().stream().map(FileEntry::name).toList();
+   }
+}

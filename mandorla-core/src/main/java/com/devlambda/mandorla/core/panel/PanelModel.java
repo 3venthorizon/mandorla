@@ -1,0 +1,282 @@
+package com.devlambda.mandorla.core.panel;
+
+import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.fs.FileSource;
+import com.devlambda.mandorla.core.panel.PanelListener.Change;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicLong;
+
+/// One panel's state. Listing runs on `io`; results and all notifications are delivered on `ui`.
+/// Every method other than the listener callbacks must be called on the `ui` thread.
+public final class PanelModel {
+
+   private final FileSource source;
+   private final Executor io;
+   private final Executor ui;
+   private final List<PanelListener> listeners = new ArrayList<>();
+   private final Deque<Path> back = new ArrayDeque<>();
+   private final Deque<Path> forward = new ArrayDeque<>();
+   private final Set<Path> marked = new HashSet<>();
+   private final AtomicLong generation = new AtomicLong();
+
+   private Path location;
+   private List<FileEntry> all = List.of();
+   private List<FileEntry> entries = List.of();
+   private int cursor = -1;
+   private Sort sort = Sort.DEFAULT;
+   private boolean showHidden;
+   private boolean loading;
+   private String error;
+
+   public PanelModel(FileSource source, Executor io, Executor ui) {
+      this.source = source;
+      this.io = io;
+      this.ui = ui;
+   }
+
+   public void addListener(PanelListener listener) {
+      listeners.add(listener);
+   }
+
+   public void removeListener(PanelListener listener) {
+      listeners.remove(listener);
+   }
+
+   public FileSource source() {
+      return source;
+   }
+
+   public Path location() {
+      return location;
+   }
+
+   public List<FileEntry> entries() {
+      return entries;
+   }
+
+   public int cursor() {
+      return cursor;
+   }
+
+   public Optional<FileEntry> cursorEntry() {
+      return cursor >= 0 && cursor < entries.size() ? Optional.of(entries.get(cursor)) : Optional.empty();
+   }
+
+   public Sort sort() {
+      return sort;
+   }
+
+   public boolean showHidden() {
+      return showHidden;
+   }
+
+   public boolean loading() {
+      return loading;
+   }
+
+   public Optional<String> error() {
+      return Optional.ofNullable(error);
+   }
+
+   public boolean canGoBack() {
+      return !back.isEmpty();
+   }
+
+   public boolean canGoForward() {
+      return !forward.isEmpty();
+   }
+
+   public void navigate(Path directory) {
+      navigateTo(directory, null);
+   }
+
+   public void up() {
+      if (location != null && location.getParent() != null) {
+         navigateTo(location.getParent(), location.getFileName().toString());
+      }
+   }
+
+   public void back() {
+      if (!back.isEmpty()) {
+         forward.push(location);
+         go(back.pop(), null);
+      }
+   }
+
+   public void forward() {
+      if (!forward.isEmpty()) {
+         back.push(location);
+         go(forward.pop(), null);
+      }
+   }
+
+   public void refresh() {
+      if (location != null) {
+         load(location, cursorEntry().map(FileEntry::name).orElse(null), false);
+      }
+   }
+
+   public void setCursor(int index) {
+      int clamped = entries.isEmpty() ? -1 : Math.clamp(index, 0, entries.size() - 1);
+      if (clamped != cursor) {
+         cursor = clamped;
+         fire(Change.CURSOR);
+      }
+   }
+
+   public void moveCursor(int delta) {
+      setCursor(cursor + delta);
+   }
+
+   public boolean isMarked(FileEntry entry) {
+      return marked.contains(entry.path());
+   }
+
+   public List<FileEntry> markedEntries() {
+      return entries.stream().filter(this::isMarked).toList();
+   }
+
+   public long markedSize() {
+      return markedEntries().stream().mapToLong(FileEntry::size).sum();
+   }
+
+   /// Marks or unmarks the entry under the cursor and moves down, as commanders do.
+   public void toggleMark() {
+      cursorEntry().ifPresent(this::toggleMarkAndAdvance);
+   }
+
+   public void markAll() {
+      entries.forEach(e -> marked.add(e.path()));
+      fire(Change.MARKS);
+   }
+
+   public void clearMarks() {
+      if (!marked.isEmpty()) {
+         marked.clear();
+         fire(Change.MARKS);
+      }
+   }
+
+   public void setSort(Sort next) {
+      sort = next;
+      String keep = cursorEntry().map(FileEntry::name).orElse(null);
+      applyEntries(keep);
+   }
+
+   public void setShowHidden(boolean show) {
+      showHidden = show;
+      String keep = cursorEntry().map(FileEntry::name).orElse(null);
+      applyEntries(keep);
+   }
+
+   private void navigateTo(Path directory, String focusName) {
+      if (location != null && !location.equals(directory)) {
+         back.push(location);
+         forward.clear();
+      }
+      go(directory, focusName);
+   }
+
+   private void go(Path directory, String focusName) {
+      boolean moved = !directory.equals(location);
+      location = directory;
+      if (moved) {
+         marked.clear();
+      }
+      load(directory, focusName, moved);
+   }
+
+   private void load(Path directory, String focusName, boolean moved) {
+      long ticket = generation.incrementAndGet();
+      loading = true;
+      error = null;
+      fire(Change.LOCATION);
+      io.execute(() -> list(ticket, directory, focusName, moved));
+   }
+
+   private void list(long ticket, Path directory, String focusName, boolean moved) {
+      List<FileEntry> listed;
+      String failure = null;
+      try {
+         listed = source.list(directory);
+      } catch (IOException | SecurityException e) {
+         listed = List.of();
+         failure = describe(e);
+      }
+      List<FileEntry> result = listed;
+      String message = failure;
+      ui.execute(() -> applyLoad(ticket, result, message, focusName, moved));
+   }
+
+   private void applyLoad(long ticket, List<FileEntry> listed, String message, String focusName, boolean moved) {
+      if (ticket != generation.get()) {
+         return;
+      }
+      loading = false;
+      error = message;
+      all = listed;
+      if (moved) {
+         cursor = -1;
+      }
+      Set<Path> present = new HashSet<>();
+      listed.forEach(e -> present.add(e.path()));
+      marked.retainAll(present);
+      fire(Change.LOCATION);
+      applyEntries(focusName);
+   }
+
+   private void applyEntries(String focusName) {
+      entries = all.stream().filter(e -> showHidden || !e.hidden()).sorted(sort.comparator()).toList();
+      marked.removeIf(p -> entries.stream().noneMatch(e -> e.path().equals(p)));
+      int focus = indexOf(focusName);
+      if (focus >= 0) {
+         cursor = focus;
+      } else {
+         cursor = entries.isEmpty() ? -1 : Math.clamp(cursor, 0, entries.size() - 1);
+      }
+      fire(Change.ENTRIES);
+      fire(Change.CURSOR);
+      fire(Change.MARKS);
+   }
+
+   private int indexOf(String name) {
+      if (name == null) {
+         return -1;
+      }
+      for (int i = 0; i < entries.size(); i++) {
+         if (entries.get(i).name().equals(name)) {
+            return i;
+         }
+      }
+      return -1;
+   }
+
+   private void toggleMarkAndAdvance(FileEntry entry) {
+      if (!marked.remove(entry.path())) {
+         marked.add(entry.path());
+      }
+      fire(Change.MARKS);
+      moveCursor(1);
+   }
+
+   private void fire(Change change) {
+      for (PanelListener listener : List.copyOf(listeners)) {
+         listener.changed(this, change);
+      }
+   }
+
+   private static String describe(Exception e) {
+      String detail = e.getMessage();
+      return e.getClass().getSimpleName() + (detail == null ? "" : ": " + detail);
+   }
+}

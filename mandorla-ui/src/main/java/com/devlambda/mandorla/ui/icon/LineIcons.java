@@ -1,0 +1,76 @@
+package com.devlambda.mandorla.ui.icon;
+
+import javafx.scene.Node;
+import javafx.scene.layout.StackPane;
+import javafx.scene.shape.SVGPath;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/// The stroke icons from the mockup, drawn on a 24-unit grid with absolute M/L/C/Z commands only.
+/// Each node gets the style classes `icon` and `icon-<key>`; filled icons get `icon-filled` instead of a stroke.
+public final class LineIcons implements IconSet {
+
+   private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
+   private static final Set<String> FILLED = Set.of("folder");
+   private static final Map<String, String> PATHS = Map.ofEntries(
+         Map.entry("arrowRight", "M4 12 L20 12 M14 6 L20 12 L14 18"),
+         Map.entry("arrowLeft", "M20 12 L4 12 M10 6 L4 12 L10 18"),
+         Map.entry("arrowUp", "M12 20 L12 4 M6 10 L12 4 L18 10"),
+         Map.entry("copy", "M9 9 L20 9 L20 20 L9 20 Z M5 15 L4 15 L4 4 L15 4 L15 5"),
+         Map.entry("move", "M6 4 L14 4 L18 8 L18 20 L6 20 Z"),
+         Map.entry("folderPlus", "M3 6 L9 6 L11 8 L21 8 L21 19 L3 19 Z M12 11 L12 16 M9.5 13.5 L14.5 13.5"),
+         Map.entry("rename", "M4 20 L8 20 L19 9 L15 5 L4 16 Z M13 7 L17 11"),
+         Map.entry("trash", "M4 7 L20 7 M9 7 L9 4 L15 4 L15 7 M6 7 L7 20 L17 20 L18 7"),
+         Map.entry("swap", "M4 8 L20 8 M16 4 L20 8 L16 12 M20 16 L4 16 M8 12 L4 16 L8 20"),
+         Map.entry("mirror", "M3 5 L10 5 L10 19 L3 19 Z M14 5 L21 5 L21 19 L14 19 Z"),
+         Map.entry("compare", "M12 3 L12 21 M4 8 L9 8 M4 12 L9 12 M15 8 L20 8 M15 16 L20 16"),
+         Map.entry("view", "M2 12 C5 6 19 6 22 12 C19 18 5 18 2 12 Z M12 9.5 C13.4 9.5 14.5 10.6 14.5 12 "
+               + "C14.5 13.4 13.4 14.5 12 14.5 C10.6 14.5 9.5 13.4 9.5 12 C9.5 10.6 10.6 9.5 12 9.5 Z"),
+         Map.entry("eye", "M2 12 C5 6 19 6 22 12 C19 18 5 18 2 12 Z"),
+         Map.entry("edit", "M12 4 L5 4 L5 19 L20 19 L20 12 M17 3 L21 7 L13 15 L9 15 L9 11 Z"),
+         Map.entry("terminal", "M4 7 L9 12 L4 17 M12 18 L20 18"),
+         Map.entry("search", "M10.5 4 C14.1 4 17 6.9 17 10.5 C17 14.1 14.1 17 10.5 17 C6.9 17 4 14.1 4 10.5 "
+               + "C4 6.9 6.9 4 10.5 4 Z M15.5 15.5 L20 20"),
+         Map.entry("refresh", "M20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 C4 7.6 7.6 4 12 4 "
+               + "C14.8 4 17.2 5.4 18.6 7.6 M19 3 L19 8 L14 8"),
+         Map.entry("chevRight", "M9 6 L15 12 L9 18"),
+         Map.entry("chevDown", "M6 9 L12 15 L18 9"),
+         Map.entry("folder", "M3 5 L9 5 L11 7 L21 7 L21 19 L3 19 Z"),
+         Map.entry("file", "M6 3 L14 3 L19 8 L19 21 L6 21 Z M14 3 L14 8 L19 8"),
+         Map.entry("drive", "M3 14 L21 14 L21 19 L3 19 Z M5 14 L8 5 L16 5 L19 14"),
+         Map.entry("sliders", "M4 6 L20 6 M4 12 L20 12 M4 18 L20 18 M8 4 L8 8 M15 10 L15 14 M10 16 L10 20"),
+         Map.entry("close", "M6 6 L18 18 M18 6 L6 18"),
+         Map.entry("check", "M5 12 L10 17 L19 7"));
+
+   @Override
+   public Node icon(String key, double size) {
+      StackPane box = new StackPane();
+      box.getStyleClass().add("icon-box");
+      box.setMinSize(size, size);
+      box.setPrefSize(size, size);
+      box.setMaxSize(size, size);
+      String data = PATHS.get(key);
+      if (data != null) {
+         SVGPath path = new SVGPath();
+         path.setContent(scale(data, size / 24));
+         path.getStyleClass().addAll(FILLED.contains(key) ? "icon-filled" : "icon", "icon-" + key);
+         box.getChildren().add(path);
+      }
+      return box;
+   }
+
+   /// Scales the numbers rather than the node, so stroke widths in CSS stay true at every size.
+   private static String scale(String data, double factor) {
+      Matcher matcher = NUMBER.matcher(data);
+      StringBuilder out = new StringBuilder();
+      while (matcher.find()) {
+         double value = Double.parseDouble(matcher.group()) * factor;
+         matcher.appendReplacement(out, String.valueOf(Math.round(value * 100) / 100.0));
+      }
+      matcher.appendTail(out);
+      return out.toString();
+   }
+}

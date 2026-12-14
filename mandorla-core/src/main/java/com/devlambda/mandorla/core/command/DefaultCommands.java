@@ -1,0 +1,100 @@
+package com.devlambda.mandorla.core.command;
+
+import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.fs.FileOpener;
+import com.devlambda.mandorla.core.panel.PanelModel;
+import com.devlambda.mandorla.core.panel.Workspace;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+
+public final class DefaultCommands {
+
+   public static final String SWITCH_PANEL = "panel.switch";
+   public static final String OPEN = "panel.open";
+   public static final String UP = "panel.up";
+   public static final String BACK = "panel.back";
+   public static final String FORWARD = "panel.forward";
+   public static final String REFRESH = "panel.refresh";
+   public static final String TOGGLE_HIDDEN = "panel.hidden";
+   public static final String MARK = "mark.toggle";
+   public static final String MARK_ALL = "mark.all";
+   public static final String MARK_NONE = "mark.none";
+   public static final String SWAP = "workspace.swap";
+   public static final String MIRROR = "workspace.mirror";
+   public static final String COPY = "file.copy";
+   public static final String MOVE = "file.move";
+   public static final String NEW_FOLDER = "file.newFolder";
+   public static final String RENAME = "file.rename";
+   public static final String DELETE = "file.delete";
+   public static final String VIEW = "file.view";
+   public static final String EDIT = "file.edit";
+   public static final String COMPARE = "workspace.compare";
+   public static final String TERMINAL = "shell.terminal";
+   public static final String PALETTE = "app.palette";
+
+   private static final Predicate<Workspace> ALWAYS = w -> true;
+
+   private DefaultCommands() {
+   }
+
+   public static CommandRegistry create(FileOpener opener) {
+      CommandRegistry registry = new CommandRegistry();
+      Consumer<Workspace> open = w -> open(w.active(), opener);
+      registry.register(command(SWITCH_PANEL, "Switch panel", "swap", Workspace::switchActive, "TAB", "Shift+TAB"));
+      registry.register(command(OPEN, "Open", "folder", open, "ENTER"));
+      registry.register(command(UP, "Up one folder", "arrowUp", w -> w.active().up(), "BACK_SPACE"));
+      registry.register(new Command(BACK, "Back", "arrowLeft", keys("Alt+LEFT"), w -> w.active().canGoBack(),
+            w -> w.active().back()));
+      registry.register(new Command(FORWARD, "Forward", "arrowRight", keys("Alt+RIGHT"),
+            w -> w.active().canGoForward(), w -> w.active().forward()));
+      registry.register(command(REFRESH, "Refresh", "refresh", w -> w.active().refresh(), "Mod+R"));
+      registry.register(command(TOGGLE_HIDDEN, "Show hidden files", "eye", DefaultCommands::toggleHidden,
+            "Mod+PERIOD"));
+      registry.register(command(MARK, "Mark", "check", w -> w.active().toggleMark(), "SPACE", "INSERT"));
+      registry.register(command(MARK_ALL, "Mark all", "check", w -> w.active().markAll(), "Mod+A"));
+      registry.register(command(MARK_NONE, "Unmark all", "close", w -> w.active().clearMarks(), "Mod+Shift+A"));
+      registry.register(command(SWAP, "Swap panels", "swap", Workspace::swapLocations, "Mod+U"));
+      registry.register(command(MIRROR, "Same folder in both panels", "mirror", Workspace::mirror, "Alt+O"));
+      registry.register(Command.planned(COPY, "Copy to other panel", "copy", keys("F5", "Mod+C", "Mod+V")));
+      registry.register(Command.planned(MOVE, "Move to other panel", "move", keys("F6", "Mod+X")));
+      registry.register(Command.planned(NEW_FOLDER, "New folder", "folderPlus", keys("F7")));
+      registry.register(Command.planned(RENAME, "Rename", "rename", keys("F2", "Shift+F6")));
+      registry.register(Command.planned(DELETE, "Delete", "trash", keys("F8")));
+      registry.register(Command.planned(VIEW, "View", "view", keys("F3")));
+      registry.register(Command.planned(EDIT, "Edit", "edit", keys("F4")));
+      registry.register(Command.planned(COMPARE, "Compare folders", "compare", List.of()));
+      registry.register(Command.planned(TERMINAL, "Terminal here", "terminal", List.of()));
+      registry.register(Command.planned(PALETTE, "Command palette", "search", keys("Mod+Shift+P")));
+      return registry;
+   }
+
+   private static Command command(String id, String label, String icon, Consumer<Workspace> action,
+         String... keys) {
+      return new Command(id, label, icon, keys(keys), ALWAYS, action);
+   }
+
+   private static List<KeyChord> keys(String... keys) {
+      return Arrays.stream(keys).map(KeyChord::parse).toList();
+   }
+
+   private static void open(PanelModel panel, FileOpener opener) {
+      panel.cursorEntry().ifPresent(entry -> openEntry(panel, entry, opener));
+   }
+
+   private static void openEntry(PanelModel panel, FileEntry entry, FileOpener opener) {
+      if (entry.directory()) {
+         panel.navigate(entry.path());
+      } else {
+         opener.open(entry.path());
+      }
+   }
+
+   private static void toggleHidden(Workspace workspace) {
+      boolean show = !workspace.active().showHidden();
+      workspace.active().setShowHidden(show);
+      workspace.inactive().setShowHidden(show);
+   }
+}
