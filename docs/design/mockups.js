@@ -4,27 +4,21 @@
 
 const W = 1440, H = 900;
 
+// Direction A (chosen 2026-12-14): its corners and blue accent, in a light and a dark theme.
 const DIRECTIONS = {
-   A: {
-      name: 'A · Calm', font: 'Inter',
+   light: {
+      name: 'Light', font: 'Inter',
       win: '#F3F4F6', card: '#FFFFFF', chrome: '#EBEDF0', border: '#E2E5EA',
       text: '#1B1F24', text2: '#5B6573', text3: '#98A2B3',
       accent: '#2F6FED', accentSoft: '#E6EEFD', onAccent: '#FFFFFF', marked: '#2F6FED',
       folder: '#F2B33D', radius: 10, shadow: '#1B1F2414',
    },
-   B: {
-      name: 'B · Editor (dark)', font: 'Inter',
-      win: '#0F1115', card: '#171A20', chrome: '#0F1115', border: '#262A33',
-      text: '#E6E9EF', text2: '#A3ABB9', text3: '#646C7C',
-      accent: '#4F9DFF', accentSoft: '#1B2A40', onAccent: '#0B1220', marked: '#F5C451',
-      folder: '#D9A94A', radius: 6, shadow: '#00000000',
-   },
-   C: {
-      name: 'C · Warm', font: 'Inter',
-      win: '#F4F1EB', card: '#FFFDF9', chrome: '#ECE7DE', border: '#E2DCD1',
-      text: '#25211C', text2: '#6B645A', text3: '#A39C90',
-      accent: '#D2603A', accentSoft: '#FBE7DE', onAccent: '#FFFFFF', marked: '#D2603A',
-      folder: '#C9973A', radius: 14, shadow: '#3B2A1A12',
+   dark: {
+      name: 'Dark', font: 'Inter',
+      win: '#0F1115', card: '#171A20', chrome: '#1E222A', border: '#272B34',
+      text: '#E6E9EF', text2: '#A3ABB9', text3: '#697284',
+      accent: '#4C84F5', accentSoft: '#1A2740', onAccent: '#FFFFFF', marked: '#6E9BFA',
+      folder: '#D9A94A', radius: 10, shadow: '#00000000',
    },
 };
 
