@@ -20,7 +20,7 @@ The name: a mandorla is the overlap of two circles. Two panels, source and targe
 |---|---|
 | M1 Panels | Two panels, details list, Tab to switch, active/inactive styling, path bar, drive/root selector, sort, hidden toggle, Enter to open, Backspace to go up, history |
 | M2 Operations | F5 copy, F6 move/rename, F7 mkdir, F8 delete (to trash), Shift+F4 new file, operation queue with progress/cancel, conflict dialog (overwrite/skip/rename/all), Ins/Space selection, `+`/`-`/`*` pattern selection |
-| M3 Commander core | Quick filter (type-ahead), Ctrl+D bookmarks/hotlist, F3 internal viewer (text/hex/image), F4 edit in external editor, panel swap (Ctrl+U), mirror (Alt+O), same-path (Alt+Shift+O), command line below panels |
+| M3 Commander core | **Folder trees** (one beside each panel, see 3.6), quick filter (type-ahead), Ctrl+D bookmarks/hotlist, F3 internal viewer (text/hex/image), F4 edit in external editor, panel swap (Ctrl+U), mirror (Alt+O), same-path (Alt+Shift+O), command line below panels |
 | M4 Compare & Sync | Compare directories (highlight differing/unique entries in both panels), synchronize dialog, file compare by content/hash, multi-rename tool |
 | M5 Search & VFS | Find files (name/content/regex, results as a panel), archive browsing as virtual folders (zip/tar/7z), checksum tools, folder size calculation, tabs per panel |
 | M6 Polish | Themes, configurable keymap and columns, settings UI, drag and drop with the OS, jlink/jpackage installers |
@@ -62,7 +62,7 @@ mandorla-parent (pom)
 
 ### 3.3 ui
 MVVM; controllers hold no logic.
-- `MainWindow`: menu bar, `PanelPair` (SplitPane), command line, `KeyBar` (F1–F10 buttons showing current bindings, modifier-aware), status bar, `OperationsDock`.
+- `MainWindow`: menu bar, `PanelPair` (SplitPane), command line, `KeyBar` (F1–F10 buttons showing current bindings, modifier-aware), status bar, `OperationsDock`. Layout of the work area, left to right: **left tree | left panel | right panel | right tree** (see 3.6).
 - `PanelView`: path bar + optional tabs + `FileTableView` + footer (selection count/size, free space). Active panel has a distinct focus style.
 - `FileTableView`: virtualized `TableView`, incremental loading, lazy cached icons, custom row factory for selection/diff colors, type-ahead quick filter.
 - Dialogs: copy/move target, conflict resolution, progress, multi-rename, sync, find, bookmarks, settings.
