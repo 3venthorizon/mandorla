@@ -22,6 +22,10 @@ public final class DefaultCommands {
    public static final String MARK = "mark.toggle";
    public static final String MARK_ALL = "mark.all";
    public static final String MARK_NONE = "mark.none";
+   public static final String MARK_UP = "mark.up";
+   public static final String MARK_DOWN = "mark.down";
+   public static final String MARK_TO_START = "mark.toStart";
+   public static final String MARK_TO_END = "mark.toEnd";
    public static final String SWAP = "workspace.swap";
    public static final String MIRROR = "workspace.mirror";
    public static final String COPY = "file.copy";
@@ -55,7 +59,14 @@ public final class DefaultCommands {
             "Mod+PERIOD"));
       registry.register(command(MARK, "Mark", "check", w -> w.active().toggleMark(), "SPACE", "INSERT"));
       registry.register(command(MARK_ALL, "Mark all", "check", w -> w.active().markAll(), "Mod+A"));
-      registry.register(command(MARK_NONE, "Unmark all", "close", w -> w.active().clearMarks(), "Mod+Shift+A"));
+      registry.register(command(MARK_NONE, "Unmark all", "close", w -> w.active().clearMarks(), "Mod+Shift+A",
+            "ESCAPE"));
+      registry.register(command(MARK_UP, "Mark upward", "check", w -> extendBy(w.active(), -1), "Shift+UP"));
+      registry.register(command(MARK_DOWN, "Mark downward", "check", w -> extendBy(w.active(), 1), "Shift+DOWN"));
+      registry.register(command(MARK_TO_START, "Mark to the start", "check", w -> w.active().extendMarks(0),
+            "Shift+HOME"));
+      registry.register(command(MARK_TO_END, "Mark to the end", "check",
+            w -> w.active().extendMarks(w.active().entries().size() - 1), "Shift+END"));
       registry.register(command(SWAP, "Swap panels", "swap", Workspace::swapLocations, "Mod+U"));
       registry.register(command(MIRROR, "Same folder in both panels", "mirror", Workspace::mirror, "Alt+O"));
       registry.register(Command.planned(COPY, "Copy to other panel", "copy", keys("F5", "Mod+C", "Mod+V")));
@@ -69,6 +80,10 @@ public final class DefaultCommands {
       registry.register(Command.planned(TERMINAL, "Terminal here", "terminal", List.of()));
       registry.register(Command.planned(PALETTE, "Command palette", "search", keys("Mod+Shift+P")));
       return registry;
+   }
+
+   private static void extendBy(PanelModel panel, int rows) {
+      panel.extendMarks(panel.cursor() + rows);
    }
 
    private static Command command(String id, String label, String icon, Consumer<Workspace> action,

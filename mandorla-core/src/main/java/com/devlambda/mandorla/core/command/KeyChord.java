@@ -38,6 +38,8 @@ public record KeyChord(String key, boolean mod, boolean shift, boolean alt) {
       return switch (key) {
          case "BACK_SPACE" -> "Backspace";
          case "PERIOD" -> ".";
+         case "UP" -> "↑";
+         case "DOWN" -> "↓";
          case "LEFT" -> "←";
          case "RIGHT" -> "→";
          default -> key.length() == 1 ? key : key.charAt(0) + key.substring(1).toLowerCase(Locale.ROOT);

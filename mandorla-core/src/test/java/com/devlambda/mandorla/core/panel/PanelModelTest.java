@@ -66,6 +66,33 @@ class PanelModelTest {
    }
 
    @Test
+   void extendingMarksMovesTheEndOfOneRangeAndKeepsEarlierMarks() {
+      for (String name : List.of("a", "b", "c", "d", "e")) {
+         fx.file("/p/" + name, 1);
+      }
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p"));
+      panel.toggleMark(4);
+      panel.setCursor(1);
+      panel.extendMarks(3);
+      assertEquals(List.of("b", "c", "d", "e"), marks(panel));
+      panel.extendMarks(0);
+      assertEquals(List.of("a", "b", "e"), marks(panel));
+      panel.extendMarks(-1);
+      assertEquals(0, panel.cursor());
+      panel.setCursor(2);
+      panel.extendMarks(3);
+      assertEquals(List.of("a", "b", "c", "d", "e"), marks(panel));
+      panel.clearMarks();
+      panel.extendMarks(2);
+      assertEquals(List.of("c", "d"), marks(panel));
+   }
+
+   private static List<String> marks(PanelModel panel) {
+      return panel.markedEntries().stream().map(FileEntry::name).toList();
+   }
+
+   @Test
    void marksAreClearedOnNavigationButSurviveRefresh() {
       fx.file("/p/a.txt", 1);
       fx.dir("/q");

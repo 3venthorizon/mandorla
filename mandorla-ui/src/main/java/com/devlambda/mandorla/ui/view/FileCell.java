@@ -8,9 +8,11 @@ import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 
 final class FileCell extends ListCell<FileEntry> {
 
@@ -19,6 +21,7 @@ final class FileCell extends ListCell<FileEntry> {
 
    private final PanelModel panel;
    private final HBox row = new HBox();
+   private final StackPane markZone = new StackPane();
    private final Node folderIcon;
    private final Node fileIcon;
    private final Label name = new Label();
@@ -31,15 +34,25 @@ final class FileCell extends ListCell<FileEntry> {
       fileIcon = icons.icon("file", 18);
       Region markBar = new Region();
       markBar.getStyleClass().add("mark-bar");
+      markZone.getStyleClass().add("mark-zone");
+      markZone.getChildren().addAll(markBar, icons.icon("check", 12));
       name.getStyleClass().add("name");
       size.getStyleClass().addAll("meta", "size");
       modified.getStyleClass().addAll("meta", "modified");
       name.setMaxWidth(Double.MAX_VALUE);
       HBox.setHgrow(name, Priority.ALWAYS);
+      HBox content = new HBox(folderIcon, fileIcon, name, size, modified);
+      content.getStyleClass().add("file-content");
+      HBox.setHgrow(content, Priority.ALWAYS);
       row.getStyleClass().add("file-row");
-      row.getChildren().addAll(markBar, folderIcon, fileIcon, name, size, modified);
+      row.getChildren().addAll(markZone, content);
       getStyleClass().add("file-cell");
       setText(null);
+   }
+
+   /// Whether the event is on the strip left of the icon, where a plain click marks.
+   boolean onMarkZone(MouseEvent event) {
+      return !isEmpty() && event.getSceneX() <= markZone.localToScene(markZone.getLayoutBounds()).getMaxX();
    }
 
    @Override

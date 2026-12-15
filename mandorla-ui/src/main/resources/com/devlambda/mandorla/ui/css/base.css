@@ -227,8 +227,7 @@
 .file-row {
    -fx-min-height: 28;
    -fx-pref-height: 28;
-   -fx-padding: 0 12 0 8;
-   -fx-spacing: 10;
+   -fx-padding: 0 12 0 0;
    -fx-alignment: center-left;
    -fx-background-radius: 8;
    -fx-border-radius: 8;
@@ -247,6 +246,38 @@
 .file-row .meta {
    -fx-text-fill: -mnd-text3;
    -fx-font-size: 12px;
+}
+
+.file-content {
+   -fx-spacing: 10;
+   -fx-alignment: center-left;
+}
+
+.mark-zone {
+   -fx-min-width: 21;
+   -fx-pref-width: 21;
+   -fx-max-width: 21;
+   -fx-padding: 0 2 0 0;
+   -fx-cursor: hand;
+}
+
+.file-cell .mark-zone .icon {
+   -fx-stroke: transparent;
+   -fx-stroke-width: 2;
+}
+
+.file-cell:hover .mark-zone .icon {
+   -fx-stroke: -mnd-text3;
+}
+
+.file-cell:hover .mark-zone:hover .icon {
+   -fx-stroke: -mnd-accent;
+}
+
+.file-cell:marked .mark-zone .icon,
+.file-cell:marked:hover .mark-zone .icon,
+.file-cell:marked:hover .mark-zone:hover .icon {
+   -fx-stroke: transparent;
 }
 
 .mark-bar {
@@ -288,8 +319,19 @@
    -fx-font-weight: bold;
 }
 
-.panel-view.active .file-cell:selected .icon {
+.panel-view.active .file-cell:selected .file-content .icon,
+.panel-view.active .file-cell:selected:hover .mark-zone .icon,
+.panel-view.active .file-cell:selected:hover .mark-zone:hover .icon {
    -fx-stroke: -mnd-on-accent;
+}
+
+.panel-view.active .file-cell:selected:marked:hover .mark-zone .icon,
+.panel-view.active .file-cell:selected:marked:hover .mark-zone:hover .icon {
+   -fx-stroke: transparent;
+}
+
+.panel-view.active .file-cell:selected:marked .mark-bar {
+   -fx-background-color: -mnd-on-accent;
 }
 
 .panel-view.active .file-cell:selected .icon-filled {

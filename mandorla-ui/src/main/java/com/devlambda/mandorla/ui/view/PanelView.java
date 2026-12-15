@@ -18,6 +18,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.skin.VirtualFlow;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -49,6 +51,8 @@ public final class PanelView implements View {
    private final Region diskUsed = new Region();
    private final Label free = new Label();
    private boolean syncing;
+   /// The entry last chosen with a plain click, which Ctrl+click on another one then includes.
+   private FileEntry clicked;
 
    /// `onOpen` runs when an entry is double-clicked, so opening goes through the same command as Enter.
    /// `overlay` lies over the file list, so that whatever appears in it moves nothing.
@@ -66,6 +70,7 @@ public final class PanelView implements View {
       list.setPlaceholder(placeholder);
       placeholder.getStyleClass().add("placeholder");
       list.getSelectionModel().selectedIndexProperty().addListener((o, was, now) -> selected(now.intValue()));
+      list.addEventFilter(KeyEvent.KEY_PRESSED, this::markPage);
       list.focusedProperty().addListener((o, was, now) -> focused(now));
       StackPane content = new StackPane(list, overlay);
       VBox.setVgrow(content, Priority.ALWAYS);
@@ -96,13 +101,56 @@ public final class PanelView implements View {
 
    private ListCell<FileEntry> cell(IconSet icons) {
       FileCell cell = new FileCell(panel, icons);
-      cell.addEventFilter(MouseEvent.MOUSE_CLICKED, this::clicked);
+      cell.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> pressed(cell, e));
+      cell.addEventFilter(MouseEvent.MOUSE_CLICKED, e -> released(cell, e));
       return cell;
    }
 
-   private void clicked(MouseEvent event) {
-      if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {
+   private void pressed(FileCell cell, MouseEvent event) {
+      if (event.getButton() != MouseButton.PRIMARY || cell.isEmpty()) {
+         return;
+      }
+      if (isMarking(cell, event)) {
+         // The list would handle these clicks as its own selection.
+         event.consume();
+         focus();
+         mark(cell, event);
+      } else {
+         clicked = cell.getItem();
+      }
+   }
+
+   private void mark(FileCell cell, MouseEvent event) {
+      boolean addClicked = event.isShortcutDown() && clicked != null && clicked != cell.getItem()
+            && panel.markedEntries().isEmpty() && panel.cursorEntry().filter(e -> e == clicked).isPresent();
+      clicked = null;
+      if (event.isShiftDown()) {
+         panel.extendMarks(cell.getIndex());
+         return;
+      }
+      if (addClicked) {
+         panel.toggleMark(panel.cursor());
+      }
+      panel.toggleMark(cell.getIndex());
+   }
+
+   private void released(FileCell cell, MouseEvent event) {
+      if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && !cell.isEmpty()
+            && !isMarking(cell, event)) {
          onOpen.run();
+      }
+   }
+
+   private static boolean isMarking(FileCell cell, MouseEvent event) {
+      return event.isShiftDown() || event.isShortcutDown() || cell.onMarkZone(event);
+   }
+
+   private void markPage(KeyEvent event) {
+      int direction = event.getCode() == KeyCode.PAGE_DOWN ? 1 : event.getCode() == KeyCode.PAGE_UP ? -1 : 0;
+      if (direction != 0 && event.isShiftDown()) {
+         event.consume();
+         int rows = Math.max(1, (int) (list.getHeight() / ROW_HEIGHT) - 1);
+         panel.extendMarks(panel.cursor() + direction * rows);
       }
    }
 
@@ -196,7 +244,9 @@ public final class PanelView implements View {
       boolean any = count > 0;
       markIcon.setVisible(any);
       markIcon.setManaged(any);
-      summary.setText(any ? count + " marked · " + Formats.size(panel.markedSize())
+      // The size of a folder is unknown, so a total including one would be wrong.
+      boolean sized = panel.markedEntries().stream().noneMatch(FileEntry::directory);
+      summary.setText(any ? count + " marked" + (sized ? " · " + Formats.size(panel.markedSize()) : "")
             : panel.entries().size() + (panel.entries().size() == 1 ? " item" : " items"));
       summary.getStyleClass().remove("has-marks");
       if (any) {

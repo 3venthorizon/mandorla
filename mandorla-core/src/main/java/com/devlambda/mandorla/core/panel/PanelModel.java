@@ -31,6 +31,10 @@ public final class PanelModel {
    private final Set<Path> marked = new HashSet<>();
    private final AtomicLong generation = new AtomicLong();
 
+   /// While a range is being extended: where it started, and what was marked before.
+   private int rangeStart;
+   private Set<Path> markedBeforeRange;
+
    private Path location;
    private List<FileEntry> all = List.of();
    private List<FileEntry> entries = List.of();
@@ -134,6 +138,11 @@ public final class PanelModel {
    }
 
    public void setCursor(int index) {
+      markedBeforeRange = null;
+      placeCursor(index);
+   }
+
+   private void placeCursor(int index) {
       int clamped = entries.isEmpty() ? -1 : Math.clamp(index, 0, entries.size() - 1);
       if (clamped != cursor) {
          cursor = clamped;
@@ -168,18 +177,44 @@ public final class PanelModel {
       cursorEntry().ifPresent(this::toggleMarkAndAdvance);
    }
 
+   public void toggleMark(int index) {
+      setCursor(index);
+      cursorEntry().ifPresent(this::flipMark);
+   }
+
+   /// Moves the cursor to `index` and marks everything from where the cursor was. Further calls move the end of the
+   /// same range, so going back unmarks again, but never what was marked before.
+   public void extendMarks(int index) {
+      if (entries.isEmpty()) {
+         return;
+      }
+      if (markedBeforeRange == null) {
+         markedBeforeRange = Set.copyOf(marked);
+         rangeStart = cursor;
+      }
+      placeCursor(index);
+      marked.clear();
+      marked.addAll(markedBeforeRange);
+      entries.subList(Math.min(rangeStart, cursor), Math.max(rangeStart, cursor) + 1)
+            .forEach(e -> marked.add(e.path()));
+      fire(Change.MARKS);
+   }
+
    public void markAll() {
+      markedBeforeRange = null;
       entries.forEach(e -> marked.add(e.path()));
       fire(Change.MARKS);
    }
 
    public void unmark(Collection<Path> paths) {
+      markedBeforeRange = null;
       if (marked.removeAll(Set.copyOf(paths))) {
          fire(Change.MARKS);
       }
    }
 
    public void clearMarks() {
+      markedBeforeRange = null;
       if (!marked.isEmpty()) {
          marked.clear();
          fire(Change.MARKS);
@@ -271,6 +306,7 @@ public final class PanelModel {
    }
 
    private void applyEntries(String focusName) {
+      markedBeforeRange = null;
       entries = all.stream().filter(e -> showHidden || !e.hidden()).sorted(sort.comparator()).toList();
       marked.removeIf(p -> entries.stream().noneMatch(e -> e.path().equals(p)));
       int focus = indexOf(focusName);
@@ -297,11 +333,15 @@ public final class PanelModel {
    }
 
    private void toggleMarkAndAdvance(FileEntry entry) {
+      flipMark(entry);
+      moveCursor(1);
+   }
+
+   private void flipMark(FileEntry entry) {
       if (!marked.remove(entry.path())) {
          marked.add(entry.path());
       }
       fire(Change.MARKS);
-      moveCursor(1);
    }
 
    private void fire(Change change) {
