@@ -13,8 +13,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-/// Edits with the editor from the settings, or else VS Code, or else the system's plain text editor. The program
-/// that the OS associates with a file is never used: for a script, that would run it.
+/// Opens with the program that the OS associates with a file.
+///
+/// Edits with the editor from the settings, or else VS Code, or else the system's plain text editor, but
+/// never with the associated program: for a script, that would run it.
 final class DesktopTools implements Tools {
 
    private static final String OS = System.getProperty("os.name");
@@ -25,6 +27,15 @@ final class DesktopTools implements Tools {
 
    DesktopTools(Supplier<Optional<Path>> editor) {
       this.editor = editor;
+   }
+
+   @Override
+   public void open(Path file) throws IOException {
+      if (WINDOWS) {
+         WindowsShell.open(file);
+      } else {
+         start(file.getParent(), List.of(MAC ? "open" : "xdg-open"), List.of(file.toString()));
+      }
    }
 
    @Override

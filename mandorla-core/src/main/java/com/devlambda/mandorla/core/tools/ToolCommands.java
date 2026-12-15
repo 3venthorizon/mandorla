@@ -3,6 +3,7 @@ package com.devlambda.mandorla.core.tools;
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.fs.FileOpener;
 import com.devlambda.mandorla.core.operation.Prompts;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
@@ -36,6 +37,12 @@ public final class ToolCommands {
             .implemented(w -> !files(w.active()).isEmpty(), commands::edit));
       registry.register(registry.find(DefaultCommands.TERMINAL).orElseThrow()
             .implemented(w -> w.active().location() != null && w.active().error().isEmpty(), commands::terminal));
+   }
+
+   /// Opens files of the active panel, and says there when that fails.
+   public static FileOpener opener(Workspace workspace, Tools tools, Prompts prompts, Executor io, Executor ui) {
+      ToolCommands commands = new ToolCommands(tools, prompts, io, ui);
+      return file -> commands.start(workspace.activeSide(), "Could not be opened", () -> tools.open(file));
    }
 
    private void edit(Workspace workspace) {

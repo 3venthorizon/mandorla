@@ -19,7 +19,6 @@ import com.devlambda.mandorla.core.preview.FilePreviewer;
 import com.devlambda.mandorla.core.settings.PropertiesStore;
 import com.devlambda.mandorla.core.settings.SettingsStore;
 import com.devlambda.mandorla.core.tools.ToolCommands;
-import com.devlambda.mandorla.ui.HostServicesOpener;
 import com.devlambda.mandorla.ui.Theme;
 import com.devlambda.mandorla.ui.WindowFrame;
 import com.devlambda.mandorla.ui.icon.IconSet;
@@ -66,13 +65,14 @@ public final class Main extends Application {
       PanelModel left = new PanelModel(source, io, this::onUiThread);
       PanelModel right = new PanelModel(source, io, this::onUiThread);
       Workspace workspace = new Workspace(left, right);
-      CommandRegistry registry = DefaultCommands.create(new HostServicesOpener(getHostServices()));
       IconSet icons = new LineIcons();
       InlinePrompts prompts = new InlinePrompts(icons);
+      DesktopTools tools = new DesktopTools(() -> session.settings().editor());
+      CommandRegistry registry = DefaultCommands.create(
+            ToolCommands.opener(workspace, tools, prompts, io, this::onUiThread));
       OperationService operations = new OperationService(io, this::onUiThread, new DesktopTrash(), prompts);
       OperationCommands.install(registry, operations, prompts, workspace);
       CompareCommand.install(registry, workspace, prompts);
-      DesktopTools tools = new DesktopTools(() -> session.settings().editor());
       ToolCommands.install(registry, tools, prompts, io, this::onUiThread);
       CommandItems commands = new CommandItems(registry, workspace);
       Places places = new Places(workspace);

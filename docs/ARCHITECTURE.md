@@ -19,8 +19,8 @@ Dependencies point one way: `app → ui → core`. Core is tested without a tool
 | Seam | Contract | Current implementation | Typical replacement |
 |---|---|---|---|
 | Where entries come from | `core.fs.FileSource` | `NioFileSource` (any NIO `FileSystem`) | archive, remote or test source |
-| Opening a file | `core.fs.FileOpener` | `ui.HostServicesOpener` | "open with", external editor |
-| Editor and terminal | `core.tools.Tools` | `app.DesktopTools` (`editor=` in the settings file, else VS Code, else Notepad; Windows Terminal) | an internal editor |
+| Opening a file | `core.fs.FileOpener` | `ToolCommands.opener`, which uses `core.tools.Tools` and reports failures | "open with" |
+| Default program, editor and terminal | `core.tools.Tools` | `app.DesktopTools` (`app.WindowsShell` opens like Explorer; `editor=` in the settings file, else VS Code, else Notepad; Windows Terminal) | an internal editor |
 | Preview of a file | `core.preview.Previewer` → `Preview` (text, picture, folder, none) | `FilePreviewer`; shown by `ui.view.PreviewView` | more kinds, such as PDF |
 | Background work and UI-thread hand-off | `java.util.concurrent.Executor` ×2, injected | virtual threads, `Platform::runLater` | direct executors in tests |
 | Order of entries | `core.panel.Sort` → `Comparator<FileEntry>` | name (natural), size, modified; folders first | user-defined orders |

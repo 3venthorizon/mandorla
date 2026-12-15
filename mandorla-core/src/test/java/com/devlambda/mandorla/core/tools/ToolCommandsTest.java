@@ -3,7 +3,6 @@ package com.devlambda.mandorla.core.tools;
 import com.devlambda.mandorla.core.command.Command;
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
-import com.devlambda.mandorla.core.fs.FileOpener;
 import com.devlambda.mandorla.core.fs.NioFileSource;
 import com.devlambda.mandorla.core.operation.Conflict;
 import com.devlambda.mandorla.core.operation.Decision;
@@ -40,19 +39,21 @@ class ToolCommandsTest {
    private final RecordingTools tools = new RecordingTools();
    private final Notices notices = new Notices();
    private Workspace workspace;
+   private Command open;
    private Command edit;
    private Command terminal;
 
    @BeforeEach
-   void open() throws IOException {
+   void setUp() throws IOException {
       Files.createDirectories(fs.getPath("/p/folder"));
       for (int i = 10; i < 31; i++) {
          Files.createFile(fs.getPath("/p/f" + i));
       }
       NioFileSource source = new NioFileSource(fs);
       workspace = new Workspace(new PanelModel(source, DIRECT, DIRECT), new PanelModel(source, DIRECT, DIRECT));
-      FileOpener ignore = f -> { };
-      CommandRegistry registry = DefaultCommands.create(ignore);
+      CommandRegistry registry = DefaultCommands.create(
+            ToolCommands.opener(workspace, tools, notices, DIRECT, DIRECT));
+      open = registry.find(DefaultCommands.OPEN).orElseThrow();
       ToolCommands.install(registry, tools, notices, DIRECT, DIRECT);
       edit = registry.find(DefaultCommands.EDIT).orElseThrow();
       terminal = registry.find(DefaultCommands.TERMINAL).orElseThrow();
@@ -79,6 +80,21 @@ class ToolCommandsTest {
    }
 
    @Test
+   void opensTheFileAtTheCursorAndReportsFailure() {
+      PanelModel panel = workspace.active();
+      panel.navigate(fs.getPath("/p"));
+      panel.setCursor(1);
+      open.run(workspace);
+      assertEquals(List.of("open /p/f10"), tools.started);
+      tools.broken = true;
+      open.run(workspace);
+      assertEquals(List.of("Could not be opened"), notices.titles);
+      panel.setCursor(0);
+      open.run(workspace);
+      assertEquals(fs.getPath("/p/folder"), panel.location());
+   }
+
+   @Test
    void opensATerminalInTheActivePanelAndReportsFailure() {
       assertFalse(terminal.isEnabled(workspace));
       workspace.active().navigate(fs.getPath("/p/folder"));
@@ -93,6 +109,14 @@ class ToolCommandsTest {
 
       private final List<String> started = new ArrayList<>();
       private boolean broken;
+
+      @Override
+      public void open(Path file) throws IOException {
+         if (broken) {
+            throw new IOException("no program");
+         }
+         started.add("open " + file);
+      }
 
       @Override
       public void edit(List<Path> files) {
