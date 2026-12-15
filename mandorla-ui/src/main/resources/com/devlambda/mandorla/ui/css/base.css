@@ -41,10 +41,7 @@
 /* ---------- top bar ---------- */
 
 .top-bar {
-   -fx-pref-height: 48;
-   -fx-min-height: 48;
    -fx-padding: 0 16 0 16;
-   -fx-alignment: center-left;
 }
 
 .logo {

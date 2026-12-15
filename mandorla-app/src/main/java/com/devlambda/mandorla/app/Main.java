@@ -16,11 +16,13 @@ import com.devlambda.mandorla.core.settings.PropertiesStore;
 import com.devlambda.mandorla.core.settings.SettingsStore;
 import com.devlambda.mandorla.ui.HostServicesOpener;
 import com.devlambda.mandorla.ui.Theme;
+import com.devlambda.mandorla.ui.WindowFrame;
 import com.devlambda.mandorla.ui.icon.IconSet;
 import com.devlambda.mandorla.ui.icon.LineIcons;
 import com.devlambda.mandorla.ui.view.InlinePrompts;
 import com.devlambda.mandorla.ui.view.MainView;
 import com.devlambda.mandorla.ui.view.OperationsView;
+import com.devlambda.mandorla.ui.view.TopBar;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -51,10 +53,6 @@ public final class Main extends Application {
    private final ExecutorService io = Executors.newVirtualThreadPerTaskExecutor();
    private Session session;
 
-   public static void main(String[] args) {
-      launch(args);
-   }
-
    @Override
    public void start(Stage stage) {
       Map<String, String> options = getParameters().getNamed();
@@ -80,6 +78,7 @@ public final class Main extends Application {
          Theme.valueOf(theme.toUpperCase(Locale.ROOT)).apply(scene);
       }
       view.install(scene);
+      WindowFrame.extend(stage, scene, TopBar.HEIGHT);
       stage.setTitle("Mandorla");
       stage.setScene(scene);
 

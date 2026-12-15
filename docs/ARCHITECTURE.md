@@ -31,6 +31,7 @@ Dependencies point one way: `app → ui → core`. Core is tested without a tool
 | Keys | `core.command.KeyChord` (toolkit-free) | parsed from `"Mod+Shift+P"` | keymap file |
 | Icons | `ui.icon.IconSet` | `LineIcons` (stroke icons from the mockup) | another icon set |
 | Look | CSS: `base.css` (rules) + `light.css` / `dark.css` (colour tokens only) | follows the OS colour scheme | more themes |
+| Window frame and title bar | `ui.WindowFrame` | the JavaFX 25 preview of `StageStyle.EXTENDED`: native buttons over our own top bar | an ordinary title bar |
 | Each region of the window | a `ui.View` (`Node node()`) built from models | `PanelView`, `FolderTree`, `CenterToolbar`, … | another view of the same model |
 
 Rules that keep these seams clean:

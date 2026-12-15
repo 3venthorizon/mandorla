@@ -84,6 +84,13 @@
                <groupId>org.apache.maven.plugins</groupId>
                <artifactId>maven-surefire-plugin</artifactId>
                <version>${surefire.plugin.version}</version>
+               <configuration>
+                  <systemPropertyVariables>
+                     <!-- For ui.WindowFrame. -->
+                     <javafx.enablePreview>true</javafx.enablePreview>
+                     <javafx.suppressPreviewWarning>true</javafx.suppressPreviewWarning>
+                  </systemPropertyVariables>
+               </configuration>
             </plugin>
             <plugin>
                <groupId>org.openjfx</groupId>

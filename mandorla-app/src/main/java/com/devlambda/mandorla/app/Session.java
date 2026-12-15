@@ -64,6 +64,7 @@ final class Session {
    void showStage() {
       window.ifPresent(this::place);
       stage.show();
+      rememberBounds();
       Region root = (Region) view.node();
       stage.setMinWidth(root.minWidth(-1) + stage.getWidth() - stage.getScene().getWidth());
       stage.setMinHeight(root.minHeight(-1) + stage.getHeight() - stage.getScene().getHeight());
@@ -134,11 +135,15 @@ final class Session {
       }
    }
 
-   private Settings capture() {
+   private void rememberBounds() {
       if (!stage.isMaximized() && !stage.isIconified() && !stage.isFullScreen()) {
          window = Optional.of(new Settings.Window(stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight(),
                false));
       }
+   }
+
+   private Settings capture() {
+      rememberBounds();
       Optional<Settings.Window> bounds = window.map(w -> new Settings.Window(w.x(), w.y(), w.width(), w.height(),
             stage.isMaximized()));
       return new Settings(capture(Side.LEFT), capture(Side.RIGHT), workspace.activeSide(), bounds,
