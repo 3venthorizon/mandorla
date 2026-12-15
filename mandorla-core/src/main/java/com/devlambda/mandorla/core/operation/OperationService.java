@@ -1,11 +1,8 @@
 package com.devlambda.mandorla.core.operation;
 
 import java.io.IOException;
-import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -68,6 +65,11 @@ public final class OperationService {
       io.execute(() -> findObjections(paths, result));
    }
 
+   /// Finds out which copies the trash cannot take, and why, should this copy job be undone.
+   void checkUndo(Job copy, Consumer<Map<Path, String>> result) {
+      io.execute(() -> findObjections(new CopiesToRemove(copy).removable(), result));
+   }
+
    private void findObjections(List<Path> paths, Consumer<Map<Path, String>> result) {
       Map<Path, String> objections = new LinkedHashMap<>();
       for (Path path : paths) {
@@ -114,17 +116,46 @@ public final class OperationService {
    private void perform(Job job) throws IOException {
       switch (job.kind()) {
          case COPY, MOVE -> new Transfer(job, c -> ask(job, c)).run();
-         case TRASH -> trash(job);
-         case DELETE -> new Deletion(job).run();
-         case NEW_FOLDER -> Files.createDirectory(job.target().resolve(job.name()));
-         case RENAME -> rename(job.sources().getFirst(), job.target().resolve(job.name()));
+         case TRASH -> trash(job, job.sources());
+         case DELETE -> new Deletion(job).run(job.sources());
+         case NEW_FOLDER -> createFolder(job);
+         case RENAME -> rename(job);
+         case UNDO -> undo(job);
          default -> throw new IllegalArgumentException(job.kind().name());
       }
    }
 
-   private void trash(Job job) {
-      job.addTotal(job.sources().size());
-      for (Path source : job.sources()) {
+   private static void createFolder(Job job) throws IOException {
+      Path folder = job.target().resolve(job.name());
+      Files.createDirectory(folder);
+      job.steps().add(new Step.Created(folder));
+   }
+
+   private static void rename(Job job) throws IOException {
+      Path source = job.sources().getFirst();
+      Path target = job.target().resolve(job.name());
+      Transfer.requireFree(source, target);
+      if (!Transfer.rename(source, target)) {
+         throw new IOException("Could not be renamed");
+      }
+      job.steps().add(new Step.Moved(source, target, 0, false));
+   }
+
+   private void undo(Job job) {
+      if (job.original().kind() != Job.Kind.COPY) {
+         new MoveBack(job).run();
+         return;
+      }
+      CopiesToRemove copies = new CopiesToRemove(job.original());
+      copies.kept().forEach((path, reason) -> job.fail(path, new IOException(reason)));
+      List<Path> removable = copies.removable();
+      trash(job, removable.stream().filter(p -> !job.permanent().contains(p)).toList());
+      new Deletion(job).run(removable.stream().filter(job.permanent()::contains).toList());
+   }
+
+   private void trash(Job job, List<Path> paths) {
+      job.addTotal(paths.size());
+      for (Path source : paths) {
          job.checkCancelled();
          try {
             trash.moveToTrash(source);
@@ -133,15 +164,6 @@ public final class OperationService {
          }
          job.advance(1);
       }
-   }
-
-   /// `ATOMIC_MOVE` because a plain move ignores a change of letter case on Windows. It also replaces silently,
-   /// hence the check.
-   private static void rename(Path source, Path target) throws IOException {
-      if (Files.exists(target, LinkOption.NOFOLLOW_LINKS) && !Files.isSameFile(source, target)) {
-         throw new FileAlreadyExistsException(target.toString());
-      }
-      Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
    }
 
    /// Blocks the worker, not the UI, until the user answers.

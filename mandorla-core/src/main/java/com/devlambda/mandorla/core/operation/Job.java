@@ -7,7 +7,9 @@ import java.nio.file.AccessDeniedException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
@@ -20,17 +22,27 @@ public final class Job {
    private final List<Path> sources;
    private final Path target;
    private final String name;
+   private final Job original;
+   private final Set<Path> permanent;
+   private final List<Step> steps = new ArrayList<>();
    private final AtomicLong done = new AtomicLong();
    private final AtomicLong total = new AtomicLong();
    private final List<Failure> failures = new CopyOnWriteArrayList<>();
    private volatile boolean cancelled;
 
    private Job(Kind kind, Side side, List<Path> sources, Path target, String name) {
+      this(kind, side, sources, target, name, null, Set.of());
+   }
+
+   private Job(Kind kind, Side side, List<Path> sources, Path target, String name, Job original,
+         Set<Path> permanent) {
       this.kind = kind;
       this.side = side;
       this.sources = List.copyOf(sources);
       this.target = target;
       this.name = name;
+      this.original = original;
+      this.permanent = Set.copyOf(permanent);
    }
 
    public static Job copy(Side from, List<Path> sources, Path target) {
@@ -57,6 +69,14 @@ public final class Job {
       return new Job(Kind.RENAME, side, List.of(source), source.getParent(), name);
    }
 
+   /// `permanent` holds the copies the user agreed to delete for good, because the trash cannot take them.
+   static Job undo(Side side, Job original, Set<Path> permanent) {
+      boolean returns = original.kind == Kind.MOVE || original.kind == Kind.RENAME;
+      Path source = returns ? original.sources.getFirst() : null;
+      return new Job(Kind.UNDO, side, original.sources, returns ? source.getParent() : original.target,
+            returns ? source.getFileName().toString() : null, original, permanent);
+   }
+
    public Kind kind() {
       return kind;
    }
@@ -70,14 +90,28 @@ public final class Job {
       return sources;
    }
 
-   /// The folder that receives the result; null for `TRASH` and `DELETE`.
+   /// The folder that receives the result, or where an undone job shows; null for `TRASH` and `DELETE`.
    public Path target() {
       return target;
    }
 
-   /// The new name, for `NEW_FOLDER` and `RENAME` only.
+   /// The name of the result, for `NEW_FOLDER`, `RENAME` and some `UNDO` only; otherwise null.
    public String name() {
       return name;
+   }
+
+   /// The job that this one undoes; null unless it is an `UNDO`.
+   public Job original() {
+      return original;
+   }
+
+   Set<Path> permanent() {
+      return permanent;
+   }
+
+   /// What was done so far, in order. For the worker while the job runs, for the UI thread afterwards.
+   List<Step> steps() {
+      return steps;
    }
 
    public double progress() {
@@ -131,7 +165,7 @@ public final class Job {
    }
 
    /// `DELETE` is permanent, `TRASH` is not.
-   public enum Kind { COPY, MOVE, TRASH, DELETE, NEW_FOLDER, RENAME }
+   public enum Kind { COPY, MOVE, TRASH, DELETE, NEW_FOLDER, RENAME, UNDO }
 
    public record Failure(Path path, String reason) {
    }

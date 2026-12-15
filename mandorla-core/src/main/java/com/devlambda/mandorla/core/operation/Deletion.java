@@ -11,7 +11,7 @@ import java.nio.file.attribute.DosFileAttributeView;
 import java.util.ArrayList;
 import java.util.List;
 
-/// Deletes the sources of one job for good. Links and junctions are removed themselves, never what they point to.
+/// Deletes files and folders for good. Links and junctions are removed themselves, never what they point to.
 /// What cannot be deleted is reported and the rest continues.
 final class Deletion {
 
@@ -21,9 +21,9 @@ final class Deletion {
       this.job = job;
    }
 
-   void run() {
-      job.sources().forEach(s -> job.addTotal(count(s)));
-      job.sources().forEach(this::delete);
+   void run(List<Path> paths) {
+      paths.forEach(p -> job.addTotal(count(p)));
+      paths.forEach(this::delete);
    }
 
    /// Returns whether it is gone, so that its folder may go too.
@@ -59,7 +59,7 @@ final class Deletion {
       }
    }
 
-   private static boolean isRealFolder(Path path) throws IOException {
+   static boolean isRealFolder(Path path) throws IOException {
       BasicFileAttributes attributes = Files.readAttributes(path, BasicFileAttributes.class,
             LinkOption.NOFOLLOW_LINKS);
       return attributes.isDirectory() && !attributes.isOther() && !attributes.isSymbolicLink();

@@ -40,6 +40,7 @@ public final class OperationCommands {
       commands.implement(DefaultCommands.NEW_FOLDER, w -> usable(w.active()), commands::newFolder);
       commands.implement(DefaultCommands.RENAME, selected, commands::rename);
       commands.implement(DefaultCommands.DELETE, selected, commands::delete);
+      UndoCommand.install(registry, service, prompts, workspace);
       service.onFinished(commands::finished);
    }
 
@@ -105,21 +106,27 @@ public final class OperationCommands {
       service.start(Job.delete(side, permanent));
    }
 
-   private static String describe(List<Path> paths) {
+   static String describe(List<Path> paths) {
       return paths.size() == 1 ? paths.getFirst().getFileName().toString() : paths.size() + " items";
    }
 
    private void finished(Job job) {
       PanelModel origin = workspace.panel(job.side());
-      if (job.succeeded()) {
+      PanelModel opposite = workspace.panel(job.side().opposite());
+      boolean undo = job.kind() == Job.Kind.UNDO;
+      if (job.succeeded() && !undo) {
          origin.unmark(job.sources());
       }
-      if (job.succeeded() && job.name() != null && job.target().equals(origin.location())) {
-         origin.refresh(job.name());
+      refresh(origin, job, true);
+      refresh(opposite, job, undo);
+   }
+
+   private static void refresh(PanelModel panel, Job job, boolean cursorOnResult) {
+      if (cursorOnResult && job.succeeded() && job.name() != null && job.target().equals(panel.location())) {
+         panel.refresh(job.name());
       } else {
-         origin.refresh();
+         panel.refresh();
       }
-      workspace.panel(job.side().opposite()).refresh();
    }
 
    private static boolean usable(PanelModel panel) {

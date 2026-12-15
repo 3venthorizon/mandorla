@@ -27,6 +27,7 @@ Dependencies point one way: `app → ui → core`. Core is tested without a tool
 | What the user can do | `core.command.Command` in a `CommandRegistry` | `DefaultCommands` | plugins, user keymaps |
 | What the command palette finds | `core.palette.PaletteSource`, searched by `Palette` | `CommandItems` (every enabled command), `FolderItems` (favourite and recent, from `core.panel.Places`), `FileItems` (the active panel) | deep search |
 | Copy, move, delete, rename | `core.operation.Job` run by `OperationService` | `Transfer` (NIO) | another engine, more job kinds |
+| Undo | `core.operation.Step`: each job records what it really did, in order | `UndoCommand` keeps the last 50 jobs until the app closes; `MoveBack` takes moves back, `CopiesToRemove` picks the copies that may go (unchanged, original still there) | redo, undo after a restart |
 | Questions to the user | `core.operation.Prompts` | `ui.view.InlinePrompts` (a card over the panel) | fixed answers in tests |
 | Trash | `core.operation.Trash`; must fail rather than delete permanently, and says beforehand what it cannot take (that is offered as permanent deletion) | `app.DesktopTrash`, guarded on Windows by `app.RecycleBin` | another OS trash |
 | Remembered state | `core.settings.Settings` (records) in a `SettingsStore` | `PropertiesStore`; `app.Session` restores and saves | JSON, registry |

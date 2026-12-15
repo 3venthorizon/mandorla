@@ -113,6 +113,9 @@ public final class OperationsView implements View {
    }
 
    private static String icon(Job job) {
+      if (job.kind() == Job.Kind.UNDO) {
+         return "undo";
+      }
       if (job.kind() == Job.Kind.TRASH || job.kind() == Job.Kind.DELETE) {
          return "trash";
       }
@@ -126,6 +129,7 @@ public final class OperationsView implements View {
          case COPY -> "Copying " + what;
          case MOVE -> "Moving " + what;
          case TRASH, DELETE -> "Deleting " + what;
+         case UNDO -> "Undoing " + what;
          default -> what;
       };
    }
@@ -135,6 +139,7 @@ public final class OperationsView implements View {
          case COPY -> "copied";
          case MOVE -> "moved";
          case TRASH, DELETE -> "deleted";
+         case UNDO -> "undone";
          default -> "changed";
       };
    }

@@ -32,7 +32,8 @@ public final class MainView implements View {
 
    public static final List<List<String>> TOOLBAR = List.of(
          List.of(DefaultCommands.COPY, DefaultCommands.MOVE),
-         List.of(DefaultCommands.NEW_FOLDER, DefaultCommands.RENAME, DefaultCommands.DELETE),
+         List.of(DefaultCommands.NEW_FOLDER, DefaultCommands.RENAME, DefaultCommands.DELETE,
+               DefaultCommands.UNDO),
          List.of(DefaultCommands.SWAP, DefaultCommands.MIRROR, DefaultCommands.COMPARE),
          List.of(DefaultCommands.VIEW, DefaultCommands.EDIT, DefaultCommands.TERMINAL));
    public static final List<String> DIRECTIONAL = List.of(DefaultCommands.COPY, DefaultCommands.MOVE);

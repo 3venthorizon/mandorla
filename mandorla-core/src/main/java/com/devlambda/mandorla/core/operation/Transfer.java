@@ -2,12 +2,18 @@ package com.devlambda.mandorla.core.operation;
 
 import com.devlambda.mandorla.core.fs.FileEntry;
 import com.devlambda.mandorla.core.operation.Decision.Choice;
+import com.devlambda.mandorla.core.operation.Step.Copied;
+import com.devlambda.mandorla.core.operation.Step.Created;
+import com.devlambda.mandorla.core.operation.Step.Emptying;
+import com.devlambda.mandorla.core.operation.Step.Moved;
+import com.devlambda.mandorla.core.operation.Step.Removed;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.CopyOption;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -43,7 +49,7 @@ final class Transfer {
 
    Transfer(Job job, Function<Conflict, Decision> resolver) {
       this.job = job;
-      this.moving = job.kind() == Job.Kind.MOVE;
+      this.moving = job.kind() != Job.Kind.COPY;
       this.resolver = resolver;
    }
 
@@ -59,11 +65,24 @@ final class Transfer {
       remaining.forEach(this::transferTop);
    }
 
+   /// Moves one entry to exactly `target`, which must be free.
+   void moveExactly(Path source, Path target) throws IOException {
+      BasicFileAttributes attributes = read(source);
+      requireFree(source, target);
+      if (!rename(source, target)) {
+         place(source, attributes, new Slot(target, false));
+      }
+   }
+
    /// Moving within a volume is a rename: instant, and no need to measure the source first.
    private boolean renamed(Path source) {
       try {
          Path target = job.target().resolve(source.getFileName().toString());
-         return !exists(target) && rename(source, target);
+         if (exists(target) || !rename(source, target)) {
+            return false;
+         }
+         job.steps().add(new Moved(source, target, 0, false));
+         return true;
       } catch (IOException | InvalidPathException e) {
          // The regular route meets the same problem and reports it.
          return false;
@@ -145,6 +164,7 @@ final class Transfer {
          long size = sizeOf(source);
          if (rename(source, slot.path())) {
             job.advance(size);
+            job.steps().add(new Moved(source, slot.path(), 0, slot.occupied()));
             return true;
          }
       }
@@ -158,6 +178,10 @@ final class Transfer {
       }
       if (moving) {
          Deletion.remove(source);
+         job.steps().add(new Moved(source, slot.path(), attributes.size(), slot.occupied()));
+      } else {
+         BasicFileAttributes copy = read(slot.path());
+         job.steps().add(new Copied(source, slot.path(), copy.size(), copy.lastModifiedTime(), slot.occupied()));
       }
       return true;
    }
@@ -170,6 +194,10 @@ final class Transfer {
       List<Path> children = Deletion.children(source);
       if (!slot.occupied()) {
          Files.createDirectory(slot.path());
+         job.steps().add(new Created(slot.path()));
+      }
+      if (moving) {
+         job.steps().add(new Emptying(source, slot.occupied() ? source : slot.path(), attributes));
       }
       boolean complete = true;
       for (Path child : children) {
@@ -180,6 +208,7 @@ final class Transfer {
       }
       if (moving && complete) {
          Deletion.remove(source);
+         job.steps().add(new Removed(source));
       }
       return complete;
    }
@@ -207,8 +236,16 @@ final class Transfer {
       }
    }
 
+   /// The same file in another case counts as free, as renaming only changes its case.
+   static void requireFree(Path source, Path target) throws IOException {
+      if (exists(target) && !Files.isSameFile(source, target)) {
+         throw new FileAlreadyExistsException(target.toString());
+      }
+   }
+
+   /// `ATOMIC_MOVE` because a plain move ignores a change of letter case on Windows. It also replaces silently.
    /// False when the target is on another volume and the contents have to be copied.
-   private static boolean rename(Path source, Path target) throws IOException {
+   static boolean rename(Path source, Path target) throws IOException {
       try {
          Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
          return true;
@@ -218,7 +255,7 @@ final class Transfer {
    }
 
    /// Best effort: contents that arrived intact are not a failure because the target cannot store an attribute.
-   private static void copyAttributes(Path source, BasicFileAttributes attributes, Path target) {
+   static void copyAttributes(Path source, BasicFileAttributes attributes, Path target) {
       try {
          Files.setLastModifiedTime(target, attributes.lastModifiedTime());
          DosFileAttributeView fromDos = Files.getFileAttributeView(source, DosFileAttributeView.class);
@@ -243,7 +280,7 @@ final class Transfer {
       return Files.exists(path, LinkOption.NOFOLLOW_LINKS);
    }
 
-   private static BasicFileAttributes read(Path path) throws IOException {
+   static BasicFileAttributes read(Path path) throws IOException {
       return Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
    }
 
