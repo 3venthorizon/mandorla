@@ -13,6 +13,7 @@ import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -28,6 +29,8 @@ public final class MainView implements View {
          List.of(DefaultCommands.SWAP, DefaultCommands.MIRROR, DefaultCommands.COMPARE),
          List.of(DefaultCommands.VIEW, DefaultCommands.EDIT, DefaultCommands.TERMINAL));
    public static final List<String> DIRECTIONAL = List.of(DefaultCommands.COPY, DefaultCommands.MOVE);
+
+   private static final double TREE_WIDTH = 212;
 
    private final Workspace workspace;
    private final CommandRegistry registry;
@@ -51,8 +54,11 @@ public final class MainView implements View {
       Node rightPanel = panels.get(Side.RIGHT).node();
       HBox.setHgrow(leftPanel, Priority.ALWAYS);
       HBox.setHgrow(rightPanel, Priority.ALWAYS);
-      HBox work = new HBox(trees.get(Side.LEFT).node(), leftPanel, toolbar.node(), rightPanel,
-            trees.get(Side.RIGHT).node());
+      HBox center = new HBox(leftPanel, toolbar.node(), rightPanel);
+      center.getStyleClass().add("panels");
+      HBox.setHgrow(center, Priority.ALWAYS);
+      HBox work = new HBox(trees.get(Side.LEFT).node(), resizeHandle(Side.LEFT), center,
+            resizeHandle(Side.RIGHT), trees.get(Side.RIGHT).node());
       work.getStyleClass().add("work-area");
       root.setTop(new TopBar(registry, icons).node());
       root.setCenter(work);
@@ -71,6 +77,18 @@ public final class MainView implements View {
 
    public void focusActive() {
       panels.get(workspace.activeSide()).focus();
+   }
+
+   private Node resizeHandle(Side side) {
+      Region tree = (Region) trees.get(side).node();
+      return new ResizeHandle(tree, side == Side.LEFT, TREE_WIDTH, this::panelSlack).node();
+   }
+
+   private double panelSlack() {
+      return panels.values().stream()
+            .map(p -> (Region) p.node())
+            .mapToDouble(r -> r.getWidth() - r.getMinWidth())
+            .sum();
    }
 
    private void open() {

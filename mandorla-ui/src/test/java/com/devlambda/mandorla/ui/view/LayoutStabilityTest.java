@@ -11,9 +11,12 @@ import com.devlambda.mandorla.ui.icon.LineIcons;
 import com.google.common.jimfs.Configuration;
 import com.google.common.jimfs.Jimfs;
 import javafx.application.Platform;
+import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -27,16 +30,19 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/// Switching the active side must change colours only: every region keeps its exact bounds.
+/// Neither switching sides nor what a panel shows may change the layout.
 class LayoutStabilityTest {
 
    private static final List<String> REGIONS = List.of(".panel-view", ".folder-tree", ".center-toolbar",
          ".breadcrumb", ".columns", ".file-row", ".panel-footer", ".tool-button");
+   private static final String DEEP = "a-rather-long-folder-name/".repeat(10) + "end";
    private static final Executor DIRECT = Runnable::run;
 
    @BeforeAll
@@ -53,17 +59,91 @@ class LayoutStabilityTest {
 
    @Test
    void switchingSidesMovesNothing() throws Exception {
-      CompletableFuture<List<Map<String, Bounds>>> result = new CompletableFuture<>();
-      Platform.runLater(() -> result.complete(measure()));
-      List<Map<String, Bounds>> both = result.get(30, TimeUnit.SECONDS);
+      List<Map<String, Bounds>> both = onFxThread(LayoutStabilityTest::measureSwitch);
       assertFalse(both.get(0).isEmpty());
       assertEquals(both.get(0), both.get(1));
    }
 
-   private static List<Map<String, Bounds>> measure() {
+   @Test
+   void aDeepPathScrollsTheTreeAndLeavesThePanelsAlone() throws Exception {
+      onFxThread(LayoutStabilityTest::checkDeepPath);
+   }
+
+   @Test
+   void draggingAHandleResizesOnlyWithinTheMinimums() throws Exception {
+      onFxThread(LayoutStabilityTest::checkDragging);
+   }
+
+   private static Boolean checkDragging() {
+      Region root = show(workspace());
+      bounds(root);
+      Node handle = root.lookup(".resize-handle");
+      drag(handle, 100);
+      Map<String, Bounds> wider = bounds(root);
+      assertEquals(312, wider.get(".folder-tree#0").getWidth(), 1);
+      assertEquals(212, wider.get(".folder-tree#1").getWidth(), 1);
+      assertEquals(wider.get(".panel-view#0").getWidth(), wider.get(".panel-view#1").getWidth(), 1);
+      drag(handle, 5000);
+      Map<String, Bounds> widest = bounds(root);
+      assertEquals(280, widest.get(".panel-view#0").getWidth(), 1);
+      assertEquals(1432, widest.get(".folder-tree#1").getMaxX(), 1);
+      drag(handle, -5000);
+      assertEquals(120, bounds(root).get(".folder-tree#0").getWidth(), 1);
+      return true;
+   }
+
+   private static void drag(Node handle, double distance) {
+      handle.fireEvent(mouse(MouseEvent.MOUSE_PRESSED, 0));
+      handle.fireEvent(mouse(MouseEvent.MOUSE_DRAGGED, distance));
+   }
+
+   private static MouseEvent mouse(EventType<MouseEvent> type, double x) {
+      return new MouseEvent(type, x, 0, x, 0, MouseButton.PRIMARY, 1, false, false, false, false, true, false, false,
+            false, false, true, null);
+   }
+
+   private static <T> T onFxThread(Supplier<T> work) throws Exception {
+      return CompletableFuture.supplyAsync(work, Platform::runLater).get(30, TimeUnit.SECONDS);
+   }
+
+   private static List<Map<String, Bounds>> measureSwitch() {
+      Workspace workspace = workspace();
+      Region root = show(workspace);
+      Map<String, Bounds> leftActive = bounds(root);
+      workspace.switchActive();
+      return List.of(leftActive, bounds(root));
+   }
+
+   private static Boolean checkDeepPath() {
+      Workspace workspace = workspace();
+      Region root = show(workspace);
+      Map<String, Bounds> before = bounds(root);
+      assertEquals(before.get(".panel-view#0").getWidth(), before.get(".panel-view#1").getWidth(), 1);
+      assertEquals(212, before.get(".folder-tree#0").getWidth(), 1);
+      PanelModel left = workspace.panel(Side.LEFT);
+      left.navigate(left.location().resolve(DEEP));
+      Map<String, Bounds> after = bounds(root);
+      for (String region : List.of(".panel-view#0", ".panel-view#1", ".folder-tree#0", ".center-toolbar#0")) {
+         assertEquals(before.get(region), after.get(region), region);
+      }
+      assertTrue(root.lookupAll(".folder-tree .scroll-bar:horizontal").stream().anyMatch(Node::isVisible));
+
+      Region current = (Region) root.lookup(".crumb.current");
+      double crumbEnd = current.localToScene(current.getLayoutBounds()).getMaxX();
+      assertTrue(crumbEnd <= after.get(".panel-view#0").getMaxX(), "path bar overflows: " + crumbEnd);
+      assertTrue(current.getWidth() >= current.prefWidth(-1) - 1, "current folder is cut off");
+
+      Node selected = root.lookup(".folder-tree .tree-cell:selected .tree-row .label");
+      Bounds label = selected.localToScene(selected.getLayoutBounds());
+      assertTrue(label.getMinX() >= 8 && label.getMaxX() <= 220, "selected folder is out of view: " + label);
+      return true;
+   }
+
+   private static Workspace workspace() {
       FileSystem fs = Jimfs.newFileSystem(Configuration.unix());
       try {
          Files.createDirectories(fs.getPath("/a/folder"));
+         Files.createDirectories(fs.getPath("/a").resolve(DEEP));
          Files.write(fs.getPath("/a/file.txt"), new byte[10]);
          Files.createDirectories(fs.getPath("/b/other"));
       } catch (IOException e) {
@@ -72,17 +152,19 @@ class LayoutStabilityTest {
       NioFileSource source = new NioFileSource(fs);
       Workspace workspace = new Workspace(new PanelModel(source, DIRECT, DIRECT),
             new PanelModel(source, DIRECT, DIRECT));
+      workspace.panel(Side.LEFT).navigate(fs.getPath("/a"));
+      workspace.panel(Side.RIGHT).navigate(fs.getPath("/b"));
+      return workspace;
+   }
+
+   private static Region show(Workspace workspace) {
       FileOpener ignore = f -> { };
       MainView view = new MainView(workspace, DefaultCommands.create(ignore), new LineIcons(), DIRECT, DIRECT);
       Region root = (Region) view.node();
       Theme.LIGHT.apply(new Scene(root, 1440, 900));
-      workspace.panel(Side.LEFT).navigate(fs.getPath("/a"));
-      workspace.panel(Side.RIGHT).navigate(fs.getPath("/b"));
-
-      Map<String, Bounds> leftActive = bounds(root);
-      workspace.switchActive();
-      Map<String, Bounds> rightActive = bounds(root);
-      return List.of(leftActive, rightActive);
+      workspace.panel(Side.LEFT).refresh();
+      workspace.panel(Side.RIGHT).refresh();
+      return root;
    }
 
    private static Map<String, Bounds> bounds(Region root) {

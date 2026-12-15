@@ -7,22 +7,29 @@ import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.IconSet;
+import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
 /// The folder tree beside a panel. Selecting a folder navigates the panel; navigating the panel reveals the folder.
 public final class FolderTree implements View {
+
+   private static final double SIDE_MARGIN = 24;
 
    private final PanelModel panel;
    private final Side side;
@@ -129,7 +136,36 @@ public final class FolderTree implements View {
       int row = tree.getRow(item);
       if (row >= 0) {
          tree.scrollTo(Math.max(0, row - 3));
+         ui.execute(() -> scrollSideways(item));
       }
+   }
+
+   /// `scrollTo` is vertical only, so a deeply indented folder would stay out of view.
+   private void scrollSideways(TreeItem<Path> item) {
+      tree.applyCss();
+      tree.layout();
+      Optional<HBox> row = tree.lookupAll(".tree-cell").stream()
+            .map(TreeCell.class::cast)
+            .filter(c -> c.getTreeItem() == item && c.getGraphic() != null)
+            .map(c -> (HBox) c.getGraphic())
+            .findFirst();
+      tree.lookupAll(".scroll-bar").stream()
+            .map(ScrollBar.class::cast)
+            .filter(b -> b.getOrientation() == Orientation.HORIZONTAL && b.isVisible())
+            .findFirst()
+            .ifPresent(bar -> row.ifPresent(r -> bringIntoView(r, bar)));
+   }
+
+   /// Measures the icon and the label, because the row itself is stretched to the width of the cell.
+   private void bringIntoView(HBox row, ScrollBar bar) {
+      double overRight = inTree(row.getChildren().getLast()).getMaxX() + SIDE_MARGIN - bar.getWidth();
+      double overLeft = inTree(row.getChildren().getFirst()).getMinX() - SIDE_MARGIN;
+      double shift = overLeft < 0 ? overLeft : Math.max(0, Math.min(overRight, overLeft));
+      bar.setValue(Math.clamp(bar.getValue() + shift, bar.getMin(), Math.max(bar.getMin(), bar.getMax())));
+   }
+
+   private Bounds inTree(Node node) {
+      return tree.sceneToLocal(node.localToScene(node.getLayoutBounds()));
    }
 
    private List<Path> folders(Path directory) {
@@ -189,6 +225,10 @@ public final class FolderTree implements View {
    private final class FolderCell extends TreeCell<Path> {
 
       private final Label label = new Label();
+
+      FolderCell() {
+         label.setMinWidth(Region.USE_PREF_SIZE);
+      }
 
       @Override
       protected void updateItem(Path path, boolean empty) {

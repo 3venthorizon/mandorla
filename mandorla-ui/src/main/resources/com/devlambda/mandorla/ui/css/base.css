@@ -90,8 +90,26 @@
 /* ---------- work area ---------- */
 
 .work-area {
-   -fx-spacing: 8;
    -fx-padding: 0 8 0 8;
+}
+
+.resize-handle {
+   -fx-min-width: 8;
+   -fx-pref-width: 8;
+   -fx-max-width: 8;
+   -fx-cursor: h-resize;
+   -fx-background-color: transparent;
+   -fx-background-insets: 8 3 8 3;
+   -fx-background-radius: 1;
+}
+
+.resize-handle:hover,
+.resize-handle:pressed {
+   -fx-background-color: -mnd-accent;
+}
+
+.panels {
+   -fx-spacing: 8;
 }
 
 /* ---------- panel ---------- */
@@ -104,6 +122,8 @@
    -fx-border-radius: 10;
    -fx-effect: dropshadow(gaussian, -mnd-shadow, 4, 0, 0, 1);
    -fx-min-width: 280;
+   /* Equal fixed preference: the panels share the width evenly whatever they show. */
+   -fx-pref-width: 280;
 }
 
 .panel-view.active {
@@ -125,6 +145,11 @@
 
 .panel-view.active .breadcrumb .icon-drive {
    -fx-stroke: -mnd-accent;
+}
+
+.breadcrumb .segment {
+   -fx-spacing: 4;
+   -fx-alignment: center-left;
 }
 
 .crumb {
@@ -336,8 +361,7 @@
 /* ---------- folder trees ---------- */
 
 .folder-tree {
-   -fx-pref-width: 212;
-   -fx-min-width: 160;
+   -fx-min-width: 120;
    -fx-background-color: transparent;
    -fx-background-insets: 0;
    -fx-padding: 4 0 4 0;
@@ -387,13 +411,6 @@
 
 .folder-tree .icon-drive {
    -fx-stroke: -mnd-text2;
-}
-
-/* Long names are clipped rather than scrolled sideways. */
-.folder-tree .scroll-bar:horizontal {
-   -fx-opacity: 0;
-   -fx-pref-height: 0;
-   -fx-max-height: 0;
 }
 
 .folder-tree .tree-disclosure-node {
