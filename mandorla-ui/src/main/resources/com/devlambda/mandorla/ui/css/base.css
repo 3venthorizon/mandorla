@@ -436,6 +436,71 @@
    -fx-text-fill: -mnd-text3;
 }
 
+/* ---------- preview ---------- */
+
+.preview {
+   -fx-background-color: -mnd-card;
+}
+
+.preview-header {
+   -fx-min-height: 40;
+   -fx-pref-height: 40;
+   -fx-padding: 0 10 0 14;
+   -fx-spacing: 10;
+   -fx-alignment: center-left;
+   -fx-border-color: transparent transparent -mnd-border transparent;
+   -fx-border-width: 0 0 1 0;
+   -fx-border-insets: 0 12 0 12;
+}
+
+.preview-name {
+   -fx-font-weight: bold;
+}
+
+.preview-details {
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 12px;
+}
+
+.preview-close {
+   -fx-padding: 5;
+   -fx-background-color: transparent;
+   -fx-background-radius: 6;
+   -fx-cursor: hand;
+}
+
+.preview-close:hover {
+   -fx-background-color: -mnd-chrome;
+}
+
+.picture {
+   -fx-padding: 14;
+}
+
+.preview-message {
+   -fx-alignment: center;
+   -fx-spacing: 12;
+}
+
+.preview-message .label {
+   -fx-text-fill: -mnd-text3;
+}
+
+.preview-text {
+   -fx-fixed-cell-size: 19;
+   -fx-background-color: transparent;
+   -fx-background-insets: 0;
+   -fx-padding: 8 0 8 14;
+}
+
+.preview-text .list-cell {
+   -fx-padding: 0 14 0 0;
+   -fx-background-color: transparent;
+   -fx-text-fill: -mnd-text;
+   -fx-font-family: "Consolas", "Menlo", "monospace";
+   -fx-font-size: 13px;
+}
+
 /* ---------- panel footer ---------- */
 
 .panel-footer {

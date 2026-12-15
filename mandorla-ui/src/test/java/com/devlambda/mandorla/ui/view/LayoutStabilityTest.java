@@ -16,6 +16,7 @@ import com.devlambda.mandorla.core.panel.Places;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Sort;
 import com.devlambda.mandorla.core.panel.Workspace;
+import com.devlambda.mandorla.core.preview.FilePreviewer;
 import com.devlambda.mandorla.ui.Theme;
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.LineIcons;
@@ -28,6 +29,7 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
@@ -234,6 +236,39 @@ class LayoutStabilityTest {
       return true;
    }
 
+   @Test
+   void thePreviewFollowsTheCursorAndMovesNothing() throws Exception {
+      onFxThread(LayoutStabilityTest::checkPreview);
+   }
+
+   private static Boolean checkPreview() {
+      Workspace workspace = workspace();
+      Region root = show(workspace);
+      PanelModel left = workspace.panel(Side.LEFT);
+      left.setCursor(left.entries().size() - 1);
+      root.lookup(".file-list").requestFocus();
+      Map<String, Bounds> before = bounds(root);
+      press(root, KeyCode.F3);
+      assertEquals(before, bounds(root));
+      assertEquals("file.txt", ((Label) root.lookup(".preview-name")).getText());
+      Bounds preview = boundsOf(root.lookup(".preview"));
+      assertTrue(before.get(".panel-view#1").contains(preview), "not in the other panel: " + preview);
+
+      left.setCursor(0);
+      assertEquals(left.entries().getFirst().name(), ((Label) root.lookup(".preview-name")).getText());
+      press(root, KeyCode.TAB);
+      bounds(root);
+      assertEquals("other", ((Label) root.lookup(".preview-name")).getText());
+      assertTrue(before.get(".panel-view#0").contains(boundsOf(root.lookup(".preview"))));
+      ((Button) root.lookup(".preview-close")).fire();
+      assertTrue(root.lookupAll(".preview").isEmpty());
+      return true;
+   }
+
+   private static Bounds boundsOf(Node node) {
+      return node.localToScene(node.getLayoutBounds());
+   }
+
    private static void openPalette(Region root) {
       Event.fireEvent(root.getScene().getFocusOwner(),
             new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.P, true, true, false, false));
@@ -337,8 +372,8 @@ class LayoutStabilityTest {
       View noOperations = Region::new;
       CommandRegistry registry = DefaultCommands.create(ignore);
       Palette palette = new Palette(List.of(new CommandItems(registry, workspace), new FileItems(workspace)));
-      MainView view = new MainView(workspace, registry, new LineIcons(), palette, new Places(workspace), prompts,
-            noOperations, DIRECT, DIRECT);
+      MainView view = new MainView(workspace, registry, new LineIcons(), palette, new Places(workspace),
+            new FilePreviewer(workspace.active().source()), prompts, noOperations, DIRECT, DIRECT);
       Region root = (Region) view.node();
       Scene scene = new Scene(root, 1440, 900);
       Theme.LIGHT.apply(scene);

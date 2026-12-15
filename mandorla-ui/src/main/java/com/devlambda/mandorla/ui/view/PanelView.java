@@ -59,7 +59,7 @@ public final class PanelView implements View {
 
    /// `onOpen` runs when an entry is double-clicked, so opening goes through the same command as Enter.
    /// `pathEnd` stands at the end of the path bar. `overlay` lies over the
-   /// file list, so that whatever appears in it moves nothing.
+   /// file list and its column titles, so that whatever appears in it moves nothing.
    public PanelView(PanelModel panel, Side side, Workspace workspace, IconSet icons, Node pathEnd, Node overlay,
          Runnable onOpen) {
       this.panel = panel;
@@ -79,10 +79,11 @@ public final class PanelView implements View {
       list.getSelectionModel().selectedIndexProperty().addListener((o, was, now) -> selected(now.intValue()));
       list.addEventFilter(KeyEvent.KEY_PRESSED, this::markPage);
       list.focusedProperty().addListener((o, was, now) -> focused(now));
-      StackPane content = new StackPane(list, overlay);
+      VBox.setVgrow(list, Priority.ALWAYS);
+      StackPane content = new StackPane(new VBox(columns(), list), overlay);
       VBox.setVgrow(content, Priority.ALWAYS);
 
-      root.getChildren().addAll(new BreadcrumbBar(panel, icons, pathEnd).node(), columns(), content, footer());
+      root.getChildren().addAll(new BreadcrumbBar(panel, icons, pathEnd).node(), content, footer());
       panel.addListener(this::changed);
       workspace.onActiveChanged(s -> updateActive());
       updateActive();

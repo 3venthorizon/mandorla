@@ -14,6 +14,7 @@ import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Places;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
+import com.devlambda.mandorla.core.preview.FilePreviewer;
 import com.devlambda.mandorla.core.settings.PropertiesStore;
 import com.devlambda.mandorla.core.settings.SettingsStore;
 import com.devlambda.mandorla.core.tools.ToolCommands;
@@ -75,7 +76,7 @@ public final class Main extends Application {
       DefaultCommands.install(registry, places);
       Palette palette = new Palette(List.of(FolderItems.favourites(places, workspace), commands,
             FolderItems.recent(places, workspace), new FileItems(workspace)));
-      MainView view = new MainView(workspace, registry, icons, palette, places, prompts,
+      MainView view = new MainView(workspace, registry, icons, palette, places, new FilePreviewer(source), prompts,
             new OperationsView(operations, icons), io, this::onUiThread);
 
       Scene scene = new Scene((Parent) view.node(), 1440, 900);

@@ -9,6 +9,7 @@ import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Places;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
+import com.devlambda.mandorla.core.preview.Previewer;
 import com.devlambda.mandorla.core.settings.Settings;
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.IconSet;
@@ -45,17 +46,20 @@ public final class MainView implements View {
    private final InlinePrompts prompts;
 
    public MainView(Workspace workspace, CommandRegistry registry, IconSet icons, Palette palette,
-         Places places, InlinePrompts prompts, View operations, Executor io, Executor ui) {
+         Places places, Previewer previewer, InlinePrompts prompts, View operations, Executor io, Executor ui) {
       this.workspace = workspace;
       this.registry = registry;
       this.prompts = prompts;
       prompts.setOnClosed(this::focusActive);
       root.getStyleClass().add("main-view");
       String favouriteHint = registry.find(DefaultCommands.FAVOURITE).map(Command::tooltip).orElse("");
+      PreviewView preview = new PreviewView(workspace, registry, previewer, icons, io, ui);
       for (Side side : Side.values()) {
          PanelModel panel = workspace.panel(side);
          Node star = new FavouriteStar(panel, places, icons, favouriteHint).node();
-         panels.put(side, new PanelView(panel, side, workspace, icons, star, prompts.slot(side), this::open));
+         StackPane overlay = new StackPane(preview.slot(side), prompts.slot(side));
+         overlay.setPickOnBounds(false);
+         panels.put(side, new PanelView(panel, side, workspace, icons, star, overlay, this::open));
          trees.put(side, new FolderTree(panel, side, workspace, icons, io, ui));
          panel.addListener(this::panelChanged);
       }
