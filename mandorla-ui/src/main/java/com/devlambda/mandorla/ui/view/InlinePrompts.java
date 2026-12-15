@@ -97,6 +97,20 @@ public final class InlinePrompts implements Prompts {
    }
 
    @Override
+   public void confirmPermanent(Side side, String question, String detail, String action, Runnable accepted) {
+      if (focus(side)) {
+         return;
+      }
+      PromptCard card = new PromptCard(icons, "warning", question);
+      card.node().getStyleClass().add("danger");
+      card.add(new Label(detail));
+      card.option("trash", action, KeyCode.D, () -> closeThen(side, card, accepted))
+            .getStyleClass().add("primary");
+      card.option("close", "Cancel", KeyCode.ESCAPE, () -> close(side, card));
+      open(side, card);
+   }
+
+   @Override
    public void conflict(Side side, Conflict conflict, CompletableFuture<Decision> answer) {
       PromptCard card = new PromptCard(icons, "warning", conflict.incoming().name() + " already exists");
       GridPane versions = new GridPane();

@@ -8,7 +8,9 @@ import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 
 import java.nio.file.Path;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -78,9 +80,33 @@ public final class OperationCommands {
    private void delete(Workspace w) {
       Side side = w.activeSide();
       List<Path> paths = paths(w.active());
-      String what = paths.size() == 1 ? paths.getFirst().getFileName().toString() : paths.size() + " items";
-      prompts.confirm(side, "Delete " + what + "?", "Goes to the Recycle Bin", "Delete",
-            () -> service.start(Job.trash(side, paths)));
+      service.checkTrash(paths, objections -> confirmDelete(side, paths, objections));
+   }
+
+   private void confirmDelete(Side side, List<Path> paths, Map<Path, String> objections) {
+      if (objections.isEmpty()) {
+         prompts.confirm(side, "Delete " + describe(paths) + "?", "Goes to the Recycle Bin", "Delete",
+               () -> service.start(Job.trash(side, paths)));
+         return;
+      }
+      List<Path> permanent = List.copyOf(objections.keySet());
+      List<Path> recyclable = paths.stream().filter(p -> !objections.containsKey(p)).toList();
+      String rest = recyclable.isEmpty() ? ""
+            : "\nGoes to the Recycle Bin: " + describe(recyclable);
+      prompts.confirmPermanent(side, "Delete " + describe(permanent) + " permanently?",
+            String.join("\n", new LinkedHashSet<>(objections.values())) + rest, "Delete permanently",
+            () -> startDelete(side, recyclable, permanent));
+   }
+
+   private void startDelete(Side side, List<Path> recyclable, List<Path> permanent) {
+      if (!recyclable.isEmpty()) {
+         service.start(Job.trash(side, recyclable));
+      }
+      service.start(Job.delete(side, permanent));
+   }
+
+   private static String describe(List<Path> paths) {
+      return paths.size() == 1 ? paths.getFirst().getFileName().toString() : paths.size() + " items";
    }
 
    private void finished(Job job) {

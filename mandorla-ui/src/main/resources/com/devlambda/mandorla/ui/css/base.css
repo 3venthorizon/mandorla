@@ -725,6 +725,14 @@
    -fx-text-fill: -mnd-on-accent;
 }
 
+.prompt-card.danger {
+   -fx-border-color: -mnd-danger;
+}
+
+.prompt-card.danger .prompt-option.primary {
+   -fx-background-color: -mnd-danger-fill;
+}
+
 .prompt-option.primary .icon,
 .prompt-option:selected .icon {
    -fx-stroke: -mnd-on-accent;

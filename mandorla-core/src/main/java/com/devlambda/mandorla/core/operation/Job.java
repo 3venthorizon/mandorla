@@ -45,6 +45,10 @@ public final class Job {
       return new Job(Kind.TRASH, side, sources, null, null);
    }
 
+   public static Job delete(Side side, List<Path> sources) {
+      return new Job(Kind.DELETE, side, sources, null, null);
+   }
+
    public static Job newFolder(Side side, Path parent, String name) {
       return new Job(Kind.NEW_FOLDER, side, List.of(), parent, name);
    }
@@ -66,7 +70,7 @@ public final class Job {
       return sources;
    }
 
-   /// The folder that receives the result; null for `TRASH`.
+   /// The folder that receives the result; null for `TRASH` and `DELETE`.
    public Path target() {
       return target;
    }
@@ -126,7 +130,8 @@ public final class Job {
       };
    }
 
-   public enum Kind { COPY, MOVE, TRASH, NEW_FOLDER, RENAME }
+   /// `DELETE` is permanent, `TRASH` is not.
+   public enum Kind { COPY, MOVE, TRASH, DELETE, NEW_FOLDER, RENAME }
 
    public record Failure(Path path, String reason) {
    }

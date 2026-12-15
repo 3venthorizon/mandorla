@@ -19,8 +19,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
@@ -41,11 +43,12 @@ class OperationTest {
    private final FileSystem other = Jimfs.newFileSystem(Configuration.unix());
    private final ScriptedPrompts prompts = new ScriptedPrompts();
    private final List<Path> trashed = new ArrayList<>();
+   private final Set<String> tooBig = new HashSet<>();
    private final List<Job> jobs = new ArrayList<>();
    private final NioFileSource source = new NioFileSource(fs);
    private final Workspace workspace = new Workspace(new PanelModel(source, DIRECT, DIRECT),
          new PanelModel(source, DIRECT, DIRECT));
-   private final OperationService service = new OperationService(DIRECT, DIRECT, trashed::add, prompts);
+   private final OperationService service = new OperationService(DIRECT, DIRECT, new ListTrash(), prompts);
    private final CommandRegistry registry = registry();
 
    OperationTest() throws IOException {
@@ -210,6 +213,35 @@ class OperationTest {
    }
 
    @Test
+   void permanentDeletionNeedsItsOwnConfirmationAndSparesLinkTargets() throws IOException {
+      write(fs, "/a/dir/sub/one.txt", "1");
+      write(fs, "/b/kept/two.txt", "2");
+      Files.createSymbolicLink(fs.getPath("/a/dir/link"), fs.getPath("/b/kept"));
+      tooBig.add("dir");
+      prompts.confirm = true;
+      run(DefaultCommands.DELETE, "/a", "/b");
+      assertTrue(Files.exists(fs.getPath("/a/dir/sub/one.txt")));
+      prompts.confirmPermanent = true;
+      run(DefaultCommands.DELETE, "/a", "/b");
+      assertEquals(List.of(), names(Side.LEFT));
+      assertEquals("2", read(fs, "/b/kept/two.txt"));
+      assertEquals(List.of(), trashed);
+   }
+
+   @Test
+   void onlyWhatTheTrashRefusesIsDeletedPermanently() throws IOException {
+      write(fs, "/a/big.bin", "1");
+      write(fs, "/a/small.txt", "1");
+      tooBig.add("big.bin");
+      prompts.confirmPermanent = true;
+      workspace.panel(Side.LEFT).navigate(fs.getPath("/a"));
+      workspace.panel(Side.LEFT).markAll();
+      registry.find(DefaultCommands.DELETE).orElseThrow().run(workspace);
+      assertEquals(List.of(fs.getPath("/a/small.txt")), trashed);
+      assertFalse(Files.exists(fs.getPath("/a/big.bin")));
+   }
+
+   @Test
    void deleteAsksFirstAndUsesTheTrash() throws IOException {
       write(fs, "/a/x.txt", "1");
       prompts.confirm = false;
@@ -273,12 +305,33 @@ class OperationTest {
       return Files.readString(fs.getPath(path));
    }
 
+   private final class ListTrash implements Trash {
+
+      @Override
+      public void moveToTrash(Path path) {
+         trashed.add(path);
+      }
+
+      @Override
+      public Optional<String> objection(Path path) {
+         return tooBig.contains(path.getFileName().toString()) ? Optional.of("Too big") : Optional.empty();
+      }
+   }
+
    private static final class ScriptedPrompts implements Prompts {
 
       private final List<Decision> answers = new ArrayList<>();
       private final List<Conflict> conflicts = new ArrayList<>();
       private String name;
       private boolean confirm;
+      private boolean confirmPermanent;
+
+      @Override
+      public void confirmPermanent(Side side, String question, String detail, String action, Runnable accepted) {
+         if (confirmPermanent) {
+            accepted.run();
+         }
+      }
 
       @Override
       public void name(Side side, String title, String initial, Function<String, Optional<String>> problem,

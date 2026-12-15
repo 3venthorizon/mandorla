@@ -9,7 +9,9 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
@@ -61,6 +63,19 @@ public final class OperationService {
       }
    }
 
+   /// Finds out which of the paths the trash cannot take, and why.
+   public void checkTrash(List<Path> paths, Consumer<Map<Path, String>> result) {
+      io.execute(() -> findObjections(paths, result));
+   }
+
+   private void findObjections(List<Path> paths, Consumer<Map<Path, String>> result) {
+      Map<Path, String> objections = new LinkedHashMap<>();
+      for (Path path : paths) {
+         trash.objection(path).ifPresent(reason -> objections.put(path, reason));
+      }
+      ui.execute(() -> result.accept(objections));
+   }
+
    public void cancelRunning() {
       if (running != null) {
          running.cancel();
@@ -100,6 +115,7 @@ public final class OperationService {
       switch (job.kind()) {
          case COPY, MOVE -> new Transfer(job, c -> ask(job, c)).run();
          case TRASH -> trash(job);
+         case DELETE -> new Deletion(job).run();
          case NEW_FOLDER -> Files.createDirectory(job.target().resolve(job.name()));
          case RENAME -> rename(job.sources().getFirst(), job.target().resolve(job.name()));
          default -> throw new IllegalArgumentException(job.kind().name());

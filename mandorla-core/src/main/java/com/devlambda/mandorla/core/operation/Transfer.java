@@ -6,10 +6,8 @@ import com.devlambda.mandorla.core.operation.Decision.Choice;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.file.AccessDeniedException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.CopyOption;
-import java.nio.file.DirectoryStream;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -159,7 +157,7 @@ final class Transfer {
          copyFile(source, attributes, slot);
       }
       if (moving) {
-         remove(source);
+         Deletion.remove(source);
       }
       return true;
    }
@@ -169,7 +167,7 @@ final class Transfer {
          // A Windows junction: following it could copy far more than the user sees, or never end.
          throw new IOException("Linked folders are not copied");
       }
-      List<Path> children = children(source);
+      List<Path> children = Deletion.children(source);
       if (!slot.occupied()) {
          Files.createDirectory(slot.path());
       }
@@ -181,7 +179,7 @@ final class Transfer {
          copyAttributes(source, attributes, slot.path());
       }
       if (moving && complete) {
-         remove(source);
+         Deletion.remove(source);
       }
       return complete;
    }
@@ -219,20 +217,6 @@ final class Transfer {
       }
    }
 
-   private static void remove(Path path) throws IOException {
-      try {
-         Files.delete(path);
-      } catch (AccessDeniedException e) {
-         // Windows refuses to delete read-only files; a move has to take them along.
-         DosFileAttributeView dos = Files.getFileAttributeView(path, DosFileAttributeView.class);
-         if (dos == null || !dos.readAttributes().isReadOnly()) {
-            throw e;
-         }
-         dos.setReadOnly(false);
-         Files.delete(path);
-      }
-   }
-
    /// Best effort: contents that arrived intact are not a failure because the target cannot store an attribute.
    private static void copyAttributes(Path source, BasicFileAttributes attributes, Path target) {
       try {
@@ -253,16 +237,6 @@ final class Transfer {
       } catch (IOException | UnsupportedOperationException e) {
          return;
       }
-   }
-
-   private static List<Path> children(Path directory) throws IOException {
-      List<Path> children = new ArrayList<>();
-      try (DirectoryStream<Path> stream = Files.newDirectoryStream(directory)) {
-         for (Path child : stream) {
-            children.add(child);
-         }
-      }
-      return children;
    }
 
    private static boolean exists(Path path) {

@@ -113,7 +113,7 @@ public final class OperationsView implements View {
    }
 
    private static String icon(Job job) {
-      if (job.kind() == Job.Kind.TRASH) {
+      if (job.kind() == Job.Kind.TRASH || job.kind() == Job.Kind.DELETE) {
          return "trash";
       }
       return job.side() == Side.LEFT ? "arrowRight" : "arrowLeft";
@@ -125,7 +125,7 @@ public final class OperationsView implements View {
       return switch (job.kind()) {
          case COPY -> "Copying " + what;
          case MOVE -> "Moving " + what;
-         case TRASH -> "Deleting " + what;
+         case TRASH, DELETE -> "Deleting " + what;
          default -> what;
       };
    }
@@ -134,7 +134,7 @@ public final class OperationsView implements View {
       return switch (kind) {
          case COPY -> "copied";
          case MOVE -> "moved";
-         case TRASH -> "deleted";
+         case TRASH, DELETE -> "deleted";
          default -> "changed";
       };
    }
