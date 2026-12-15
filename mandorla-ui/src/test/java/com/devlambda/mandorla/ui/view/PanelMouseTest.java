@@ -103,7 +103,8 @@ class PanelMouseTest {
       NioFileSource source = new NioFileSource(fs);
       panel = new PanelModel(source, DIRECT, DIRECT);
       Workspace workspace = new Workspace(panel, new PanelModel(source, DIRECT, DIRECT));
-      root = (Region) new PanelView(panel, Side.LEFT, workspace, new LineIcons(), new Region(), this::open).node();
+      root = (Region) new PanelView(panel, Side.LEFT, workspace, new LineIcons(), new Region(),
+            new Region(), this::open).node();
       Theme.LIGHT.apply(new Scene(root, 500, 600));
       panel.navigate(fs.getPath("/p"));
    }

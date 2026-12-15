@@ -90,9 +90,19 @@
 }
 
 .palette .shortcut,
-.palette-results .shortcut {
+.palette-results .hint {
    -fx-text-fill: -mnd-text3;
    -fx-font-size: 11px;
+}
+
+.palette-results .hint {
+   /* Parent folders can be long, and the name matters more. */
+   -fx-max-width: 200;
+}
+
+.palette-results .icon-star {
+   -fx-fill: -mnd-folder;
+   -fx-stroke: -mnd-folder;
 }
 
 .palette-results {
@@ -138,6 +148,7 @@
    -fx-stroke: -mnd-on-accent;
 }
 
+.palette-results .list-cell:filled:selected .icon-star,
 .palette-results .list-cell:filled:selected .icon-filled {
    -fx-fill: -mnd-on-accent;
 }
@@ -228,6 +239,22 @@
    -fx-text-fill: -mnd-text;
    -fx-font-size: 14px;
    -fx-font-weight: bold;
+}
+
+.favourite-star {
+   -fx-padding: 5;
+   -fx-background-color: transparent;
+   -fx-background-radius: 6;
+   -fx-cursor: hand;
+}
+
+.favourite-star:hover {
+   -fx-background-color: -mnd-chrome;
+}
+
+.favourite-star:favourite .icon {
+   -fx-fill: -mnd-folder;
+   -fx-stroke: -mnd-folder;
 }
 
 .columns {

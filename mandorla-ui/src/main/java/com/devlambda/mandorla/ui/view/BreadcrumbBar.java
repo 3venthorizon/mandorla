@@ -7,6 +7,7 @@ import com.devlambda.mandorla.ui.icon.IconSet;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 
 import java.nio.file.Path;
@@ -19,15 +20,20 @@ public final class BreadcrumbBar implements View {
 
    private final PanelModel panel;
    private final IconSet icons;
+   private final Node end;
+   private final Region gap = new Region();
    private final HBox root = new HBox();
    private final List<Path> chain = new ArrayList<>();
    private final List<HBox> crumbs = new ArrayList<>();
    private HBox ellipsis;
    private Path hidden;
 
-   public BreadcrumbBar(PanelModel panel, IconSet icons) {
+   /// `end` always stays visible at the far end.
+   public BreadcrumbBar(PanelModel panel, IconSet icons, Node end) {
       this.panel = panel;
       this.icons = icons;
+      this.end = end;
+      HBox.setHgrow(gap, Priority.ALWAYS);
       root.getStyleClass().add("breadcrumb");
       root.setMinWidth(0);
       root.widthProperty().addListener((o, was, now) -> fit());
@@ -69,6 +75,7 @@ public final class BreadcrumbBar implements View {
       ellipsis = segment(more, true);
       root.getChildren().addAll(crumbs);
       root.getChildren().add(2, ellipsis);
+      root.getChildren().addAll(gap, end);
       fit();
    }
 

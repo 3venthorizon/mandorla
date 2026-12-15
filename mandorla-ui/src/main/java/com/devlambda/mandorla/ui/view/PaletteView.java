@@ -13,6 +13,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.OverrunStyle;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -208,14 +209,14 @@ public final class PaletteView implements View {
    private final class Cell extends ListCell<PaletteItem> {
 
       private final Label name = new Label();
-      private final Label keys = new Label();
+      private final Label hint = new Label();
       private final HBox row = new HBox();
 
       Cell() {
          name.setMaxWidth(Double.MAX_VALUE);
          HBox.setHgrow(name, Priority.ALWAYS);
-         keys.getStyleClass().add("shortcut");
-         keys.setMinWidth(Region.USE_PREF_SIZE);
+         hint.getStyleClass().add("hint");
+         hint.setTextOverrun(OverrunStyle.CENTER_ELLIPSIS);
          row.getStyleClass().add("palette-row");
          setPrefWidth(0);
          // Otherwise the list takes the keyboard, which closes the palette before the click arrives.
@@ -237,8 +238,8 @@ public final class PaletteView implements View {
             return;
          }
          name.setText(item.label());
-         keys.setText(item.shortcut());
-         row.getChildren().setAll(icons.icon(item.icon(), 16), name, keys);
+         hint.setText(item.hint());
+         row.getChildren().setAll(icons.icon(item.icon(), 16), name, hint);
          setGraphic(row);
       }
    }

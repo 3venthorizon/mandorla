@@ -3,6 +3,7 @@ package com.devlambda.mandorla.core.command;
 import com.devlambda.mandorla.core.fs.FileEntry;
 import com.devlambda.mandorla.core.fs.FileOpener;
 import com.devlambda.mandorla.core.panel.PanelModel;
+import com.devlambda.mandorla.core.panel.Places;
 import com.devlambda.mandorla.core.panel.Workspace;
 
 import java.util.Arrays;
@@ -18,6 +19,7 @@ public final class DefaultCommands {
    public static final String BACK = "panel.back";
    public static final String FORWARD = "panel.forward";
    public static final String REFRESH = "panel.refresh";
+   public static final String FAVOURITE = "panel.favourite";
    public static final String TOGGLE_HIDDEN = "panel.hidden";
    public static final String MARK = "mark.toggle";
    public static final String MARK_ALL = "mark.all";
@@ -55,6 +57,7 @@ public final class DefaultCommands {
       registry.register(new Command(FORWARD, "Forward", "arrowRight", keys("Alt+RIGHT"),
             w -> w.active().canGoForward(), w -> w.active().forward()));
       registry.register(command(REFRESH, "Refresh", "refresh", w -> w.active().refresh(), "Mod+R"));
+      registry.register(Command.planned(FAVOURITE, "Add or remove favourite", "star", keys("Mod+D")));
       registry.register(command(TOGGLE_HIDDEN, "Show hidden files", "eye", DefaultCommands::toggleHidden,
             "Mod+PERIOD"));
       registry.register(command(MARK, "Mark", "check", w -> w.active().toggleMark(), "SPACE", "INSERT"));
@@ -80,6 +83,13 @@ public final class DefaultCommands {
       registry.register(Command.planned(TERMINAL, "Terminal here", "terminal", List.of()));
       registry.register(Command.planned(PALETTE, "Command palette", "search", keys("Mod+Shift+P")));
       return registry;
+   }
+
+   /// Implements the favourite command, which needs to know the places.
+   public static void install(CommandRegistry registry, Places places) {
+      Command favourite = registry.find(FAVOURITE).orElseThrow();
+      registry.register(favourite.implemented(w -> w.active().location() != null,
+            w -> places.toggleFavourite(w.active().location())));
    }
 
    private static void extendBy(PanelModel panel, int rows) {

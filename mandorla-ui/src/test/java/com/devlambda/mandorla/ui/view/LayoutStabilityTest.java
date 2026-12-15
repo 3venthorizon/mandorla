@@ -12,6 +12,7 @@ import com.devlambda.mandorla.core.palette.CommandItems;
 import com.devlambda.mandorla.core.palette.FileItems;
 import com.devlambda.mandorla.core.palette.Palette;
 import com.devlambda.mandorla.core.panel.PanelModel;
+import com.devlambda.mandorla.core.panel.Places;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Sort;
 import com.devlambda.mandorla.core.panel.Workspace;
@@ -26,6 +27,7 @@ import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
@@ -213,6 +215,25 @@ class LayoutStabilityTest {
       return true;
    }
 
+   @Test
+   void theStarFollowsItsFolder() throws Exception {
+      onFxThread(LayoutStabilityTest::checkStar);
+   }
+
+   private static Boolean checkStar() {
+      Workspace workspace = workspace();
+      Region root = show(workspace);
+      Map<String, Bounds> before = bounds(root);
+      ((Button) root.lookup(".favourite-star")).fire();
+      assertEquals(1, root.lookupAll(".favourite-star:favourite").size());
+      assertEquals(before, bounds(root));
+      workspace.mirror();
+      assertEquals(2, root.lookupAll(".favourite-star:favourite").size());
+      workspace.active().up();
+      assertEquals(1, root.lookupAll(".favourite-star:favourite").size());
+      return true;
+   }
+
    private static void openPalette(Region root) {
       Event.fireEvent(root.getScene().getFocusOwner(),
             new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.P, true, true, false, false));
@@ -316,8 +337,8 @@ class LayoutStabilityTest {
       View noOperations = Region::new;
       CommandRegistry registry = DefaultCommands.create(ignore);
       Palette palette = new Palette(List.of(new CommandItems(registry, workspace), new FileItems(workspace)));
-      MainView view = new MainView(workspace, registry, new LineIcons(), palette, prompts, noOperations, DIRECT,
-            DIRECT);
+      MainView view = new MainView(workspace, registry, new LineIcons(), palette, new Places(workspace), prompts,
+            noOperations, DIRECT, DIRECT);
       Region root = (Region) view.node();
       Scene scene = new Scene(root, 1440, 900);
       Theme.LIGHT.apply(scene);

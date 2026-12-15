@@ -24,8 +24,18 @@ public final class Palette {
       for (Match match : Match.values()) {
          found.put(match, new ArrayList<>());
       }
-      sources.stream().flatMap(s -> s.items().stream()).forEach(i -> found.get(Match.of(query, i.label())).add(i));
+      sources.stream().flatMap(s -> s.items().stream()).forEach(i -> found.get(match(query, i)).add(i));
       found.remove(Match.NONE);
       return found.values().stream().flatMap(List::stream).limit(MOST_RESULTS).toList();
+   }
+
+   /// Words of the hint count too, which tells folders of the same name apart, but less than any match of the label.
+   private static Match match(String query, PaletteItem item) {
+      Match label = Match.of(query, item.label());
+      if (label != Match.NONE) {
+         return label;
+      }
+      boolean hinted = Match.of(query, item.hint() + " " + item.label()).compareTo(Match.WORD_START) <= 0;
+      return hinted ? Match.SCATTERED : Match.NONE;
    }
 }

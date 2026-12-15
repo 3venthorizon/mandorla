@@ -1,10 +1,12 @@
 package com.devlambda.mandorla.ui.view;
 
+import com.devlambda.mandorla.core.command.Command;
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.palette.Palette;
 import com.devlambda.mandorla.core.panel.PanelListener.Change;
 import com.devlambda.mandorla.core.panel.PanelModel;
+import com.devlambda.mandorla.core.panel.Places;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.settings.Settings;
@@ -43,15 +45,17 @@ public final class MainView implements View {
    private final InlinePrompts prompts;
 
    public MainView(Workspace workspace, CommandRegistry registry, IconSet icons, Palette palette,
-         InlinePrompts prompts, View operations, Executor io, Executor ui) {
+         Places places, InlinePrompts prompts, View operations, Executor io, Executor ui) {
       this.workspace = workspace;
       this.registry = registry;
       this.prompts = prompts;
       prompts.setOnClosed(this::focusActive);
       root.getStyleClass().add("main-view");
+      String favouriteHint = registry.find(DefaultCommands.FAVOURITE).map(Command::tooltip).orElse("");
       for (Side side : Side.values()) {
          PanelModel panel = workspace.panel(side);
-         panels.put(side, new PanelView(panel, side, workspace, icons, prompts.slot(side), this::open));
+         Node star = new FavouriteStar(panel, places, icons, favouriteHint).node();
+         panels.put(side, new PanelView(panel, side, workspace, icons, star, prompts.slot(side), this::open));
          trees.put(side, new FolderTree(panel, side, workspace, icons, io, ui));
          panel.addListener(this::panelChanged);
       }

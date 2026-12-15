@@ -7,13 +7,13 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
-/// What the app remembers between runs. `recentCommands` are ids, the latest first.
+/// What the app remembers between runs. `recentCommands` are ids; the recent ones come latest first.
 public record Settings(Panel left, Panel right, Side active, Optional<Window> window,
-      List<String> recentCommands) {
+      List<String> recentCommands, List<Path> favourites, List<Path> recentFolders) {
 
    public static final double DEFAULT_TREE_WIDTH = 212;
    public static final Settings DEFAULT = new Settings(Panel.DEFAULT, Panel.DEFAULT, Side.LEFT, Optional.empty(),
-         List.of());
+         List.of(), List.of(), List.of());
 
    public Panel panel(Side side) {
       return side == Side.LEFT ? left : right;

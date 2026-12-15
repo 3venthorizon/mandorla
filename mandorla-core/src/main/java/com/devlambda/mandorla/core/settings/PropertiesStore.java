@@ -9,6 +9,7 @@ import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -33,7 +34,8 @@ public final class PropertiesStore implements SettingsStore {
          return Settings.DEFAULT;
       }
       return new Settings(panel(p, "left."), panel(p, "right."), constant(Side.class, p, "active", Side.LEFT),
-            window(p), list(p.getProperty("recentCommands", "")));
+            window(p), list(p.getProperty("recentCommands", "")), paths(p, "favourite."),
+            paths(p, "recentFolder."));
    }
 
    /// Written beside the old file first, so that a crash cannot leave half a file.
@@ -44,6 +46,8 @@ public final class PropertiesStore implements SettingsStore {
       put(p, "right.", settings.right());
       p.setProperty("active", settings.active().name());
       p.setProperty("recentCommands", String.join(",", settings.recentCommands()));
+      put(p, "favourite.", settings.favourites());
+      put(p, "recentFolder.", settings.recentFolders());
       settings.window().ifPresent(w -> put(p, w));
       Files.createDirectories(file.toAbsolutePath().getParent());
       Path part = file.resolveSibling(file.getFileName() + ".part");
@@ -82,6 +86,14 @@ public final class PropertiesStore implements SettingsStore {
       }
    }
 
+   private List<Path> paths(Properties p, String prefix) {
+      List<Path> paths = new ArrayList<>();
+      for (int i = 0; p.containsKey(prefix + i); i++) {
+         path(p.getProperty(prefix + i)).ifPresent(paths::add);
+      }
+      return List.copyOf(paths);
+   }
+
    private static List<String> list(String text) {
       return Arrays.stream(text.split(",")).map(String::strip).filter(s -> !s.isEmpty()).toList();
    }
@@ -109,6 +121,12 @@ public final class PropertiesStore implements SettingsStore {
       p.setProperty(prefix + "ascending", String.valueOf(panel.sort().ascending()));
       p.setProperty(prefix + "showHidden", String.valueOf(panel.showHidden()));
       p.setProperty(prefix + "treeWidth", String.valueOf(panel.treeWidth()));
+   }
+
+   private static void put(Properties p, String prefix, List<Path> paths) {
+      for (int i = 0; i < paths.size(); i++) {
+         p.setProperty(prefix + i, paths.get(i).toString());
+      }
    }
 
    private static void put(Properties p, Settings.Window window) {
