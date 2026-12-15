@@ -1,4 +1,4 @@
-/* Colour tokens only. Values come from the FigCraft mockup (docs/design/mockups.js, theme "dark"). */
+/* Colour tokens only. docs/design/mockups.js reads them from here for the design file. */
 .root {
    -mnd-win: #0F1115;
    -mnd-card: #171A20;

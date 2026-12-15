@@ -1,5 +1,7 @@
 # Mandorla: reset and design-first restart
 
+> **Carried out on 14 and 15 December 2026, kept as a record.** What holds now is in `../DESIGN.md`, `../UI-DESIGN.md` and `../ARCHITECTURE.md`. Of the three visual directions, A was chosen. Tabs and a key overlay were drawn up here but not built.
+
 ## Context
 The first attempt at mandorla (8 commits, M1 panels and most of M2 operations, JavaFX) looks dated, and its buttons force the user to read: text labels, an F1–F10 key bar and text-heavy dialogs. The user also dislikes the code and architecture. They want the code gone and the design settled before any code is written again.
 
