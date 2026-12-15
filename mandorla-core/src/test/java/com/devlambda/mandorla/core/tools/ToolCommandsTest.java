@@ -113,6 +113,11 @@ class ToolCommandsTest {
       private final List<String> titles = new ArrayList<>();
 
       @Override
+      public void success(Side side, String title, String detail) {
+         titles.add(title);
+      }
+
+      @Override
       public void notice(Side side, String title, String detail) {
          titles.add(title);
       }

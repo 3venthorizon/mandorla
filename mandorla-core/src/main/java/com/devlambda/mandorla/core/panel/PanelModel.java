@@ -70,6 +70,11 @@ public final class PanelModel {
       return entries;
    }
 
+   /// Including the hidden ones, even while they are not shown.
+   public List<FileEntry> allEntries() {
+      return all;
+   }
+
    public int cursor() {
       return cursor;
    }
@@ -208,6 +213,14 @@ public final class PanelModel {
    public void markAll() {
       markedBeforeRange = null;
       entries.forEach(e -> marked.add(e.path()));
+      fire(Change.MARKS);
+   }
+
+   /// Replaces the marks. Entries that are not shown cannot be marked.
+   public void setMarks(Collection<Path> paths) {
+      markedBeforeRange = null;
+      marked.clear();
+      entries.stream().map(FileEntry::path).filter(Set.copyOf(paths)::contains).forEach(marked::add);
       fire(Change.MARKS);
    }
 

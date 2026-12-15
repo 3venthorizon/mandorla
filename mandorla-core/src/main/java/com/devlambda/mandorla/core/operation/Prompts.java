@@ -22,6 +22,9 @@ public interface Prompts {
    /// Tells the user that something did not work.
    void notice(Side side, String title, String detail);
 
+   /// Tells the user about a result that is not visible otherwise.
+   void success(Side side, String title, String detail);
+
    /// Completes `answer`, or withdraws the question when someone else completes it (the job was cancelled).
    void conflict(Side side, Conflict conflict, CompletableFuture<Decision> answer);
 }

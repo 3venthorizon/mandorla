@@ -4,6 +4,7 @@ import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.fs.FileSource;
 import com.devlambda.mandorla.core.fs.NioFileSource;
+import com.devlambda.mandorla.core.operation.CompareCommand;
 import com.devlambda.mandorla.core.operation.OperationCommands;
 import com.devlambda.mandorla.core.operation.OperationService;
 import com.devlambda.mandorla.core.palette.CommandItems;
@@ -69,6 +70,7 @@ public final class Main extends Application {
       InlinePrompts prompts = new InlinePrompts(icons);
       OperationService operations = new OperationService(io, this::onUiThread, new DesktopTrash(), prompts);
       OperationCommands.install(registry, operations, prompts, workspace);
+      CompareCommand.install(registry, workspace, prompts);
       DesktopTools tools = new DesktopTools(() -> session.settings().editor());
       ToolCommands.install(registry, tools, prompts, io, this::onUiThread);
       CommandItems commands = new CommandItems(registry, workspace);
