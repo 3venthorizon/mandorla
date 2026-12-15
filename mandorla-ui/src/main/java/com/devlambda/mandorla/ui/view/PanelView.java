@@ -12,6 +12,7 @@ import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.IconSet;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -34,6 +35,8 @@ import java.util.Optional;
 public final class PanelView implements View {
 
    private static final double ROW_HEIGHT = 30;
+   private static final double NARROW = 380;
+   private static final PseudoClass NARROW_STATE = PseudoClass.getPseudoClass("narrow");
 
    private final PanelModel panel;
    private final Side side;
@@ -63,6 +66,8 @@ public final class PanelView implements View {
       this.onOpen = onOpen;
       markIcon = icons.icon("check", 14);
       root.getStyleClass().add("panel-view");
+      root.widthProperty().addListener((o, was, now) ->
+            root.pseudoClassStateChanged(NARROW_STATE, now.doubleValue() < NARROW));
 
       list.getStyleClass().add("file-list");
       list.setFixedCellSize(ROW_HEIGHT);

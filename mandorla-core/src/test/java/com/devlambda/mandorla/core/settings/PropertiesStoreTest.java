@@ -1,0 +1,46 @@
+package com.devlambda.mandorla.core.settings;
+
+import com.devlambda.mandorla.core.panel.Side;
+import com.devlambda.mandorla.core.panel.Sort;
+import com.google.common.jimfs.Configuration;
+import com.google.common.jimfs.Jimfs;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.FileSystem;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class PropertiesStoreTest {
+
+   private final FileSystem fs = Jimfs.newFileSystem(Configuration.windows());
+   private final Path file = fs.getPath("C:\\new folder\\settings.properties");
+   private final PropertiesStore store = new PropertiesStore(file);
+
+   @Test
+   void loadsWhatItSaved() throws IOException {
+      Settings.Panel left = new Settings.Panel(Optional.of(fs.getPath("C:\\Müsik\\日本 #1 = x")),
+            new Sort(Sort.Key.SIZE, false), true, 300.5);
+      Settings settings = new Settings(left, Settings.Panel.DEFAULT, Side.RIGHT,
+            Optional.of(new Settings.Window(-1200, 40, 1000, 700, true)));
+      store.save(Settings.DEFAULT);
+      store.save(settings);
+      assertEquals(settings, store.load());
+   }
+
+   @Test
+   void damagedValuesFallBackOneByOne() throws IOException {
+      assertEquals(Settings.DEFAULT, store.load());
+      Files.createDirectories(file.getParent());
+      Files.writeString(file, "active=MIDDLE\nleft.sort=SIZE\nleft.treeWidth=NaN\nright.treeWidth=-5\n"
+            + "left.folder=C:\\\\a\nright.folder=?*<\nwindow.x=1\nwindow.y=oops\nwindow.width=5\nwindow.height=5\n");
+      Settings.Panel left = new Settings.Panel(Optional.of(fs.getPath("C:\\a")), new Sort(Sort.Key.SIZE, true), false,
+            Settings.DEFAULT_TREE_WIDTH);
+      assertEquals(new Settings(left, Settings.Panel.DEFAULT, Side.LEFT, Optional.empty()), store.load());
+      Files.writeString(file, "broken=\\uZZZZ");
+      assertEquals(Settings.DEFAULT, store.load());
+   }
+}

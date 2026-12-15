@@ -210,6 +210,14 @@
    -fx-alignment: center-right;
 }
 
+/* Too little room for every column: the names matter most. */
+.panel-view:narrow .modified {
+   -fx-min-width: 0;
+   -fx-pref-width: 0;
+   -fx-max-width: 0;
+   visibility: hidden;
+}
+
 /* ---------- file list ---------- */
 
 .file-list,

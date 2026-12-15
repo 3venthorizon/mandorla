@@ -24,5 +24,5 @@ Checkstyle will validate these rules automatically in your IDE and build process
 ## Build and run
 - `./mvnw verify`: build, Checkstyle and tests (the UI layout test needs a display).
 - `./mvnw install` then `./mvnw -pl mandorla-app javafx:run`: start the app.
-- To see the window without a person: `-Djavafx.args="--left=DIR --right=DIR --theme=dark --active=right --snapshot=out.png"` renders it to a PNG and exits. Add `--keys=F7,=name,ENTER` (no spaces) to press keys first; `=` types text. These act on real files: use a throwaway folder.
+- To see the window without a person: `-Djavafx.args="--left=DIR --right=DIR --theme=dark --active=right --snapshot=out.png"` renders it to a PNG and exits. Add `--keys=F7,=name,ENTER` (no spaces) to press keys first; `=` types text. These act on real files: use a throwaway folder. Such runs ignore the user's saved settings; pass `--settings=FILE` to test them.
 - Architecture and its replaceable parts: `docs/ARCHITECTURE.md`. Visual design: `docs/design/`.

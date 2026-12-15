@@ -6,6 +6,7 @@ import com.devlambda.mandorla.core.panel.PanelListener.Change;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
+import com.devlambda.mandorla.core.settings.Settings;
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.IconSet;
 import javafx.scene.Node;
@@ -29,8 +30,6 @@ public final class MainView implements View {
          List.of(DefaultCommands.SWAP, DefaultCommands.MIRROR, DefaultCommands.COMPARE),
          List.of(DefaultCommands.VIEW, DefaultCommands.EDIT, DefaultCommands.TERMINAL));
    public static final List<String> DIRECTIONAL = List.of(DefaultCommands.COPY, DefaultCommands.MOVE);
-
-   private static final double TREE_WIDTH = 212;
 
    private final Workspace workspace;
    private final CommandRegistry registry;
@@ -89,9 +88,17 @@ public final class MainView implements View {
       }
    }
 
+   public double treeWidth(Side side) {
+      return ((Region) trees.get(side).node()).getPrefWidth();
+   }
+
+   public void setTreeWidth(Side side, double width) {
+      ((Region) trees.get(side).node()).setPrefWidth(width);
+   }
+
    private Node resizeHandle(Side side) {
       Region tree = (Region) trees.get(side).node();
-      return new ResizeHandle(tree, side == Side.LEFT, TREE_WIDTH, this::panelSlack).node();
+      return new ResizeHandle(tree, side == Side.LEFT, Settings.DEFAULT_TREE_WIDTH, this::panelSlack).node();
    }
 
    private double panelSlack() {

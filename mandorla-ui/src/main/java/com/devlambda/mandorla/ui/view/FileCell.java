@@ -48,6 +48,8 @@ final class FileCell extends ListCell<FileEntry> {
       row.getChildren().addAll(markZone, content);
       getStyleClass().add("file-cell");
       setText(null);
+      // As wide as the list, so that a long name is shortened instead of pushing the other columns out of view.
+      setPrefWidth(0);
    }
 
    /// Whether the event is on the strip left of the icon, where a plain click marks.

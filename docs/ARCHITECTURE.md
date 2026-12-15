@@ -26,6 +26,7 @@ Dependencies point one way: `app → ui → core`. Core is tested without a tool
 | Copy, move, delete, rename | `core.operation.Job` run by `OperationService` | `Transfer` (NIO) | another engine, more job kinds |
 | Questions to the user | `core.operation.Prompts` | `ui.view.InlinePrompts` (a card over the panel) | fixed answers in tests |
 | Trash | `core.operation.Trash`; must fail rather than delete permanently, and says beforehand what it cannot take (that is offered as permanent deletion) | `app.DesktopTrash`, guarded on Windows by `app.RecycleBin` | another OS trash |
+| Remembered state | `core.settings.Settings` (records) in a `SettingsStore` | `PropertiesStore`; `app.Session` restores and saves | JSON, registry |
 | Keys | `core.command.KeyChord` (toolkit-free) | parsed from `"Mod+Shift+P"` | keymap file |
 | Icons | `ui.icon.IconSet` | `LineIcons` (stroke icons from the mockup) | another icon set |
 | Look | CSS: `base.css` (rules) + `light.css` / `dark.css` (colour tokens only) | follows the OS colour scheme | more themes |

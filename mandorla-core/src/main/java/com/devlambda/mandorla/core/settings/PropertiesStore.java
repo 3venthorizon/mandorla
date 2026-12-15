@@ -1,0 +1,114 @@
+package com.devlambda.mandorla.core.settings;
+
+import com.devlambda.mandorla.core.panel.Side;
+import com.devlambda.mandorla.core.panel.Sort;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.Properties;
+
+/// Keeps the settings in a `.properties` file.
+public final class PropertiesStore implements SettingsStore {
+
+   private final Path file;
+
+   public PropertiesStore(Path file) {
+      this.file = file;
+   }
+
+   @Override
+   public Settings load() {
+      Properties p = new Properties();
+      try (Reader reader = Files.newBufferedReader(file)) {
+         p.load(reader);
+      } catch (IOException | IllegalArgumentException e) {
+         return Settings.DEFAULT;
+      }
+      return new Settings(panel(p, "left."), panel(p, "right."), constant(Side.class, p, "active", Side.LEFT),
+            window(p));
+   }
+
+   /// Written beside the old file first, so that a crash cannot leave half a file.
+   @Override
+   public synchronized void save(Settings settings) throws IOException {
+      Properties p = new Properties();
+      put(p, "left.", settings.left());
+      put(p, "right.", settings.right());
+      p.setProperty("active", settings.active().name());
+      settings.window().ifPresent(w -> put(p, w));
+      Files.createDirectories(file.toAbsolutePath().getParent());
+      Path part = file.resolveSibling(file.getFileName() + ".part");
+      try (Writer writer = Files.newBufferedWriter(part)) {
+         p.store(writer, "Mandorla");
+      }
+      Files.move(part, file, StandardCopyOption.REPLACE_EXISTING);
+   }
+
+   private Settings.Panel panel(Properties p, String prefix) {
+      Sort sort = new Sort(constant(Sort.Key.class, p, prefix + "sort", Sort.DEFAULT.key()),
+            Boolean.parseBoolean(p.getProperty(prefix + "ascending", "true")));
+      double treeWidth = number(p, prefix + "treeWidth").orElse(Settings.DEFAULT_TREE_WIDTH);
+      return new Settings.Panel(path(p.getProperty(prefix + "folder")), sort,
+            Boolean.parseBoolean(p.getProperty(prefix + "showHidden")),
+            treeWidth > 0 ? treeWidth : Settings.DEFAULT_TREE_WIDTH);
+   }
+
+   private static Optional<Settings.Window> window(Properties p) {
+      OptionalDouble x = number(p, "window.x");
+      OptionalDouble y = number(p, "window.y");
+      double width = number(p, "window.width").orElse(0);
+      double height = number(p, "window.height").orElse(0);
+      if (x.isEmpty() || y.isEmpty() || width <= 0 || height <= 0) {
+         return Optional.empty();
+      }
+      return Optional.of(new Settings.Window(x.getAsDouble(), y.getAsDouble(), width, height,
+            Boolean.parseBoolean(p.getProperty("window.maximized"))));
+   }
+
+   private Optional<Path> path(String text) {
+      try {
+         return Optional.ofNullable(text).map(file.getFileSystem()::getPath);
+      } catch (IllegalArgumentException e) {
+         return Optional.empty();
+      }
+   }
+
+   private static OptionalDouble number(Properties p, String key) {
+      try {
+         double value = Double.parseDouble(p.getProperty(key, ""));
+         return Double.isFinite(value) ? OptionalDouble.of(value) : OptionalDouble.empty();
+      } catch (NumberFormatException e) {
+         return OptionalDouble.empty();
+      }
+   }
+
+   private static <E extends Enum<E>> E constant(Class<E> type, Properties p, String key, E fallback) {
+      try {
+         return Enum.valueOf(type, p.getProperty(key, ""));
+      } catch (IllegalArgumentException e) {
+         return fallback;
+      }
+   }
+
+   private static void put(Properties p, String prefix, Settings.Panel panel) {
+      panel.folder().ifPresent(f -> p.setProperty(prefix + "folder", f.toString()));
+      p.setProperty(prefix + "sort", panel.sort().key().name());
+      p.setProperty(prefix + "ascending", String.valueOf(panel.sort().ascending()));
+      p.setProperty(prefix + "showHidden", String.valueOf(panel.showHidden()));
+      p.setProperty(prefix + "treeWidth", String.valueOf(panel.treeWidth()));
+   }
+
+   private static void put(Properties p, Settings.Window window) {
+      p.setProperty("window.x", String.valueOf(window.x()));
+      p.setProperty("window.y", String.valueOf(window.y()));
+      p.setProperty("window.width", String.valueOf(window.width()));
+      p.setProperty("window.height", String.valueOf(window.height()));
+      p.setProperty("window.maximized", String.valueOf(window.maximized()));
+   }
+}

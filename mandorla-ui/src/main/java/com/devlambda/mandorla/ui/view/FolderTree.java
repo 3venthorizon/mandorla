@@ -88,7 +88,8 @@ public final class FolderTree implements View {
 
    /// Whatever either panel lists anew may have gained or lost folders.
    private void listed(PanelModel source, Change change) {
-      if (change == Change.ENTRIES && !source.loading() && source.error().isEmpty()) {
+      if (change == Change.ENTRIES && source.location() != null && !source.loading()
+            && source.error().isEmpty()) {
          find(source.location()).ifPresent(FolderItem::reload);
       }
    }

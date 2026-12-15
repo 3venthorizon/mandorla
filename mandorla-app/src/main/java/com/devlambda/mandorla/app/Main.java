@@ -9,6 +9,8 @@ import com.devlambda.mandorla.core.operation.OperationService;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
+import com.devlambda.mandorla.core.settings.PropertiesStore;
+import com.devlambda.mandorla.core.settings.SettingsStore;
 import com.devlambda.mandorla.ui.HostServicesOpener;
 import com.devlambda.mandorla.ui.Theme;
 import com.devlambda.mandorla.ui.icon.IconSet;
@@ -29,6 +31,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -37,10 +40,12 @@ import java.util.concurrent.TimeUnit;
 ///
 /// Options: `--left=DIR`, `--right=DIR`, `--active=left|right`, `--theme=light|dark` (default: follow the OS),
 /// `--keys=F7,=name,ENTER`, which presses keys (and types what follows `=`) once both panels have loaded,
-/// and `--snapshot=FILE.png`, which then renders the window, saves it and exits.
+/// `--snapshot=FILE.png`, which then renders the window, saves it and exits, and `--settings=FILE`.
+/// Runs with `--keys` or `--snapshot` neither read nor change the user's settings unless `--settings` is given.
 public final class Main extends Application {
 
    private final ExecutorService io = Executors.newVirtualThreadPerTaskExecutor();
+   private Session session;
 
    public static void main(String[] args) {
       launch(args);
@@ -71,13 +76,15 @@ public final class Main extends Application {
       view.install(scene);
       stage.setTitle("Mandorla");
       stage.setScene(scene);
-      stage.show();
 
-      Path home = Path.of(System.getProperty("user.home"));
-      left.navigate(option(options, "left", home));
-      right.navigate(option(options, "right", home));
-      workspace.activate("right".equals(options.get("active")) ? Side.RIGHT : Side.LEFT);
+      session = new Session(store(options), workspace, view, stage, io, this::onUiThread);
+      session.showStage();
+      session.restorePanel(Side.LEFT, folder(options, "left"));
+      session.restorePanel(Side.RIGHT, folder(options, "right"));
+      String active = options.getOrDefault("active", session.settings().active().name());
+      workspace.activate(Side.valueOf(active.toUpperCase(Locale.ROOT)));
       view.focusActive();
+      session.keepSaving();
 
       String snapshot = options.get("snapshot");
       Runnable finish = snapshot == null ? () -> { } : () -> snapshot(scene, Path.of(snapshot));
@@ -93,6 +100,9 @@ public final class Main extends Application {
    public void stop() throws InterruptedException {
       io.shutdownNow();
       io.awaitTermination(3, TimeUnit.SECONDS);
+      if (session != null) {
+         session.close();
+      }
    }
 
    /// Results that arrive while the app is closing are dropped: handling them could start new work.
@@ -106,9 +116,30 @@ public final class Main extends Application {
       }
    }
 
-   private static Path option(Map<String, String> options, String name, Path fallback) {
-      String value = options.get(name);
-      return value == null ? fallback : Path.of(value).toAbsolutePath();
+   private static Optional<Path> folder(Map<String, String> options, String name) {
+      return Optional.ofNullable(options.get(name)).map(f -> Path.of(f).toAbsolutePath());
+   }
+
+   private static SettingsStore store(Map<String, String> options) {
+      if (options.containsKey("settings")) {
+         return new PropertiesStore(Path.of(options.get("settings")));
+      }
+      boolean scripted = options.containsKey("snapshot") || options.containsKey("keys");
+      return scripted ? SettingsStore.NONE : new PropertiesStore(settingsFolder().resolve("settings.properties"));
+   }
+
+   private static Path settingsFolder() {
+      Path home = Path.of(System.getProperty("user.home"));
+      String os = System.getProperty("os.name");
+      if (os.startsWith("Windows")) {
+         return environmentFolder("APPDATA", home.resolve("AppData/Roaming")).resolve("Mandorla");
+      }
+      return os.startsWith("Mac") ? home.resolve("Library/Application Support/Mandorla")
+            : environmentFolder("XDG_CONFIG_HOME", home.resolve(".config")).resolve("mandorla");
+   }
+
+   private static Path environmentFolder(String variable, Path fallback) {
+      return Optional.ofNullable(System.getenv(variable)).filter(v -> !v.isBlank()).map(Path::of).orElse(fallback);
    }
 
    private static void snapshot(Scene scene, Path file) {

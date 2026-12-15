@@ -9,6 +9,7 @@ import com.devlambda.mandorla.core.operation.Decision;
 import com.devlambda.mandorla.core.operation.Decision.Choice;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
+import com.devlambda.mandorla.core.panel.Sort;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.ui.Theme;
 import com.devlambda.mandorla.ui.View;
@@ -84,6 +85,21 @@ class LayoutStabilityTest {
    @Test
    void draggingAHandleResizesOnlyWithinTheMinimums() throws Exception {
       onFxThread(LayoutStabilityTest::checkDragging);
+   }
+
+   @Test
+   void panelsCanBeSetUpBeforeAFolderIsOpen() throws Exception {
+      onFxThread(LayoutStabilityTest::checkSetUpBeforeOpening);
+   }
+
+   private static Boolean checkSetUpBeforeOpening() {
+      NioFileSource source = new NioFileSource(Jimfs.newFileSystem(Configuration.unix()));
+      Workspace workspace = new Workspace(new PanelModel(source, DIRECT, DIRECT),
+            new PanelModel(source, DIRECT, DIRECT));
+      show(workspace);
+      workspace.panel(Side.LEFT).setSort(new Sort(Sort.Key.SIZE, false));
+      workspace.panel(Side.LEFT).setShowHidden(true);
+      return true;
    }
 
    @Test
