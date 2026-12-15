@@ -51,7 +51,8 @@ public final class PanelView implements View {
    private boolean syncing;
 
    /// `onOpen` runs when an entry is double-clicked, so opening goes through the same command as Enter.
-   public PanelView(PanelModel panel, Side side, Workspace workspace, IconSet icons, Runnable onOpen) {
+   /// `overlay` lies over the file list, so that whatever appears in it moves nothing.
+   public PanelView(PanelModel panel, Side side, Workspace workspace, IconSet icons, Node overlay, Runnable onOpen) {
       this.panel = panel;
       this.side = side;
       this.workspace = workspace;
@@ -66,9 +67,10 @@ public final class PanelView implements View {
       placeholder.getStyleClass().add("placeholder");
       list.getSelectionModel().selectedIndexProperty().addListener((o, was, now) -> selected(now.intValue()));
       list.focusedProperty().addListener((o, was, now) -> focused(now));
-      VBox.setVgrow(list, Priority.ALWAYS);
+      StackPane content = new StackPane(list, overlay);
+      VBox.setVgrow(content, Priority.ALWAYS);
 
-      root.getChildren().addAll(new BreadcrumbBar(panel, icons).node(), columns(), list, footer());
+      root.getChildren().addAll(new BreadcrumbBar(panel, icons).node(), columns(), content, footer());
       panel.addListener(this::changed);
       workspace.onActiveChanged(s -> updateActive());
       updateActive();
@@ -195,7 +197,7 @@ public final class PanelView implements View {
       markIcon.setVisible(any);
       markIcon.setManaged(any);
       summary.setText(any ? count + " marked · " + Formats.size(panel.markedSize())
-            : panel.entries().size() + " items");
+            : panel.entries().size() + (panel.entries().size() == 1 ? " item" : " items"));
       summary.getStyleClass().remove("has-marks");
       if (any) {
          summary.getStyleClass().add("has-marks");

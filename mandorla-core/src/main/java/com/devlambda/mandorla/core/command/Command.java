@@ -23,6 +23,11 @@ public record Command(String id, String label, String icon, List<KeyChord> keys,
       return new Command(id, label, icon, keys, NEVER, NOTHING);
    }
 
+   /// The same command (id, label, icon, keys) with behaviour.
+   public Command implemented(Predicate<Workspace> whenEnabled, Consumer<Workspace> newAction) {
+      return new Command(id, label, icon, keys, whenEnabled, newAction);
+   }
+
    public boolean isEnabled(Workspace workspace) {
       return enabled.test(workspace);
    }

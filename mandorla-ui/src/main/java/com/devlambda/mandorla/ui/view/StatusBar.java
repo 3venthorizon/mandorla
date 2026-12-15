@@ -13,15 +13,13 @@ import javafx.util.Duration;
 
 import java.util.stream.Collectors;
 
-/// Running operations on the left (empty until operations exist), the shortcut list behind `?` on the right.
+/// Running operations on the left, the shortcut list behind `?` on the right.
 public final class StatusBar implements View {
 
    private final HBox root = new HBox();
-   private final HBox operations = new HBox();
 
-   public StatusBar(CommandRegistry registry) {
+   public StatusBar(CommandRegistry registry, Node operations) {
       root.getStyleClass().add("status-bar");
-      operations.getStyleClass().add("operations");
       Region gap = new Region();
       HBox.setHgrow(gap, Priority.ALWAYS);
       Label keys = new Label("?");
@@ -37,10 +35,6 @@ public final class StatusBar implements View {
    @Override
    public Node node() {
       return root;
-   }
-
-   public HBox operations() {
-      return operations;
    }
 
    private static String shortcuts(CommandRegistry registry) {

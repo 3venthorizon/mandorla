@@ -27,6 +27,9 @@
             <artifactId>javafx-maven-plugin</artifactId>
             <configuration>
                <mainClass>com.devlambda.mandorla.app/com.devlambda.mandorla.app.Main</mainClass>
+               <options>
+                  <option>--enable-native-access=javafx.graphics,com.devlambda.mandorla.app</option>
+               </options>
                <launcher>mandorla</launcher>
                <jlinkImageName>mandorla</jlinkImageName>
                <jlinkZipName>mandorla</jlinkZipName>

@@ -1,20 +1,28 @@
 package com.devlambda.mandorla.ui.view;
 
 import com.devlambda.mandorla.core.command.DefaultCommands;
+import com.devlambda.mandorla.core.fs.FileEntry;
 import com.devlambda.mandorla.core.fs.FileOpener;
 import com.devlambda.mandorla.core.fs.NioFileSource;
+import com.devlambda.mandorla.core.operation.Conflict;
+import com.devlambda.mandorla.core.operation.Decision;
+import com.devlambda.mandorla.core.operation.Decision.Choice;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.ui.Theme;
+import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.LineIcons;
 import com.google.common.jimfs.Configuration;
 import com.google.common.jimfs.Jimfs;
 import javafx.application.Platform;
+import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -24,12 +32,16 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.FileSystem;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -72,6 +84,45 @@ class LayoutStabilityTest {
    @Test
    void draggingAHandleResizesOnlyWithinTheMinimums() throws Exception {
       onFxThread(LayoutStabilityTest::checkDragging);
+   }
+
+   @Test
+   void promptsMoveNothingAndAllGetTheirTurn() throws Exception {
+      onFxThread(LayoutStabilityTest::checkPrompts);
+   }
+
+   private static Boolean checkPrompts() {
+      InlinePrompts prompts = new InlinePrompts(new LineIcons());
+      Region root = show(workspace(), prompts);
+      Map<String, Bounds> before = bounds(root);
+      FileEntry file = new FileEntry(Path.of("x.txt"), "x.txt", false, false, 1, Instant.EPOCH, false);
+      CompletableFuture<Decision> first = new CompletableFuture<>();
+      CompletableFuture<Decision> second = new CompletableFuture<>();
+      AtomicReference<String> name = new AtomicReference<>();
+      prompts.name(Side.LEFT, "Rename", "a.txt", n -> Optional.empty(), name::set);
+      Node field = root.getScene().getFocusOwner();
+      prompts.conflict(Side.RIGHT, new Conflict(file, file, false), first);
+      prompts.conflict(Side.RIGHT, new Conflict(file, file, true), second);
+      assertEquals(before, bounds(root));
+      assertEquals(field, root.getScene().getFocusOwner(), "a conflict took the keyboard from a name being typed");
+
+      press(root, KeyCode.ENTER);
+      assertEquals("a.txt", name.get());
+      press(root, KeyCode.R);
+      press(root, KeyCode.ENTER);
+      assertFalse(first.isDone(), "answered by a key that is not an option");
+      press(root, KeyCode.A);
+      press(root, KeyCode.K);
+      assertEquals(new Decision(Choice.KEEP_BOTH, true), first.join());
+      press(root, KeyCode.R);
+      assertEquals(new Decision(Choice.REPLACE, false), second.join());
+      assertTrue(root.lookupAll(".prompt-card").isEmpty());
+      return true;
+   }
+
+   private static void press(Region root, KeyCode code) {
+      Event.fireEvent(root.getScene().getFocusOwner(),
+            new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
    }
 
    private static Boolean checkDragging() {
@@ -158,8 +209,14 @@ class LayoutStabilityTest {
    }
 
    private static Region show(Workspace workspace) {
+      return show(workspace, new InlinePrompts(new LineIcons()));
+   }
+
+   private static Region show(Workspace workspace, InlinePrompts prompts) {
       FileOpener ignore = f -> { };
-      MainView view = new MainView(workspace, DefaultCommands.create(ignore), new LineIcons(), DIRECT, DIRECT);
+      View noOperations = Region::new;
+      MainView view = new MainView(workspace, DefaultCommands.create(ignore), new LineIcons(), prompts, noOperations,
+            DIRECT, DIRECT);
       Region root = (Region) view.node();
       Theme.LIGHT.apply(new Scene(root, 1440, 900));
       workspace.panel(Side.LEFT).refresh();

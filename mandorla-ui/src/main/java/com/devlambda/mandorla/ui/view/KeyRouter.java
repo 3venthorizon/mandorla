@@ -8,7 +8,7 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyEvent;
 
 /// Turns key presses into commands before controls see them. While typing in a text field only function keys
-/// are routed, so text editing keys (including Ctrl+C/V/X) keep working there.
+/// are routed, so text editing keys (including Ctrl+C/V/X) keep working there. A prompt card gets all its keys.
 public final class KeyRouter {
 
    private final CommandRegistry registry;
@@ -26,6 +26,9 @@ public final class KeyRouter {
    }
 
    private void pressed(KeyEvent event) {
+      if (PromptCard.contains(event.getTarget())) {
+         return;
+      }
       boolean typing = event.getTarget() instanceof TextInputControl;
       if (typing && !event.getCode().isFunctionKey()) {
          return;

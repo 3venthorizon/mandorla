@@ -1,0 +1,331 @@
+package com.devlambda.mandorla.core.operation;
+
+import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.operation.Decision.Choice;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.CopyOption;
+import java.nio.file.DirectoryStream;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.DosFileAttributeView;
+import java.nio.file.attribute.DosFileAttributes;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
+
+/// Copies or moves the sources of one job into its target folder.
+///
+/// - A file is written under a temporary name and renamed when complete, so a cancelled copy leaves nothing behind.
+/// - A moved original is removed only once everything below it has arrived.
+/// - Links are copied as links and never followed.
+/// - A file that fails is reported and the rest continues.
+final class Transfer {
+
+   private static final int BUFFER_SIZE = 256 * 1024;
+
+   private final Job job;
+   private final boolean moving;
+   private final Function<Conflict, Decision> resolver;
+   private Choice remembered;
+
+   Transfer(Job job, Function<Conflict, Decision> resolver) {
+      this.job = job;
+      this.moving = job.kind() == Job.Kind.MOVE;
+      this.resolver = resolver;
+   }
+
+   void run() {
+      List<Path> remaining = new ArrayList<>();
+      for (Path source : job.sources()) {
+         job.checkCancelled();
+         if (!moving || !renamed(source)) {
+            remaining.add(source);
+         }
+      }
+      remaining.forEach(s -> job.addTotal(sizeOf(s)));
+      remaining.forEach(this::transferTop);
+   }
+
+   /// Moving within a volume is a rename: instant, and no need to measure the source first.
+   private boolean renamed(Path source) {
+      try {
+         Path target = job.target().resolve(source.getFileName().toString());
+         return !exists(target) && rename(source, target);
+      } catch (IOException | InvalidPathException e) {
+         // The regular route meets the same problem and reports it.
+         return false;
+      }
+   }
+
+   private void transferTop(Path source) {
+      try {
+         if (Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)
+               && job.target().toRealPath().startsWith(source.toRealPath())) {
+            throw new IOException("A folder cannot be placed inside itself");
+         }
+      } catch (IOException e) {
+         job.fail(source, e);
+         return;
+      }
+      transfer(source, job.target());
+   }
+
+   /// Returns whether everything arrived, so that the caller may remove the original folder.
+   private boolean transfer(Path source, Path directory) {
+      job.checkCancelled();
+      try {
+         BasicFileAttributes attributes = read(source);
+         Slot slot = settle(source, attributes, directory.resolve(source.getFileName().toString()));
+         if (slot == null) {
+            job.advance(sizeOf(source));
+            return false;
+         }
+         return place(source, attributes, slot);
+      } catch (IOException | InvalidPathException e) {
+         job.checkCancelled();
+         job.fail(source, e);
+         return false;
+      }
+   }
+
+   /// Where the source may go, or null to skip it.
+   private Slot settle(Path source, BasicFileAttributes attributes, Path target) throws IOException {
+      if (!exists(target)) {
+         return new Slot(target, false);
+      }
+      if (Files.isSameFile(source, target)) {
+         if (moving) {
+            throw new IOException("Already in this folder");
+         }
+         return new Slot(Names.unused(target), false);
+      }
+      BasicFileAttributes existing = read(target);
+      if (attributes.isDirectory() && existing.isDirectory()) {
+         return new Slot(target, true);
+      }
+      boolean replaceable = !attributes.isDirectory() && !existing.isDirectory();
+      return switch (decide(new Conflict(entry(source, attributes), entry(target, existing), replaceable))) {
+         case REPLACE -> new Slot(target, true);
+         case KEEP_BOTH -> new Slot(Names.unused(target), false);
+         case SKIP -> null;
+         case CANCEL -> throw new CancellationException();
+      };
+   }
+
+   private Choice decide(Conflict conflict) {
+      if (remembered != null && (remembered != Choice.REPLACE || conflict.replaceable())) {
+         return remembered;
+      }
+      Decision decision = resolver.apply(conflict);
+      if (decision.choice() == Choice.REPLACE && !conflict.replaceable()) {
+         throw new IllegalStateException("Not replaceable: " + conflict.existing().path());
+      }
+      if (decision.forAll()) {
+         remembered = decision.choice();
+      }
+      return decision.choice();
+   }
+
+   private boolean place(Path source, BasicFileAttributes attributes, Slot slot) throws IOException {
+      boolean merging = attributes.isDirectory() && slot.occupied();
+      if (moving && !merging) {
+         long size = sizeOf(source);
+         if (rename(source, slot.path())) {
+            job.advance(size);
+            return true;
+         }
+      }
+      if (attributes.isDirectory()) {
+         return placeFolder(source, attributes, slot);
+      }
+      if (attributes.isSymbolicLink()) {
+         Files.copy(source, slot.path(), slot.options(LinkOption.NOFOLLOW_LINKS));
+      } else {
+         copyFile(source, attributes, slot);
+      }
+      if (moving) {
+         remove(source);
+      }
+      return true;
+   }
+
+   private boolean placeFolder(Path source, BasicFileAttributes attributes, Slot slot) throws IOException {
+      if (attributes.isOther()) {
+         // A Windows junction: following it could copy far more than the user sees, or never end.
+         throw new IOException("Linked folders are not copied");
+      }
+      List<Path> children = children(source);
+      if (!slot.occupied()) {
+         Files.createDirectory(slot.path());
+      }
+      boolean complete = true;
+      for (Path child : children) {
+         complete &= transfer(child, slot.path());
+      }
+      if (!slot.occupied()) {
+         copyAttributes(source, attributes, slot.path());
+      }
+      if (moving && complete) {
+         remove(source);
+      }
+      return complete;
+   }
+
+   private void copyFile(Path source, BasicFileAttributes attributes, Slot slot) throws IOException {
+      Path part = slot.path().resolveSibling(".mandorla-" + Long.toHexString(System.nanoTime()) + ".part");
+      try {
+         copyBytes(source, part);
+         copyAttributes(source, attributes, part);
+         Files.move(part, slot.path(), slot.options());
+      } finally {
+         Files.deleteIfExists(part);
+      }
+   }
+
+   private void copyBytes(Path source, Path part) throws IOException {
+      byte[] buffer = new byte[BUFFER_SIZE];
+      try (InputStream in = Files.newInputStream(source);
+            OutputStream out = Files.newOutputStream(part, StandardOpenOption.CREATE_NEW)) {
+         for (int n = in.read(buffer); n >= 0; n = in.read(buffer)) {
+            job.checkCancelled();
+            out.write(buffer, 0, n);
+            job.advance(n);
+         }
+      }
+   }
+
+   /// False when the target is on another volume and the contents have to be copied.
+   private static boolean rename(Path source, Path target) throws IOException {
+      try {
+         Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
+         return true;
+      } catch (AtomicMoveNotSupportedException e) {
+         return false;
+      }
+   }
+
+   private static void remove(Path path) throws IOException {
+      try {
+         Files.delete(path);
+      } catch (AccessDeniedException e) {
+         // Windows refuses to delete read-only files; a move has to take them along.
+         DosFileAttributeView dos = Files.getFileAttributeView(path, DosFileAttributeView.class);
+         if (dos == null || !dos.readAttributes().isReadOnly()) {
+            throw e;
+         }
+         dos.setReadOnly(false);
+         Files.delete(path);
+      }
+   }
+
+   /// Best effort: contents that arrived intact are not a failure because the target cannot store an attribute.
+   private static void copyAttributes(Path source, BasicFileAttributes attributes, Path target) {
+      try {
+         Files.setLastModifiedTime(target, attributes.lastModifiedTime());
+         DosFileAttributeView fromDos = Files.getFileAttributeView(source, DosFileAttributeView.class);
+         DosFileAttributeView toDos = Files.getFileAttributeView(target, DosFileAttributeView.class);
+         if (fromDos != null && toDos != null) {
+            DosFileAttributes dos = fromDos.readAttributes();
+            toDos.setHidden(dos.isHidden());
+            toDos.setSystem(dos.isSystem());
+            toDos.setReadOnly(dos.isReadOnly());
+         }
+         PosixFileAttributeView fromPosix = Files.getFileAttributeView(source, PosixFileAttributeView.class);
+         PosixFileAttributeView toPosix = Files.getFileAttributeView(target, PosixFileAttributeView.class);
+         if (fromPosix != null && toPosix != null) {
+            toPosix.setPermissions(fromPosix.readAttributes().permissions());
+         }
+      } catch (IOException | UnsupportedOperationException e) {
+         return;
+      }
+   }
+
+   private static List<Path> children(Path directory) throws IOException {
+      List<Path> children = new ArrayList<>();
+      try (DirectoryStream<Path> stream = Files.newDirectoryStream(directory)) {
+         for (Path child : stream) {
+            children.add(child);
+         }
+      }
+      return children;
+   }
+
+   private static boolean exists(Path path) {
+      return Files.exists(path, LinkOption.NOFOLLOW_LINKS);
+   }
+
+   private static BasicFileAttributes read(Path path) throws IOException {
+      return Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+   }
+
+   private static FileEntry entry(Path path, BasicFileAttributes attributes) {
+      return new FileEntry(path, path.getFileName().toString(), attributes.isDirectory(),
+            attributes.isSymbolicLink(), attributes.size(), attributes.lastModifiedTime().toInstant(), false);
+   }
+
+   private static long sizeOf(Path path) {
+      AtomicLong size = new AtomicLong();
+      try {
+         Files.walkFileTree(path, new SizeVisitor(size));
+      } catch (IOException e) {
+         return size.get();
+      }
+      return size.get();
+   }
+
+   private record Slot(Path path, boolean occupied) {
+
+      CopyOption[] options(CopyOption... extra) {
+         List<CopyOption> options = new ArrayList<>(List.of(extra));
+         if (occupied) {
+            options.add(StandardCopyOption.REPLACE_EXISTING);
+         }
+         return options.toArray(CopyOption[]::new);
+      }
+   }
+
+   private static final class SizeVisitor extends SimpleFileVisitor<Path> {
+
+      private final AtomicLong size;
+
+      SizeVisitor(AtomicLong size) {
+         this.size = size;
+      }
+
+      @Override
+      public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
+         return attributes.isOther() ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
+      }
+
+      @Override
+      public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+         size.addAndGet(attributes.size());
+         return FileVisitResult.CONTINUE;
+      }
+
+      @Override
+      public FileVisitResult visitFileFailed(Path file, IOException e) {
+         return FileVisitResult.CONTINUE;
+      }
+
+      @Override
+      public FileVisitResult postVisitDirectory(Path directory, IOException e) {
+         return FileVisitResult.CONTINUE;
+      }
+   }
+}

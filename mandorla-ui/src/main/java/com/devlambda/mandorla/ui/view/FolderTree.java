@@ -21,7 +21,9 @@ import javafx.scene.layout.Region;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -57,6 +59,9 @@ public final class FolderTree implements View {
       tree.getSelectionModel().selectedItemProperty().addListener((o, was, now) -> selected(now));
       tree.focusedProperty().addListener((o, was, now) -> focused(now));
       panel.addListener(this::changed);
+      for (Side each : Side.values()) {
+         workspace.panel(each).addListener(this::listed);
+      }
       workspace.onActiveChanged(s -> updateActive());
       updateActive();
    }
@@ -79,6 +84,24 @@ public final class FolderTree implements View {
       if (change == Change.LOCATION && panel.location() != null) {
          reveal(panel.location());
       }
+   }
+
+   /// Whatever either panel lists anew may have gained or lost folders.
+   private void listed(PanelModel source, Change change) {
+      if (change == Change.ENTRIES && !source.loading() && source.error().isEmpty()) {
+         find(source.location()).ifPresent(FolderItem::reload);
+      }
+   }
+
+   private Optional<FolderItem> find(Path folder) {
+      TreeItem<Path> item = tree.getRoot();
+      while (item != null && !folder.equals(item.getValue())) {
+         item = item.getChildren().stream()
+               .filter(child -> folder.startsWith(child.getValue()))
+               .findFirst()
+               .orElse(null);
+      }
+      return Optional.ofNullable((FolderItem) item);
    }
 
    private void selected(TreeItem<Path> item) {
@@ -186,6 +209,7 @@ public final class FolderTree implements View {
 
       private CompletableFuture<Void> loaded;
       private boolean done;
+      private long reloadTicket;
 
       FolderItem(Path path) {
          super(path);
@@ -203,6 +227,41 @@ public final class FolderTree implements View {
             io.execute(() -> listed(folders(getValue())));
          }
          return loaded;
+      }
+
+      void reload() {
+         if (done) {
+            long ticket = ++reloadTicket;
+            io.execute(() -> relisted(folders(getValue()), ticket));
+         }
+      }
+
+      private void relisted(List<Path> folders, long ticket) {
+         ui.execute(() -> update(folders, ticket));
+      }
+
+      /// Keeps the items that stay, with everything expanded below them. Compares names as text, because paths on
+      /// Windows are equal regardless of case and a rename may change only that.
+      private void update(List<Path> folders, long ticket) {
+         Map<String, TreeItem<Path>> known = new LinkedHashMap<>();
+         getChildren().forEach(c -> known.put(c.getValue().toString(), c));
+         List<String> names = folders.stream().map(Path::toString).toList();
+         if (ticket != reloadTicket || names.equals(List.copyOf(known.keySet()))) {
+            return;
+         }
+         TreeItem<Path> selected = tree.getSelectionModel().getSelectedItem();
+         revealing = true;
+         getChildren().setAll(folders.stream()
+               .map(f -> known.getOrDefault(f.toString(), new FolderItem(f)))
+               .toList());
+         boolean kept = selected != null && tree.getRow(selected) >= 0;
+         if (kept) {
+            tree.getSelectionModel().select(selected);
+         }
+         revealing = false;
+         if (!kept && panel.location() != null) {
+            reveal(panel.location());
+         }
       }
 
       private void expanded(boolean expanded) {

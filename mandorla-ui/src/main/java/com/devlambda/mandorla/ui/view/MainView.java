@@ -38,14 +38,18 @@ public final class MainView implements View {
    private final Map<Side, PanelView> panels = new EnumMap<>(Side.class);
    private final Map<Side, FolderTree> trees = new EnumMap<>(Side.class);
    private final CenterToolbar toolbar;
+   private final InlinePrompts prompts;
 
-   public MainView(Workspace workspace, CommandRegistry registry, IconSet icons, Executor io, Executor ui) {
+   public MainView(Workspace workspace, CommandRegistry registry, IconSet icons, InlinePrompts prompts,
+         View operations, Executor io, Executor ui) {
       this.workspace = workspace;
       this.registry = registry;
+      this.prompts = prompts;
+      prompts.setOnClosed(this::focusActive);
       root.getStyleClass().add("main-view");
       for (Side side : Side.values()) {
          PanelModel panel = workspace.panel(side);
-         panels.put(side, new PanelView(panel, side, workspace, icons, this::open));
+         panels.put(side, new PanelView(panel, side, workspace, icons, prompts.slot(side), this::open));
          trees.put(side, new FolderTree(panel, side, workspace, icons, io, ui));
          panel.addListener(this::panelChanged);
       }
@@ -62,7 +66,7 @@ public final class MainView implements View {
       work.getStyleClass().add("work-area");
       root.setTop(new TopBar(registry, icons).node());
       root.setCenter(work);
-      root.setBottom(new StatusBar(registry).node());
+      root.setBottom(new StatusBar(registry, operations.node()).node());
       workspace.onActiveChanged(this::activeChanged);
    }
 
@@ -76,7 +80,13 @@ public final class MainView implements View {
    }
 
    public void focusActive() {
-      panels.get(workspace.activeSide()).focus();
+      focus(workspace.activeSide());
+   }
+
+   private void focus(Side side) {
+      if (!prompts.focus(side)) {
+         panels.get(side).focus();
+      }
    }
 
    private Node resizeHandle(Side side) {
@@ -105,7 +115,7 @@ public final class MainView implements View {
    private void activeChanged(Side side) {
       Node focused = root.getScene() == null ? null : root.getScene().getFocusOwner();
       if (!panels.get(side).contains(focused) && !trees.get(side).contains(focused)) {
-         panels.get(side).focus();
+         focus(side);
       }
    }
 }

@@ -62,7 +62,7 @@ public final class DefaultCommands {
       registry.register(Command.planned(MOVE, "Move to other panel", "move", keys("F6", "Mod+X")));
       registry.register(Command.planned(NEW_FOLDER, "New folder", "folderPlus", keys("F7")));
       registry.register(Command.planned(RENAME, "Rename", "rename", keys("F2", "Shift+F6")));
-      registry.register(Command.planned(DELETE, "Delete", "trash", keys("F8")));
+      registry.register(Command.planned(DELETE, "Delete", "trash", keys("F8", "Delete")));
       registry.register(Command.planned(VIEW, "View", "view", keys("F3")));
       registry.register(Command.planned(EDIT, "Edit", "edit", keys("F4")));
       registry.register(Command.planned(COMPARE, "Compare folders", "compare", List.of()));

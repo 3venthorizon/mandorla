@@ -1,0 +1,133 @@
+package com.devlambda.mandorla.core.operation;
+
+import com.devlambda.mandorla.core.panel.Side;
+
+import java.io.IOException;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
+
+/// One operation and its progress. Written by the worker, readable from any thread.
+public final class Job {
+
+   private final Kind kind;
+   private final Side side;
+   private final List<Path> sources;
+   private final Path target;
+   private final String name;
+   private final AtomicLong done = new AtomicLong();
+   private final AtomicLong total = new AtomicLong();
+   private final List<Failure> failures = new CopyOnWriteArrayList<>();
+   private volatile boolean cancelled;
+
+   private Job(Kind kind, Side side, List<Path> sources, Path target, String name) {
+      this.kind = kind;
+      this.side = side;
+      this.sources = List.copyOf(sources);
+      this.target = target;
+      this.name = name;
+   }
+
+   public static Job copy(Side from, List<Path> sources, Path target) {
+      return new Job(Kind.COPY, from, sources, target, null);
+   }
+
+   public static Job move(Side from, List<Path> sources, Path target) {
+      return new Job(Kind.MOVE, from, sources, target, null);
+   }
+
+   public static Job trash(Side side, List<Path> sources) {
+      return new Job(Kind.TRASH, side, sources, null, null);
+   }
+
+   public static Job newFolder(Side side, Path parent, String name) {
+      return new Job(Kind.NEW_FOLDER, side, List.of(), parent, name);
+   }
+
+   public static Job rename(Side side, Path source, String name) {
+      return new Job(Kind.RENAME, side, List.of(source), source.getParent(), name);
+   }
+
+   public Kind kind() {
+      return kind;
+   }
+
+   /// The side the job was started from.
+   public Side side() {
+      return side;
+   }
+
+   public List<Path> sources() {
+      return sources;
+   }
+
+   /// The folder that receives the result; null for `TRASH`.
+   public Path target() {
+      return target;
+   }
+
+   /// The new name, for `NEW_FOLDER` and `RENAME` only.
+   public String name() {
+      return name;
+   }
+
+   public double progress() {
+      long all = total.get();
+      return all <= 0 ? 0 : Math.min(1, (double) done.get() / all);
+   }
+
+   public List<Failure> failures() {
+      return List.copyOf(failures);
+   }
+
+   public boolean cancelled() {
+      return cancelled;
+   }
+
+   public boolean succeeded() {
+      return !cancelled && failures.isEmpty();
+   }
+
+   void cancel() {
+      cancelled = true;
+   }
+
+   /// An interrupt (the app is closing) counts as cancelling, otherwise every remaining file would fail in turn.
+   void checkCancelled() {
+      if (cancelled || Thread.currentThread().isInterrupted()) {
+         throw new CancellationException();
+      }
+   }
+
+   void addTotal(long amount) {
+      total.addAndGet(amount);
+   }
+
+   void advance(long amount) {
+      done.addAndGet(amount);
+   }
+
+   void fail(Path path, Exception reason) {
+      failures.add(new Failure(path, describe(reason)));
+   }
+
+   private static String describe(Exception e) {
+      return switch (e) {
+         case AccessDeniedException _ -> "Access denied, or in use by another program";
+         case FileAlreadyExistsException _ -> "This name already exists";
+         case NoSuchFileException _ -> "No longer exists";
+         case IOException io when io.getMessage() != null -> io.getMessage();
+         default -> e.toString();
+      };
+   }
+
+   public enum Kind { COPY, MOVE, TRASH, NEW_FOLDER, RENAME }
+
+   public record Failure(Path path, String reason) {
+   }
+}

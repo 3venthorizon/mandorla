@@ -1,0 +1,21 @@
+package com.devlambda.mandorla.core.operation;
+
+import com.devlambda.mandorla.core.panel.Side;
+
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+/// Questions to the user, asked in the panel on `side`. All methods are called on the UI thread and return at once.
+public interface Prompts {
+
+   /// `problem` describes what is wrong with a name, or is empty when the name can be accepted.
+   void name(Side side, String title, String initial, Function<String, Optional<String>> problem,
+         Consumer<String> accepted);
+
+   void confirm(Side side, String question, String detail, String action, Runnable accepted);
+
+   /// Completes `answer`, or withdraws the question when someone else completes it (the job was cancelled).
+   void conflict(Side side, Conflict conflict, CompletableFuture<Decision> answer);
+}

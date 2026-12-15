@@ -1,0 +1,106 @@
+package com.devlambda.mandorla.core.operation;
+
+import com.devlambda.mandorla.core.command.CommandRegistry;
+import com.devlambda.mandorla.core.command.DefaultCommands;
+import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.panel.PanelModel;
+import com.devlambda.mandorla.core.panel.Side;
+import com.devlambda.mandorla.core.panel.Workspace;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+
+/// Connects the file commands to the operation service, and the panels to its results.
+public final class OperationCommands {
+
+   private final CommandRegistry registry;
+   private final OperationService service;
+   private final Prompts prompts;
+   private final Workspace workspace;
+
+   private OperationCommands(CommandRegistry registry, OperationService service, Prompts prompts,
+         Workspace workspace) {
+      this.registry = registry;
+      this.service = service;
+      this.prompts = prompts;
+      this.workspace = workspace;
+   }
+
+   public static void install(CommandRegistry registry, OperationService service, Prompts prompts,
+         Workspace workspace) {
+      OperationCommands commands = new OperationCommands(registry, service, prompts, workspace);
+      Predicate<Workspace> selected = w -> usable(w.active()) && !w.active().selection().isEmpty();
+      Predicate<Workspace> transferable = w -> selected.test(w) && usable(w.inactive());
+      commands.implement(DefaultCommands.COPY, transferable, commands::copy);
+      commands.implement(DefaultCommands.MOVE, transferable, commands::move);
+      commands.implement(DefaultCommands.NEW_FOLDER, w -> usable(w.active()), commands::newFolder);
+      commands.implement(DefaultCommands.RENAME, selected, commands::rename);
+      commands.implement(DefaultCommands.DELETE, selected, commands::delete);
+      service.onFinished(commands::finished);
+   }
+
+   private void implement(String id, Predicate<Workspace> enabled, Consumer<Workspace> action) {
+      registry.register(registry.find(id).orElseThrow().implemented(enabled, action));
+   }
+
+   private void copy(Workspace w) {
+      service.start(Job.copy(w.activeSide(), paths(w.active()), w.inactive().location()));
+   }
+
+   private void move(Workspace w) {
+      service.start(Job.move(w.activeSide(), paths(w.active()), w.inactive().location()));
+   }
+
+   private void newFolder(Workspace w) {
+      Side side = w.activeSide();
+      Path parent = w.active().location();
+      prompts.name(side, "New folder", "", n -> Names.problem(parent, n),
+            n -> service.start(Job.newFolder(side, parent, n)));
+   }
+
+   private void rename(Workspace w) {
+      w.active().cursorEntry().ifPresent(e -> askNewName(w.activeSide(), e));
+   }
+
+   private void askNewName(Side side, FileEntry entry) {
+      prompts.name(side, "Rename", entry.name(), n -> Names.problem(entry.path().getParent(), n),
+            n -> startRename(side, entry, n));
+   }
+
+   private void startRename(Side side, FileEntry entry, String name) {
+      if (!name.equals(entry.name())) {
+         service.start(Job.rename(side, entry.path(), name));
+      }
+   }
+
+   private void delete(Workspace w) {
+      Side side = w.activeSide();
+      List<Path> paths = paths(w.active());
+      String what = paths.size() == 1 ? paths.getFirst().getFileName().toString() : paths.size() + " items";
+      prompts.confirm(side, "Delete " + what + "?", "Goes to the Recycle Bin", "Delete",
+            () -> service.start(Job.trash(side, paths)));
+   }
+
+   private void finished(Job job) {
+      PanelModel origin = workspace.panel(job.side());
+      if (job.succeeded()) {
+         origin.unmark(job.sources());
+      }
+      if (job.succeeded() && job.name() != null && job.target().equals(origin.location())) {
+         origin.refresh(job.name());
+      } else {
+         origin.refresh();
+      }
+      workspace.panel(job.side().opposite()).refresh();
+   }
+
+   private static boolean usable(PanelModel panel) {
+      return panel.location() != null && panel.error().isEmpty();
+   }
+
+   private static List<Path> paths(PanelModel panel) {
+      return panel.selection().stream().map(FileEntry::path).toList();
+   }
+}

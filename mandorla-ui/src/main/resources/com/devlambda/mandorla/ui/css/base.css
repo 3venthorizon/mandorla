@@ -511,6 +511,188 @@
    -fx-alignment: center-left;
 }
 
+.operations {
+   -fx-spacing: 8;
+   -fx-alignment: center-left;
+}
+
+.operation {
+   -fx-min-height: 26;
+   -fx-max-height: 26;
+   -fx-padding: 0 6 0 10;
+   -fx-spacing: 8;
+   -fx-alignment: center-left;
+   -fx-background-color: -mnd-card;
+   -fx-background-radius: 13;
+}
+
+.operation .label {
+   -fx-font-size: 12px;
+   -fx-max-width: 360;
+}
+
+.operation.running .icon {
+   -fx-stroke: -mnd-accent;
+}
+
+.operation .percent {
+   -fx-min-width: 34;
+   -fx-text-fill: -mnd-text2;
+}
+
+.operation .progress-bar {
+   -fx-pref-width: 140;
+   -fx-pref-height: 6;
+   -fx-max-height: 6;
+}
+
+.operation .progress-bar > .track {
+   -fx-background-color: -mnd-border;
+   -fx-background-insets: 0;
+   -fx-background-radius: 3;
+}
+
+.operation .progress-bar > .bar {
+   -fx-background-color: -mnd-accent;
+   -fx-background-insets: 0;
+   -fx-background-radius: 3;
+   -fx-padding: 3;
+}
+
+.operation.problem .icon-warning {
+   -fx-stroke: -mnd-danger;
+}
+
+.operation-close {
+   -fx-padding: 4;
+   -fx-background-color: transparent;
+   -fx-background-radius: 10;
+   -fx-cursor: hand;
+}
+
+.operation-close:hover {
+   -fx-background-color: -mnd-chrome;
+}
+
+.operation .operation-close .icon {
+   -fx-stroke: -mnd-text2;
+}
+
+/* ---------- prompts ---------- */
+
+.prompt-slot {
+   -fx-min-width: 0;
+   -fx-min-height: 0;
+   -fx-padding: 10;
+}
+
+.prompt-card {
+   -fx-padding: 14;
+   -fx-spacing: 12;
+   -fx-background-color: -mnd-card;
+   -fx-background-radius: 10;
+   -fx-border-color: -mnd-accent;
+   -fx-border-radius: 10;
+   -fx-border-width: 1.5;
+   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.28), 18, 0, 0, 4);
+}
+
+.prompt-header {
+   -fx-spacing: 10;
+   -fx-alignment: center-left;
+}
+
+.prompt-header .icon {
+   -fx-stroke: -mnd-accent;
+}
+
+.prompt-header .icon-warning,
+.prompt-header .icon-trash {
+   -fx-stroke: -mnd-danger;
+}
+
+.prompt-title {
+   -fx-font-size: 14px;
+   -fx-font-weight: bold;
+}
+
+.prompt-content {
+   -fx-spacing: 6;
+}
+
+.prompt-content .label {
+   -fx-text-fill: -mnd-text2;
+}
+
+.prompt-content .prompt-error {
+   -fx-text-fill: -mnd-danger;
+   -fx-font-size: 12px;
+}
+
+.prompt-content .text-field {
+   -fx-padding: 7 10 7 10;
+   -fx-text-fill: -mnd-text;
+   -fx-background-color: -mnd-win;
+   -fx-background-insets: 0;
+   -fx-background-radius: 8;
+   -fx-highlight-fill: -mnd-accent;
+   -fx-highlight-text-fill: -mnd-on-accent;
+}
+
+.versions {
+   -fx-hgap: 18;
+   -fx-vgap: 4;
+}
+
+.versions .newer {
+   -fx-text-fill: -mnd-text;
+   -fx-font-weight: bold;
+}
+
+.prompt-options {
+   -fx-hgap: 6;
+   -fx-vgap: 6;
+}
+
+.prompt-option {
+   -fx-padding: 6 10 6 10;
+   -fx-text-fill: -mnd-text;
+   -fx-background-color: -mnd-chrome;
+   -fx-background-insets: 0;
+   -fx-background-radius: 8;
+   -fx-cursor: hand;
+}
+
+.prompt-option .icon {
+   -fx-stroke: -mnd-text2;
+}
+
+.prompt-option .key-hint {
+   -fx-font-size: 11px;
+   -fx-font-weight: bold;
+   -fx-text-fill: -mnd-text3;
+}
+
+.prompt-option:hover {
+   -fx-background-color: -mnd-border;
+}
+
+.prompt-option.primary,
+.prompt-option:selected {
+   -fx-background-color: -mnd-accent;
+   -fx-text-fill: -mnd-on-accent;
+}
+
+.prompt-option.primary .icon,
+.prompt-option:selected .icon {
+   -fx-stroke: -mnd-on-accent;
+}
+
+.prompt-option.primary .key-hint,
+.prompt-option:selected .key-hint {
+   -fx-text-fill: -mnd-on-accent;
+}
+
 .keys-hint {
    -fx-min-width: 24;
    -fx-min-height: 22;

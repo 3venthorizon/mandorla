@@ -5,9 +5,11 @@ import com.devlambda.mandorla.core.fs.FileSource;
 import com.devlambda.mandorla.core.panel.PanelListener.Change;
 
 import java.io.IOException;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
@@ -121,8 +123,13 @@ public final class PanelModel {
    }
 
    public void refresh() {
+      refresh(cursorEntry().map(FileEntry::name).orElse(null));
+   }
+
+   /// Lists the folder again and puts the cursor on the entry with this name, if there is one.
+   public void refresh(String focusName) {
       if (location != null) {
-         load(location, cursorEntry().map(FileEntry::name).orElse(null), false);
+         load(location, focusName, false);
       }
    }
 
@@ -146,6 +153,12 @@ public final class PanelModel {
       return entries.stream().filter(this::isMarked).toList();
    }
 
+   /// What a command acts on: the marked entries, or else the one under the cursor.
+   public List<FileEntry> selection() {
+      List<FileEntry> selected = markedEntries();
+      return selected.isEmpty() ? cursorEntry().stream().toList() : selected;
+   }
+
    public long markedSize() {
       return markedEntries().stream().mapToLong(FileEntry::size).sum();
    }
@@ -158,6 +171,12 @@ public final class PanelModel {
    public void markAll() {
       entries.forEach(e -> marked.add(e.path()));
       fire(Change.MARKS);
+   }
+
+   public void unmark(Collection<Path> paths) {
+      if (marked.removeAll(Set.copyOf(paths))) {
+         fire(Change.MARKS);
+      }
    }
 
    public void clearMarks() {
@@ -209,6 +228,13 @@ public final class PanelModel {
       String failure = null;
       try {
          listed = source.list(directory);
+      } catch (NoSuchFileException e) {
+         if (!moved && directory.getParent() != null) {
+            ui.execute(() -> leave(ticket, directory.getParent()));
+            return;
+         }
+         listed = List.of();
+         failure = describe(e);
       } catch (IOException | SecurityException e) {
          listed = List.of();
          failure = describe(e);
@@ -216,6 +242,15 @@ public final class PanelModel {
       List<FileEntry> result = listed;
       String message = failure;
       ui.execute(() -> applyLoad(ticket, result, message, focusName, moved));
+   }
+
+   /// The folder being shown was deleted or moved away: show the nearest parent that still exists.
+   private void leave(long ticket, Path parent) {
+      if (ticket == generation.get()) {
+         location = parent;
+         marked.clear();
+         load(parent, null, false);
+      }
    }
 
    private void applyLoad(long ticket, List<FileEntry> listed, String message, String focusName, boolean moved) {

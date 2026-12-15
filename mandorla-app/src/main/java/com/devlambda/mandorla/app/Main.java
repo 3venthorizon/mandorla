@@ -4,13 +4,18 @@ import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.fs.FileSource;
 import com.devlambda.mandorla.core.fs.NioFileSource;
+import com.devlambda.mandorla.core.operation.OperationCommands;
+import com.devlambda.mandorla.core.operation.OperationService;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.ui.HostServicesOpener;
 import com.devlambda.mandorla.ui.Theme;
+import com.devlambda.mandorla.ui.icon.IconSet;
 import com.devlambda.mandorla.ui.icon.LineIcons;
+import com.devlambda.mandorla.ui.view.InlinePrompts;
 import com.devlambda.mandorla.ui.view.MainView;
+import com.devlambda.mandorla.ui.view.OperationsView;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -26,11 +31,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /// The composition root: the only place that chooses implementations.
 ///
 /// Options: `--left=DIR`, `--right=DIR`, `--active=left|right`, `--theme=light|dark` (default: follow the OS),
-/// and `--snapshot=FILE.png`, which renders the window once both panels have loaded, saves it and exits.
+/// `--keys=F7,=name,ENTER`, which presses keys (and types what follows `=`) once both panels have loaded,
+/// and `--snapshot=FILE.png`, which then renders the window, saves it and exits.
 public final class Main extends Application {
 
    private final ExecutorService io = Executors.newVirtualThreadPerTaskExecutor();
@@ -43,11 +50,16 @@ public final class Main extends Application {
    public void start(Stage stage) {
       Map<String, String> options = getParameters().getNamed();
       FileSource source = new NioFileSource();
-      PanelModel left = new PanelModel(source, io, Platform::runLater);
-      PanelModel right = new PanelModel(source, io, Platform::runLater);
+      PanelModel left = new PanelModel(source, io, this::onUiThread);
+      PanelModel right = new PanelModel(source, io, this::onUiThread);
       Workspace workspace = new Workspace(left, right);
       CommandRegistry registry = DefaultCommands.create(new HostServicesOpener(getHostServices()));
-      MainView view = new MainView(workspace, registry, new LineIcons(), io, Platform::runLater);
+      IconSet icons = new LineIcons();
+      InlinePrompts prompts = new InlinePrompts(icons);
+      OperationService operations = new OperationService(io, this::onUiThread, new DesktopTrash(), prompts);
+      OperationCommands.install(registry, operations, prompts, workspace);
+      MainView view = new MainView(workspace, registry, icons, prompts, new OperationsView(operations, icons), io,
+            this::onUiThread);
 
       Scene scene = new Scene((Parent) view.node(), 1440, 900);
       String theme = options.get("theme");
@@ -68,16 +80,30 @@ public final class Main extends Application {
       view.focusActive();
 
       String snapshot = options.get("snapshot");
-      if (snapshot != null) {
+      Runnable finish = snapshot == null ? () -> { } : () -> snapshot(scene, Path.of(snapshot));
+      if (snapshot != null || options.containsKey("keys")) {
          PauseTransition wait = new PauseTransition(Duration.seconds(2));
-         wait.setOnFinished(e -> snapshot(scene, Path.of(snapshot)));
+         wait.setOnFinished(e -> new KeyScript(scene, options.getOrDefault("keys", "")).play(finish));
          wait.play();
       }
    }
 
+   /// Waits briefly, because an interrupted copy still has to remove its partial file.
    @Override
-   public void stop() {
+   public void stop() throws InterruptedException {
       io.shutdownNow();
+      io.awaitTermination(3, TimeUnit.SECONDS);
+   }
+
+   /// Results that arrive while the app is closing are dropped: handling them could start new work.
+   private void onUiThread(Runnable task) {
+      Platform.runLater(() -> runUnlessClosing(task));
+   }
+
+   private void runUnlessClosing(Runnable task) {
+      if (!io.isShutdown()) {
+         task.run();
+      }
    }
 
    private static Path option(Map<String, String> options, String name, Path fallback) {
