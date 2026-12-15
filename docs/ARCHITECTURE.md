@@ -23,6 +23,7 @@ Dependencies point one way: `app → ui → core`. Core is tested without a tool
 | Background work and UI-thread hand-off | `java.util.concurrent.Executor` ×2, injected | virtual threads, `Platform::runLater` | direct executors in tests |
 | Order of entries | `core.panel.Sort` → `Comparator<FileEntry>` | name (natural), size, modified; folders first | user-defined orders |
 | What the user can do | `core.command.Command` in a `CommandRegistry` | `DefaultCommands` | plugins, user keymaps |
+| What the command palette finds | `core.palette.PaletteSource`, searched by `Palette` | `CommandItems` (every enabled command), `FileItems` (the active panel) | favourite folders, deep search |
 | Copy, move, delete, rename | `core.operation.Job` run by `OperationService` | `Transfer` (NIO) | another engine, more job kinds |
 | Questions to the user | `core.operation.Prompts` | `ui.view.InlinePrompts` (a card over the panel) | fixed answers in tests |
 | Trash | `core.operation.Trash`; must fail rather than delete permanently, and says beforehand what it cannot take (that is offered as permanent deletion) | `app.DesktopTrash`, guarded on Windows by `app.RecycleBin` | another OS trash |

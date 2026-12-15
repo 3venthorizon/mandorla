@@ -6,6 +6,9 @@ import com.devlambda.mandorla.core.fs.FileSource;
 import com.devlambda.mandorla.core.fs.NioFileSource;
 import com.devlambda.mandorla.core.operation.OperationCommands;
 import com.devlambda.mandorla.core.operation.OperationService;
+import com.devlambda.mandorla.core.palette.CommandItems;
+import com.devlambda.mandorla.core.palette.FileItems;
+import com.devlambda.mandorla.core.palette.Palette;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
@@ -29,6 +32,7 @@ import javafx.util.Duration;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -63,8 +67,10 @@ public final class Main extends Application {
       InlinePrompts prompts = new InlinePrompts(icons);
       OperationService operations = new OperationService(io, this::onUiThread, new DesktopTrash(), prompts);
       OperationCommands.install(registry, operations, prompts, workspace);
-      MainView view = new MainView(workspace, registry, icons, prompts, new OperationsView(operations, icons), io,
-            this::onUiThread);
+      CommandItems commands = new CommandItems(registry, workspace);
+      Palette palette = new Palette(List.of(commands, new FileItems(workspace)));
+      MainView view = new MainView(workspace, registry, icons, palette, prompts,
+            new OperationsView(operations, icons), io, this::onUiThread);
 
       Scene scene = new Scene((Parent) view.node(), 1440, 900);
       String theme = options.get("theme");
@@ -77,7 +83,7 @@ public final class Main extends Application {
       stage.setTitle("Mandorla");
       stage.setScene(scene);
 
-      session = new Session(store(options), workspace, view, stage, io, this::onUiThread);
+      session = new Session(store(options), workspace, view, commands, stage, io, this::onUiThread);
       session.showStage();
       session.restorePanel(Side.LEFT, folder(options, "left"));
       session.restorePanel(Side.RIGHT, folder(options, "right"));

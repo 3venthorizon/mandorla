@@ -9,6 +9,8 @@ import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Properties;
@@ -31,7 +33,7 @@ public final class PropertiesStore implements SettingsStore {
          return Settings.DEFAULT;
       }
       return new Settings(panel(p, "left."), panel(p, "right."), constant(Side.class, p, "active", Side.LEFT),
-            window(p));
+            window(p), list(p.getProperty("recentCommands", "")));
    }
 
    /// Written beside the old file first, so that a crash cannot leave half a file.
@@ -41,6 +43,7 @@ public final class PropertiesStore implements SettingsStore {
       put(p, "left.", settings.left());
       put(p, "right.", settings.right());
       p.setProperty("active", settings.active().name());
+      p.setProperty("recentCommands", String.join(",", settings.recentCommands()));
       settings.window().ifPresent(w -> put(p, w));
       Files.createDirectories(file.toAbsolutePath().getParent());
       Path part = file.resolveSibling(file.getFileName() + ".part");
@@ -77,6 +80,10 @@ public final class PropertiesStore implements SettingsStore {
       } catch (IllegalArgumentException e) {
          return Optional.empty();
       }
+   }
+
+   private static List<String> list(String text) {
+      return Arrays.stream(text.split(",")).map(String::strip).filter(s -> !s.isEmpty()).toList();
    }
 
    private static OptionalDouble number(Properties p, String key) {

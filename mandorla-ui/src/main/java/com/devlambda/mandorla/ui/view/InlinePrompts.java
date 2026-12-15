@@ -10,8 +10,10 @@ import com.devlambda.mandorla.ui.Formats;
 import com.devlambda.mandorla.ui.icon.IconSet;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
@@ -171,16 +173,26 @@ public final class InlinePrompts implements Prompts {
 
    private void reveal(Side side, PromptCard card) {
       slots.get(side).getChildren().setAll(card.node());
-      if (!answering(side.opposite())) {
+      if (!answering(side.opposite()) && !typingElsewhere(side)) {
          card.focus();
       }
    }
 
    /// Whether the user is busy with the card on this side: a conflict that comes up must not catch those keys.
    private boolean answering(Side side) {
-      StackPane slot = slots.get(side);
-      Node focused = slot.getScene() == null ? null : slot.getScene().getFocusOwner();
+      Node focused = focusOwner(side);
       return PromptCard.contains(focused) && open(side).filter(c -> c.holds(focused)).isPresent();
+   }
+
+   /// In the command palette, for example.
+   private boolean typingElsewhere(Side side) {
+      Node focused = focusOwner(side);
+      return focused instanceof TextInputControl && !PromptCard.contains(focused);
+   }
+
+   private Node focusOwner(Side side) {
+      Scene scene = slots.get(side).getScene();
+      return scene == null ? null : scene.getFocusOwner();
    }
 
    private void close(Side side, PromptCard card) {
@@ -193,7 +205,7 @@ public final class InlinePrompts implements Prompts {
    }
 
    private void closedLast(Side side) {
-      if (!focus(side.opposite())) {
+      if (!typingElsewhere(side) && !focus(side.opposite())) {
          onClosed.run();
       }
    }

@@ -74,13 +74,75 @@
    -fx-border-width: 1;
 }
 
-.palette .prompt,
-.palette .shortcut {
-   -fx-text-fill: -mnd-text3;
+.palette:focus-within {
+   -fx-border-color: -mnd-accent;
 }
 
-.palette .shortcut {
+.palette:focus-within .icon {
+   -fx-stroke: -mnd-accent;
+}
+
+.palette .text-field,
+.palette .text-field:focused {
+   -fx-padding: 0;
+   -fx-text-fill: -mnd-text;
+   -fx-prompt-text-fill: -mnd-text3;
+   -fx-background-color: transparent;
+   -fx-highlight-fill: -mnd-accent;
+   -fx-highlight-text-fill: -mnd-on-accent;
+}
+
+.palette .shortcut,
+.palette-results .shortcut {
+   -fx-text-fill: -mnd-text3;
    -fx-font-size: 11px;
+}
+
+.palette-results {
+   -fx-padding: 6;
+   -fx-fixed-cell-size: 32;
+   -fx-background-color: -mnd-card;
+   -fx-background-insets: 0;
+   -fx-background-radius: 10;
+   -fx-border-color: -mnd-border;
+   -fx-border-radius: 10;
+   -fx-border-width: 1;
+   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.28), 18, 0, 0, 4);
+}
+
+.palette-results .list-cell {
+   -fx-padding: 0 10 0 10;
+   -fx-background-color: transparent;
+   -fx-background-radius: 8;
+}
+
+.palette-results .list-cell:filled {
+   -fx-cursor: hand;
+}
+
+.palette-results .list-cell:filled:hover {
+   -fx-background-color: -mnd-chrome;
+}
+
+.palette-results .list-cell:filled:selected {
+   -fx-background-color: -mnd-accent;
+}
+
+.palette-results .palette-row {
+   -fx-spacing: 10;
+   -fx-alignment: center-left;
+}
+
+.palette-results .list-cell:filled:selected .label {
+   -fx-text-fill: -mnd-on-accent;
+}
+
+.palette-results .list-cell:filled:selected .icon {
+   -fx-stroke: -mnd-on-accent;
+}
+
+.palette-results .list-cell:filled:selected .icon-filled {
+   -fx-fill: -mnd-on-accent;
 }
 
 .top-bar .icon-sliders {

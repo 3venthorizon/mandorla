@@ -4,13 +4,16 @@ import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Sort;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 
-/// What the app remembers between runs.
-public record Settings(Panel left, Panel right, Side active, Optional<Window> window) {
+/// What the app remembers between runs. `recentCommands` are ids, the latest first.
+public record Settings(Panel left, Panel right, Side active, Optional<Window> window,
+      List<String> recentCommands) {
 
    public static final double DEFAULT_TREE_WIDTH = 212;
-   public static final Settings DEFAULT = new Settings(Panel.DEFAULT, Panel.DEFAULT, Side.LEFT, Optional.empty());
+   public static final Settings DEFAULT = new Settings(Panel.DEFAULT, Panel.DEFAULT, Side.LEFT, Optional.empty(),
+         List.of());
 
    public Panel panel(Side side) {
       return side == Side.LEFT ? left : right;

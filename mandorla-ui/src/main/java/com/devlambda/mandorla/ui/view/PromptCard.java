@@ -21,7 +21,7 @@ import java.util.Map;
 /// A question with its options, each reachable by one key.
 final class PromptCard implements View {
 
-   static final String STYLE_CLASS = "prompt-card";
+   private static final String STYLE_CLASS = "prompt-card";
 
    private final IconSet icons;
    private final VBox root = new VBox();
@@ -42,6 +42,7 @@ final class PromptCard implements View {
       root.getStyleClass().add(STYLE_CLASS);
       root.setMaxHeight(Region.USE_PREF_SIZE);
       root.setFocusTraversable(true);
+      KeyRouter.keepKeys(root);
       root.getChildren().addAll(header, content, options);
       root.addEventFilter(KeyEvent.KEY_PRESSED, this::pressed);
       root.addEventHandler(MouseEvent.MOUSE_PRESSED, e -> focus());

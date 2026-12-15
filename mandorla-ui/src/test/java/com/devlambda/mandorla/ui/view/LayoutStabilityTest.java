@@ -1,5 +1,6 @@
 package com.devlambda.mandorla.ui.view;
 
+import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.fs.FileEntry;
 import com.devlambda.mandorla.core.fs.FileOpener;
@@ -7,6 +8,9 @@ import com.devlambda.mandorla.core.fs.NioFileSource;
 import com.devlambda.mandorla.core.operation.Conflict;
 import com.devlambda.mandorla.core.operation.Decision;
 import com.devlambda.mandorla.core.operation.Decision.Choice;
+import com.devlambda.mandorla.core.palette.CommandItems;
+import com.devlambda.mandorla.core.palette.FileItems;
+import com.devlambda.mandorla.core.palette.Palette;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Sort;
@@ -22,6 +26,8 @@ import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -136,6 +142,83 @@ class LayoutStabilityTest {
       return true;
    }
 
+   @Test
+   void thePaletteMovesNothingAndGivesTheKeyboardBack() throws Exception {
+      onFxThread(LayoutStabilityTest::checkPalette);
+   }
+
+   private static Boolean checkPalette() {
+      InlinePrompts prompts = new InlinePrompts(new LineIcons());
+      Workspace workspace = workspace();
+      Region root = show(workspace, prompts);
+      Scene scene = root.getScene();
+      Node files = root.lookup(".file-list");
+      files.requestFocus();
+      Map<String, Bounds> before = bounds(root);
+      openPalette(root);
+      assertEquals(before, bounds(root));
+      TextField field = (TextField) scene.getFocusOwner();
+      ListView<?> results = (ListView<?>) root.lookup(".palette-results");
+      Node box = root.lookup(".palette");
+      Bounds above = box.localToScene(box.getLayoutBounds());
+      Bounds list = results.localToScene(results.getLayoutBounds());
+      assertEquals(above.getMinX(), list.getMinX(), 1);
+      assertEquals(above.getWidth(), list.getWidth(), 1);
+      assertTrue(list.getMinY() >= above.getMaxY() && list.getHeight() > 300, "misplaced: " + list);
+
+      press(root, KeyCode.UP);
+      assertEquals(results.getItems().size() - 1, results.getSelectionModel().getSelectedIndex());
+      press(root, KeyCode.TAB);
+      assertEquals(Side.LEFT, workspace.activeSide(), "a key meant for the palette ran a command");
+
+      FileEntry file = new FileEntry(Path.of("x.txt"), "x.txt", false, false, 1, Instant.EPOCH, false);
+      CompletableFuture<Decision> answer = new CompletableFuture<>();
+      prompts.conflict(Side.RIGHT, new Conflict(file, file, true), answer);
+      assertEquals(field, scene.getFocusOwner(), "a conflict took the keyboard from the palette");
+      answer.complete(Decision.CANCEL);
+      assertEquals(field, scene.getFocusOwner(), "closing a card took the keyboard from the palette");
+
+      field.setText("file.t");
+      press(root, KeyCode.ENTER);
+      assertEquals("file.txt", workspace.active().cursorEntry().orElseThrow().name());
+      assertEquals(files, scene.getFocusOwner());
+      assertFalse(results.getParent().isVisible());
+
+      openPalette(root);
+      assertEquals("", field.getText());
+      field.setText("switch");
+      press(root, KeyCode.ENTER);
+      assertEquals(Side.RIGHT, workspace.activeSide());
+      Node other = scene.getFocusOwner();
+      assertTrue(other != files && other.getStyleClass().contains("file-list"), "focus is on " + other);
+
+      openPalette(root);
+      press(root, KeyCode.ESCAPE);
+      assertFalse(results.getParent().isVisible());
+      assertEquals(other, scene.getFocusOwner());
+      openPalette(root);
+      root.lookup(".top-bar .logo").fireEvent(mouse(MouseEvent.MOUSE_PRESSED, 0));
+      assertFalse(results.getParent().isVisible(), "a click elsewhere left the palette open");
+
+      field.fireEvent(mouse(MouseEvent.MOUSE_PRESSED, 0));
+      assertEquals(field, scene.getFocusOwner());
+      field.setText("switch");
+      bounds(root);
+      Node row = root.lookup(".palette-results .list-cell .label");
+      row.fireEvent(mouse(MouseEvent.MOUSE_PRESSED, 0));
+      assertTrue(results.getParent().isVisible(), "closed before the click arrived");
+      row.fireEvent(mouse(MouseEvent.MOUSE_CLICKED, 0));
+      assertFalse(results.getParent().isVisible());
+      assertEquals(Side.LEFT, workspace.activeSide());
+      return true;
+   }
+
+   private static void openPalette(Region root) {
+      Event.fireEvent(root.getScene().getFocusOwner(),
+            new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.P, true, true, false, false));
+      assertTrue(root.getScene().getFocusOwner() instanceof TextField);
+   }
+
    private static void press(Region root, KeyCode code) {
       Event.fireEvent(root.getScene().getFocusOwner(),
             new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
@@ -231,10 +314,14 @@ class LayoutStabilityTest {
    private static Region show(Workspace workspace, InlinePrompts prompts) {
       FileOpener ignore = f -> { };
       View noOperations = Region::new;
-      MainView view = new MainView(workspace, DefaultCommands.create(ignore), new LineIcons(), prompts, noOperations,
-            DIRECT, DIRECT);
+      CommandRegistry registry = DefaultCommands.create(ignore);
+      Palette palette = new Palette(List.of(new CommandItems(registry, workspace), new FileItems(workspace)));
+      MainView view = new MainView(workspace, registry, new LineIcons(), palette, prompts, noOperations, DIRECT,
+            DIRECT);
       Region root = (Region) view.node();
-      Theme.LIGHT.apply(new Scene(root, 1440, 900));
+      Scene scene = new Scene(root, 1440, 900);
+      Theme.LIGHT.apply(scene);
+      view.install(scene);
       workspace.panel(Side.LEFT).refresh();
       workspace.panel(Side.RIGHT).refresh();
       return root;

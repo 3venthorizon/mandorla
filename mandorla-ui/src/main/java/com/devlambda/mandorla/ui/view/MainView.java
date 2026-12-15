@@ -2,6 +2,7 @@ package com.devlambda.mandorla.ui.view;
 
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
+import com.devlambda.mandorla.core.palette.Palette;
 import com.devlambda.mandorla.core.panel.PanelListener.Change;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
@@ -11,10 +12,12 @@ import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.IconSet;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -33,14 +36,14 @@ public final class MainView implements View {
 
    private final Workspace workspace;
    private final CommandRegistry registry;
-   private final BorderPane root = new BorderPane();
+   private final StackPane root = new StackPane();
    private final Map<Side, PanelView> panels = new EnumMap<>(Side.class);
    private final Map<Side, FolderTree> trees = new EnumMap<>(Side.class);
    private final CenterToolbar toolbar;
    private final InlinePrompts prompts;
 
-   public MainView(Workspace workspace, CommandRegistry registry, IconSet icons, InlinePrompts prompts,
-         View operations, Executor io, Executor ui) {
+   public MainView(Workspace workspace, CommandRegistry registry, IconSet icons, Palette palette,
+         InlinePrompts prompts, View operations, Executor io, Executor ui) {
       this.workspace = workspace;
       this.registry = registry;
       this.prompts = prompts;
@@ -63,9 +66,13 @@ public final class MainView implements View {
       HBox work = new HBox(trees.get(Side.LEFT).node(), resizeHandle(Side.LEFT), center,
             resizeHandle(Side.RIGHT), trees.get(Side.RIGHT).node());
       work.getStyleClass().add("work-area");
-      root.setTop(new TopBar(registry, icons).node());
-      root.setCenter(work);
-      root.setBottom(new StatusBar(registry, operations.node()).node());
+      PaletteView search = new PaletteView(palette, registry, icons, this::focusActive, toolbar::refresh);
+      BorderPane window = new BorderPane();
+      window.setTop(new TopBar(search.node(), icons).node());
+      window.setCenter(work);
+      window.setBottom(new StatusBar(registry, operations.node()).node());
+      root.getChildren().addAll(window, search.results());
+      root.addEventFilter(MouseEvent.MOUSE_PRESSED, search::pressedAnywhere);
       workspace.onActiveChanged(this::activeChanged);
    }
 

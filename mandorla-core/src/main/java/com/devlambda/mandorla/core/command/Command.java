@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-/// Something the user can trigger, from a key, the toolbar or (later) the command palette.
+/// Something the user can trigger, from a key, the toolbar or the command palette.
 /// `icon` is a key into the UI's icon set, so the command stays free of any toolkit.
 public record Command(String id, String label, String icon, List<KeyChord> keys, Predicate<Workspace> enabled,
       Consumer<Workspace> action) {

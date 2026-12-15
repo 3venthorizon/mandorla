@@ -142,6 +142,11 @@ public final class PanelModel {
       placeCursor(index);
    }
 
+   /// Does nothing if the entry is no longer shown.
+   public void setCursor(Path path) {
+      entries.stream().filter(e -> e.path().equals(path)).findFirst().ifPresent(e -> setCursor(entries.indexOf(e)));
+   }
+
    private void placeCursor(int index) {
       int clamped = entries.isEmpty() ? -1 : Math.clamp(index, 0, entries.size() - 1);
       if (clamped != cursor) {

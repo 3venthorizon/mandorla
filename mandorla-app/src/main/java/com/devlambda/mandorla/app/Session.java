@@ -1,5 +1,6 @@
 package com.devlambda.mandorla.app;
 
+import com.devlambda.mandorla.core.palette.CommandItems;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
@@ -33,6 +34,7 @@ final class Session {
    private final SettingsStore store;
    private final Workspace workspace;
    private final MainView view;
+   private final CommandItems commands;
    private final Stage stage;
    private final Executor io;
    private final Executor ui;
@@ -40,14 +42,17 @@ final class Session {
    private Settings saved;
    private Optional<Settings.Window> window;
 
-   Session(SettingsStore store, Workspace workspace, MainView view, Stage stage, Executor io, Executor ui) {
+   Session(SettingsStore store, Workspace workspace, MainView view, CommandItems commands, Stage stage,
+         Executor io, Executor ui) {
       this.store = store;
       this.workspace = workspace;
       this.view = view;
+      this.commands = commands;
       this.stage = stage;
       this.io = io;
       this.ui = ui;
       saved = store.load();
+      commands.setRecent(saved.recentCommands());
       window = saved.window().filter(Session::reachable);
    }
 
@@ -136,7 +141,8 @@ final class Session {
       }
       Optional<Settings.Window> bounds = window.map(w -> new Settings.Window(w.x(), w.y(), w.width(), w.height(),
             stage.isMaximized()));
-      return new Settings(capture(Side.LEFT), capture(Side.RIGHT), workspace.activeSide(), bounds);
+      return new Settings(capture(Side.LEFT), capture(Side.RIGHT), workspace.activeSide(), bounds,
+            commands.recent());
    }
 
    private Settings.Panel capture(Side side) {
