@@ -13,6 +13,7 @@ final class BuildInstaller {
 
    private static final Path DIST = Path.of("dist");
    private static final Path MODULES = Path.of("mandorla-app/target/installer-modules");
+   private static final Path RESOURCES = Path.of("mandorla-app/target/installer-resources");
    private static final Path WIX_FOLDER = Path.of(".tools/wix314").toAbsolutePath();
 
    void main() throws Exception {
@@ -32,9 +33,10 @@ final class BuildInstaller {
             "--jlink-options",
             "--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress zip-6"));
       fetchWix();
+      describeInstaller();
       run(with(common, "--type", "exe", "--app-image", DIST.resolve("Mandorla").toString(),
             "--win-per-user-install", "--win-dir-chooser", "--win-menu", "--win-shortcut-prompt",
-            "--win-upgrade-uuid", UPGRADE_ID));
+            "--win-upgrade-uuid", UPGRADE_ID, "--resource-dir", RESOURCES.toString()));
       Path installer = DIST.resolve("Mandorla-" + version + ".exe");
       IO.println(installer.toAbsolutePath() + "  " + Files.size(installer) / 1024 / 1024 + " MB");
    }
@@ -89,6 +91,26 @@ final class BuildInstaller {
             }
          }
       }
+   }
+
+   /// Adds our own part to the installer description of the jpackage in use, so that the rest stays up to date.
+   private static void describeInstaller() throws IOException {
+      String original = Files.readString(
+            Path.of(URI.create("jrt:/jdk.jpackage/jdk/jpackage/internal/resources/main.wxs")));
+      String part = Files.readString(Path.of("packaging/installer.wxi"));
+      String changed = insertBefore(original, "    <UIRef Id=\"JpUI\"/>", part);
+      changed = insertBefore(changed, "      <ComponentGroupRef Id=\"FragmentOsCondition\"/>",
+            "      <ComponentRef Id=\"InstallFolder\"/>\n");
+      Files.createDirectories(RESOURCES);
+      Files.writeString(RESOURCES.resolve("main.wxs"), changed);
+   }
+
+   private static String insertBefore(String text, String place, String addition) {
+      int index = text.indexOf(place);
+      if (index < 0) {
+         throw new IllegalStateException("This version of jpackage describes installers differently: " + place);
+      }
+      return text.substring(0, index) + addition + text.substring(index);
    }
 
    private static List<String> with(List<String> command, String... more) {

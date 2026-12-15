@@ -1,0 +1,63 @@
+    <!-- Added by BuildInstaller to the installer description that comes with jpackage. -->
+
+    <!-- Offers the folder of the installed version again. Version 0.1.28 only noted it under its own number. -->
+    <Property Id="INSTALLDIR" Secure="yes">
+      <RegistrySearch Id="FolderNow" Root="HKCU" Key="Software\Devlambda\Mandorla" Name="InstallFolder" Type="raw"/>
+      <RegistrySearch Id="FolderOf28" Root="HKCU" Key="Software\Devlambda\Mandorla\0.1.28"
+                      Name="RM_RF48431AECBD69377EA800D62616352F20" Type="raw"/>
+    </Property>
+    <Property Id="INSTALLEDFOLDER" Secure="yes">
+      <RegistrySearch Id="InstalledNow" Root="HKCU" Key="Software\Devlambda\Mandorla" Name="InstallFolder" Type="raw"/>
+      <RegistrySearch Id="InstalledOf28" Root="HKCU" Key="Software\Devlambda\Mandorla\0.1.28"
+                      Name="RM_RF48431AECBD69377EA800D62616352F20" Type="raw"/>
+    </Property>
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="InstallFolder" Guid="{5f0b1d0e-8f0c-4f2b-9d1b-6a1c7e3b2d94}" Win64="yes">
+        <RegistryValue Root="HKCU" Key="Software\Devlambda\Mandorla" Name="InstallFolder" Type="string"
+                       Value="[INSTALLDIR]" KeyPath="yes"/>
+      </Component>
+    </DirectoryRef>
+
+    <!-- On some drives Windows Installer shows an error for every file it removes (1926), so the files go first.
+         Moving `runtime` fails as long as the app runs, before anything is lost. -->
+    <Property Id="REMOVEINSTALLEDFILES"><![CDATA[
+      // Returns 1 to go on and 2 to cancel.
+      function main() {
+         var files = new ActiveXObject("Scripting.FileSystemObject");
+         var folder = Session.Property("INSTALLEDFOLDER").replace(/\\+$/, "");
+         var runtime = folder + "\\runtime";
+         var old = folder + "\\runtime.old";
+         if (!files.FileExists(folder + "\\Mandorla.exe")) {
+            return 1;
+         }
+         while (files.FolderExists(runtime)) {
+            try {
+               if (files.FolderExists(old)) {
+                  files.DeleteFolder(old, true);
+               }
+               files.MoveFolder(runtime, old);
+            } catch (e) {
+               var question = Session.Installer.CreateRecord(0);
+               question.StringData(0) = "Mandorla is still running. Close it and choose Retry.";
+               if (Session.Message(0x03000000 | 5 | 0x30, question) != 4) {
+                  return 2;
+               }
+            }
+         }
+         try {
+            files.DeleteFolder(old, true);
+            files.DeleteFolder(folder + "\\app", true);
+            files.DeleteFile(folder + "\\Mandorla.*", true);
+         } catch (e) {
+            // Windows Installer removes whatever is left.
+            return 1;
+         }
+         return 1;
+      }
+    ]]></Property>
+    <CustomAction Id="RemoveInstalledFiles" Property="REMOVEINSTALLEDFILES" JScriptCall="main" Execute="immediate"
+                  Return="check"/>
+    <InstallExecuteSequence>
+      <Custom Action="RemoveInstalledFiles" Before="RemoveExistingProducts">INSTALLEDFOLDER AND (JP_UPGRADABLE_FOUND OR JP_DOWNGRADABLE_FOUND OR REMOVE="ALL")</Custom>
+    </InstallExecuteSequence>
+
