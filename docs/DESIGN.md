@@ -34,11 +34,17 @@ How it looks is in `UI-DESIGN.md`, how it is built in `ARCHITECTURE.md`. Update 
 ### Looking and opening
 - **Open** does what the operating system does by default: it runs a program or script, in its own folder, and opens anything else in the app for its type.
 - **View** shows text, pictures and how many items a folder holds in the opposite panel, and follows the cursor.
-- **Edit** uses the editor from the settings, or else VS Code, or else Notepad. It never runs a file.
+- **Edit** uses the editor chosen in the settings, or else VS Code, or else Notepad. It never runs a file.
 - **Terminal** opens in the active folder.
 
+### Settings
+A card below the button at the top right. Every choice takes effect at once:
+- **Theme:** the same as the operating system (the default), light or dark.
+- **Editor:** a program of the user's choice, or the one Mandorla finds.
+- **Hidden files:** shown or not, in both panels.
+
 ### Remembered between runs
-Both folders, sorting, hidden files, tree widths, the window, favourites, recent folders and commands. On Windows these are in `%APPDATA%\Mandorla\settings.properties`. The theme follows the operating system.
+Both folders, sorting, hidden files, tree widths, the window, favourites, recent folders and commands, and the settings. On Windows these are in `%APPDATA%\Mandorla\settings.properties`.
 
 ## Keys
 
@@ -65,14 +71,13 @@ Both folders, sorting, hidden files, tree widths, the window, favourites, recent
 | Mod+R | Refresh |
 | Mod+U, Alt+O | Swap panels, same folder in both |
 | Mod+Shift+P | Command palette |
+| Mod+, | Settings |
 
 Compare and Terminal have no key; they are in the toolbar and the palette.
 
 ## Next
 
-**Proposed:** a settings card behind the button at the top right, for the theme, the editor and hidden files. It is drawn in the design file. Until then that button does nothing.
-
-**Ideas, not decided:** tabs, changing keys, arranging favourites, more kinds of preview, a filter while typing, dragging files, synchronizing folders, searching below a folder, looking into archives.
+Ideas, not decided: tabs, changing keys, arranging favourites, more kinds of preview, a filter while typing, dragging files, synchronizing folders, searching below a folder, looking into archives.
 
 ## Known limits
 

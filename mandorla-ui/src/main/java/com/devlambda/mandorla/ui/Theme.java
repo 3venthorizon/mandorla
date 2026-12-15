@@ -1,5 +1,6 @@
 package com.devlambda.mandorla.ui;
 
+import com.devlambda.mandorla.core.settings.Preferences;
 import javafx.application.ColorScheme;
 import javafx.application.Platform;
 import javafx.scene.Scene;
@@ -24,10 +25,20 @@ public enum Theme {
       scene.getStylesheets().setAll(url("base.css"), url(stylesheet));
    }
 
-   /// Applies the OS colour scheme now and whenever it changes.
-   public static void followSystem(Scene scene) {
-      fromSystem().apply(scene);
-      Platform.getPreferences().colorSchemeProperty().addListener((o, was, now) -> fromSystem().apply(scene));
+   /// Applies what the user chose, now and whenever that or the OS colour scheme changes.
+   public static void follow(Preferences preferences, Scene scene) {
+      chosen(preferences).apply(scene);
+      preferences.onChanged(() -> chosen(preferences).apply(scene));
+      Platform.getPreferences().colorSchemeProperty()
+            .addListener((o, was, now) -> chosen(preferences).apply(scene));
+   }
+
+   private static Theme chosen(Preferences preferences) {
+      return switch (preferences.theme()) {
+         case SYSTEM -> fromSystem();
+         case LIGHT -> LIGHT;
+         case DARK -> DARK;
+      };
    }
 
    private static String url(String name) {

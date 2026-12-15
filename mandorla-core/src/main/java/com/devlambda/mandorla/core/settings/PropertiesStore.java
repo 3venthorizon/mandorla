@@ -35,7 +35,8 @@ public final class PropertiesStore implements SettingsStore {
       }
       return new Settings(panel(p, "left."), panel(p, "right."), constant(Side.class, p, "active", Side.LEFT),
             window(p), list(p.getProperty("recentCommands", "")), paths(p, "favourite."),
-            paths(p, "recentFolder."), path(p.getProperty("editor")));
+            paths(p, "recentFolder."), path(p.getProperty("editor")),
+            constant(Settings.Theme.class, p, "theme", Settings.Theme.SYSTEM));
    }
 
    /// Written beside the old file first, so that a crash cannot leave half a file.
@@ -49,6 +50,7 @@ public final class PropertiesStore implements SettingsStore {
       put(p, "favourite.", settings.favourites());
       put(p, "recentFolder.", settings.recentFolders());
       settings.editor().ifPresent(e -> p.setProperty("editor", e.toString()));
+      p.setProperty("theme", settings.theme().name());
       settings.window().ifPresent(w -> put(p, w));
       Files.createDirectories(file.toAbsolutePath().getParent());
       Path part = file.resolveSibling(file.getFileName() + ".part");

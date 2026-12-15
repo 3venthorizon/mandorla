@@ -16,6 +16,7 @@ import com.devlambda.mandorla.core.panel.Places;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.preview.FilePreviewer;
+import com.devlambda.mandorla.core.settings.Preferences;
 import com.devlambda.mandorla.core.settings.PropertiesStore;
 import com.devlambda.mandorla.core.settings.SettingsStore;
 import com.devlambda.mandorla.core.tools.ToolCommands;
@@ -26,6 +27,7 @@ import com.devlambda.mandorla.ui.icon.LineIcons;
 import com.devlambda.mandorla.ui.view.InlinePrompts;
 import com.devlambda.mandorla.ui.view.MainView;
 import com.devlambda.mandorla.ui.view.OperationsView;
+import com.devlambda.mandorla.ui.view.SettingsView;
 import com.devlambda.mandorla.ui.view.TopBar;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
@@ -49,7 +51,7 @@ import java.util.concurrent.TimeUnit;
 
 /// The composition root: the only place that chooses implementations.
 ///
-/// Options: `--left=DIR`, `--right=DIR`, `--active=left|right`, `--theme=light|dark` (default: follow the OS),
+/// Options: `--left=DIR`, `--right=DIR`, `--active=left|right`, `--theme=light|dark` (default: what the user chose),
 /// `--keys=F7,=name,ENTER`, which presses keys (and types what follows `=`) once both panels have loaded,
 /// `--snapshot=FILE.png`, which then renders the window, saves it and exits, and `--settings=FILE`.
 /// Runs with `--keys` or `--snapshot` neither read nor change the user's settings unless `--settings` is given.
@@ -67,7 +69,8 @@ public final class Main extends Application {
       Workspace workspace = new Workspace(left, right);
       IconSet icons = new LineIcons();
       InlinePrompts prompts = new InlinePrompts(icons);
-      DesktopTools tools = new DesktopTools(() -> session.settings().editor());
+      Preferences preferences = new Preferences();
+      DesktopTools tools = new DesktopTools(preferences::editor);
       CommandRegistry registry = DefaultCommands.create(
             ToolCommands.opener(workspace, tools, prompts, io, this::onUiThread));
       OperationService operations = new OperationService(io, this::onUiThread, new DesktopTrash(), prompts);
@@ -79,15 +82,18 @@ public final class Main extends Application {
       DefaultCommands.install(registry, places);
       Palette palette = new Palette(List.of(FolderItems.favourites(places, workspace), commands,
             FolderItems.recent(places, workspace), new FileItems(workspace)));
+      SettingsView settings = new SettingsView(registry, workspace, preferences, tools::automaticEditor, icons, io,
+            this::onUiThread);
       MainView view = new MainView(workspace, registry, icons, palette, places, new FilePreviewer(source), prompts,
-            new OperationsView(operations, icons), io, this::onUiThread);
+            new OperationsView(operations, icons), settings, io, this::onUiThread);
 
       Scene scene = new Scene((Parent) view.node(), 1440, 900);
-      String theme = options.get("theme");
-      if (theme == null) {
-         Theme.followSystem(scene);
-      } else {
-         Theme.valueOf(theme.toUpperCase(Locale.ROOT)).apply(scene);
+      session = new Session(store(options), workspace, view, commands, places, preferences, stage, io,
+            this::onUiThread);
+      Theme.follow(preferences, scene);
+      if (options.containsKey("theme")) {
+         // Only shown, as the user's own choice is what gets saved.
+         Theme.valueOf(options.get("theme").toUpperCase(Locale.ROOT)).apply(scene);
       }
       view.install(scene);
       WindowFrame.extend(stage, scene, TopBar.HEIGHT);
@@ -95,7 +101,6 @@ public final class Main extends Application {
       List.of(16, 32, 48, 256).forEach(size -> stage.getIcons().add(icon(size)));
       stage.setScene(scene);
 
-      session = new Session(store(options), workspace, view, commands, places, stage, io, this::onUiThread);
       session.showStage();
       session.restorePanel(Side.LEFT, folder(options, "left"));
       session.restorePanel(Side.RIGHT, folder(options, "right"));

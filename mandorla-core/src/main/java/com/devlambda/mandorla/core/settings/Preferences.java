@@ -1,0 +1,46 @@
+package com.devlambda.mandorla.core.settings;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/// What the user chose and the app has to follow at once. Used on the UI thread only, except for reading `editor`.
+public final class Preferences {
+
+   private final List<Runnable> listeners = new ArrayList<>();
+   private Settings.Theme theme = Settings.DEFAULT.theme();
+   private volatile Optional<Path> editor = Optional.empty();
+
+   public void onChanged(Runnable listener) {
+      listeners.add(listener);
+   }
+
+   public Settings.Theme theme() {
+      return theme;
+   }
+
+   public void setTheme(Settings.Theme newTheme) {
+      if (theme != newTheme) {
+         theme = Objects.requireNonNull(newTheme);
+         changed();
+      }
+   }
+
+   /// Empty to let the app find one.
+   public Optional<Path> editor() {
+      return editor;
+   }
+
+   public void setEditor(Optional<Path> newEditor) {
+      if (!editor.equals(newEditor)) {
+         editor = newEditor;
+         changed();
+      }
+   }
+
+   private void changed() {
+      listeners.forEach(Runnable::run);
+   }
+}

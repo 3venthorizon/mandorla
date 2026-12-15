@@ -153,8 +153,173 @@
    -fx-fill: -mnd-on-accent;
 }
 
-.top-bar .icon-sliders {
+.settings-button {
+   -fx-padding: 6;
+   -fx-background-color: transparent;
+   -fx-background-radius: 6;
+   -fx-cursor: hand;
+}
+
+.settings-button:hover {
+   -fx-background-color: -mnd-chrome;
+}
+
+.settings-button .icon {
    -fx-stroke: -mnd-text2;
+}
+
+/* ---------- settings ---------- */
+
+.settings-card {
+   -fx-pref-width: 340;
+   -fx-padding: 14 16 18 16;
+   -fx-spacing: 14;
+   -fx-background-color: -mnd-card;
+   -fx-background-radius: 10;
+   -fx-border-color: -mnd-accent;
+   -fx-border-radius: 10;
+   -fx-border-width: 1.5;
+   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.28), 18, 0, 0, 4);
+}
+
+.settings-card .label {
+   -fx-text-fill: -mnd-text2;
+}
+
+.settings-header {
+   -fx-spacing: 10;
+   -fx-alignment: center-left;
+}
+
+.settings-header > .icon-box .icon {
+   -fx-stroke: -mnd-accent;
+}
+
+.settings-header .settings-title {
+   -fx-font-size: 14px;
+   -fx-font-weight: bold;
+   -fx-text-fill: -mnd-text;
+}
+
+.settings-close {
+   -fx-padding: 4;
+   -fx-background-color: transparent;
+   -fx-background-radius: 6;
+   -fx-border-color: transparent;
+   -fx-border-radius: 6;
+   -fx-cursor: hand;
+}
+
+.settings-close:hover {
+   -fx-background-color: -mnd-chrome;
+}
+
+.settings-row,
+.settings-choices {
+   -fx-spacing: 4;
+}
+
+.settings-group {
+   -fx-spacing: 6;
+}
+
+.settings-choice {
+   -fx-min-width: 44;
+   -fx-pref-width: 44;
+   -fx-min-height: 32;
+   -fx-pref-height: 32;
+   -fx-padding: 0;
+   -fx-alignment: center;
+   -fx-background-color: -mnd-chrome;
+   -fx-background-radius: 8;
+   -fx-border-color: transparent;
+   -fx-border-radius: 8;
+   -fx-border-width: 1.5;
+   -fx-cursor: hand;
+}
+
+.settings-choice.small {
+   -fx-min-width: 32;
+   -fx-pref-width: 32;
+}
+
+.settings-choice .icon {
+   -fx-stroke: -mnd-text2;
+}
+
+.settings-choice .icon-filled {
+   -fx-fill: transparent;
+   -fx-stroke: -mnd-text2;
+   -fx-stroke-width: 1.6;
+   -fx-stroke-line-join: round;
+}
+
+.settings-choice:hover {
+   -fx-background-color: -mnd-border;
+}
+
+.settings-choice:selected {
+   -fx-background-color: -mnd-accent;
+}
+
+.settings-choice:selected .icon {
+   -fx-stroke: -mnd-on-accent;
+}
+
+.settings-choice:disabled {
+   -fx-opacity: 0.4;
+}
+
+.settings-choice:focus-visible,
+.settings-close:focus-visible,
+.settings-switch:focus-visible {
+   -fx-border-color: -mnd-text;
+}
+
+.settings-editor {
+   -fx-min-height: 32;
+   -fx-padding: 0 10 0 10;
+   -fx-spacing: 6;
+   -fx-alignment: center-left;
+   -fx-background-color: -mnd-win;
+   -fx-background-radius: 8;
+}
+
+.settings-editor .settings-editor-name {
+   -fx-text-fill: -mnd-text;
+}
+
+.settings-card .settings-hint {
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 11px;
+}
+
+.settings-row > .settings-hint {
+   -fx-padding: 0 10 0 0;
+}
+
+.settings-switch {
+   -fx-min-width: 40;
+   -fx-max-width: 40;
+   -fx-min-height: 22;
+   -fx-max-height: 22;
+   -fx-padding: 0 2 0 2;
+   -fx-alignment: center-left;
+   -fx-background-color: -mnd-text3;
+   -fx-background-radius: 11;
+   -fx-border-color: transparent;
+   -fx-border-radius: 11;
+   -fx-border-width: 1.5;
+   -fx-cursor: hand;
+}
+
+.settings-switch:selected {
+   -fx-alignment: center-right;
+   -fx-background-color: -mnd-accent;
+}
+
+.settings-switch Circle {
+   -fx-fill: white;
 }
 
 /* ---------- work area ---------- */

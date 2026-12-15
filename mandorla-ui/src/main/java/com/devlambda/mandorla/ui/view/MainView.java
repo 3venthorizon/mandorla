@@ -47,7 +47,8 @@ public final class MainView implements View {
    private final InlinePrompts prompts;
 
    public MainView(Workspace workspace, CommandRegistry registry, IconSet icons, Palette palette,
-         Places places, Previewer previewer, InlinePrompts prompts, View operations, Executor io, Executor ui) {
+         Places places, Previewer previewer, InlinePrompts prompts, View operations, SettingsView settings,
+         Executor io, Executor ui) {
       this.workspace = workspace;
       this.registry = registry;
       this.prompts = prompts;
@@ -77,10 +78,12 @@ public final class MainView implements View {
       work.getStyleClass().add("work-area");
       PaletteView search = new PaletteView(palette, registry, icons, this::focusActive, toolbar::refresh);
       BorderPane window = new BorderPane();
-      window.setTop(new TopBar(search.node(), icons).node());
+      window.setTop(new TopBar(search.node(), settings.node()).node());
       window.setCenter(work);
       window.setBottom(new StatusBar(registry, operations.node()).node());
-      root.getChildren().addAll(window, search.results());
+      root.getChildren().addAll(window, settings.layer(), search.results());
+      settings.setReturnFocus(this::focusActive);
+      root.addEventFilter(MouseEvent.MOUSE_PRESSED, settings::pressedAnywhere);
       root.addEventFilter(MouseEvent.MOUSE_PRESSED, search::pressedAnywhere);
       workspace.onActiveChanged(this::activeChanged);
    }

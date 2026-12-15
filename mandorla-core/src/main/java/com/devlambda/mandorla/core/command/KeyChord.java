@@ -38,6 +38,7 @@ public record KeyChord(String key, boolean mod, boolean shift, boolean alt) {
       return switch (key) {
          case "BACK_SPACE" -> "Backspace";
          case "PERIOD" -> ".";
+         case "COMMA" -> ",";
          case "UP" -> "↑";
          case "DOWN" -> "↓";
          case "LEFT" -> "←";

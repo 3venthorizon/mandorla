@@ -54,6 +54,14 @@ final class DesktopTools implements Tools {
       }
    }
 
+   /// The editor that `edit` uses when none is chosen.
+   String automaticEditor() {
+      if (visualStudioCode().isPresent()) {
+         return "Visual Studio Code";
+      }
+      return WINDOWS ? "Notepad" : "Text editor";
+   }
+
    /// The folder is passed as the working directory only, because `wt` gives some characters in arguments a
    /// meaning of their own.
    @Override

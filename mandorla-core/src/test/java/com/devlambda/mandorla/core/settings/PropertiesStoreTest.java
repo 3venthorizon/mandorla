@@ -28,7 +28,7 @@ class PropertiesStoreTest {
       Settings settings = new Settings(left, Settings.Panel.DEFAULT, Side.RIGHT,
             Optional.of(new Settings.Window(-1200, 40, 1000, 700, true)), List.of("file.copy", "panel.up"),
             List.of(fs.getPath("D:\\a,b=c"), fs.getPath("D:\\")), List.of(fs.getPath("C:\\x")),
-            Optional.of(fs.getPath("C:\\My Tools\\edit.exe")));
+            Optional.of(fs.getPath("C:\\My Tools\\edit.exe")), Settings.Theme.DARK);
       store.save(Settings.DEFAULT);
       store.save(settings);
       assertEquals(settings, store.load());
@@ -38,13 +38,14 @@ class PropertiesStoreTest {
    void damagedValuesFallBackOneByOne() throws IOException {
       assertEquals(Settings.DEFAULT, store.load());
       Files.createDirectories(file.getParent());
-      Files.writeString(file, "active=MIDDLE\nleft.sort=SIZE\nleft.treeWidth=NaN\nright.treeWidth=-5\n"
+      Files.writeString(file, "active=MIDDLE\ntheme=PINK\nleft.sort=SIZE\nleft.treeWidth=NaN\nright.treeWidth=-5\n"
             + "left.folder=C:\\\\a\nright.folder=?*<\nwindow.x=1\nwindow.y=oops\nwindow.width=5\nwindow.height=5\n"
             + "favourite.0=?*<\nfavourite.1=C:\\\\ok\n");
       Settings.Panel left = new Settings.Panel(Optional.of(fs.getPath("C:\\a")), new Sort(Sort.Key.SIZE, true), false,
             Settings.DEFAULT_TREE_WIDTH);
       assertEquals(new Settings(left, Settings.Panel.DEFAULT, Side.LEFT, Optional.empty(), List.of(),
-            List.of(fs.getPath("C:\\ok")), List.of(), Optional.empty()), store.load());
+            List.of(fs.getPath("C:\\ok")), List.of(), Optional.empty(),
+            Settings.Theme.SYSTEM), store.load());
       Files.writeString(file, "broken=\\uZZZZ");
       assertEquals(Settings.DEFAULT, store.load());
    }

@@ -41,6 +41,7 @@ public final class DefaultCommands {
    public static final String COMPARE = "workspace.compare";
    public static final String TERMINAL = "shell.terminal";
    public static final String PALETTE = "app.palette";
+   public static final String SETTINGS = "app.settings";
 
    private static final Predicate<Workspace> ALWAYS = w -> true;
 
@@ -84,6 +85,7 @@ public final class DefaultCommands {
       registry.register(Command.planned(COMPARE, "Compare folders", "compare", List.of()));
       registry.register(Command.planned(TERMINAL, "Terminal here", "terminal", List.of()));
       registry.register(Command.planned(PALETTE, "Command palette", "search", keys("Mod+Shift+P")));
+      registry.register(Command.planned(SETTINGS, "Settings", "sliders", keys("Mod+COMMA")));
       return registry;
    }
 

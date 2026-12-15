@@ -1,4 +1,4 @@
-// Generates docs/design/mandorla.figcraft: the main window, its other states, and what is proposed but not built.
+// Generates docs/design/mandorla.figcraft: the main window, and its other states.
 // Usage, from this folder:
 //    node mockups.js > out.json
 //    figcraft-cli run out.json --out mandorla.figcraft
@@ -432,7 +432,7 @@ function palette(T, rows) {
    };
 }
 
-// Proposed. Opens under its button, and only holds what cannot be changed faster elsewhere.
+// Opens under its button, and only holds what cannot be changed faster elsewhere.
 function settings(T) {
    const width = 340;
    const choice = (ico, i, chosen) => ({
@@ -457,8 +457,8 @@ function settings(T) {
          small('folder', 256), small('undo', 292),
          text('Hidden files', 16, 185, T, { color: T.text2 }),
          text('Ctrl+.', 210, 186, T, { size: 11, color: T.text3, width: 60, align: 'right' }),
-         { type: 'frame', name: 'switch (off)', x: 284, y: 184, width: 40, height: 22, props: { fill: T.border, cornerRadius: 11 },
-            children: [{ type: 'ellipse', name: 'knob', x: 3, y: 3, width: 16, height: 16, props: { fill: T.card } }] },
+         { type: 'frame', name: 'switch (off)', x: 284, y: 184, width: 40, height: 22, props: { fill: T.text3, cornerRadius: 11 },
+            children: [{ type: 'ellipse', name: 'knob', x: 3, y: 3, width: 16, height: 16, props: { fill: '#FFFFFF' } }] },
       ],
    };
 }
@@ -514,6 +514,8 @@ const STATES = [
    ['Something did not work', { left: { cursor: 10 }, overlay: [card(T, 'left', { icon: 'warning', iconColor: T.danger,
       title: 'Could not be opened', height: 125, content: [label('setup.exe no longer exists', 47)],
       options: [option(T, 'Close', 'close', { fill: T.accent })] })] }],
+   ['Settings, light', { overlay: [settings(T)] }],
+   ['Settings, dark', { overlay: [settings(T)] }, true],
 ];
 
 const script = [];
@@ -535,11 +537,8 @@ run('page.rename', { name: 'Main window' });
    rightActive ? W + SPACE : 0, dark ? H + SPACE : 0, { rightActive: rightActive }), dark)));
 
 page('States');
-STATES.forEach(([name, o], i) => add(windowFrame(T, name, (i % 3) * (W + SPACE), Math.floor(i / 3) * (H + SPACE), o)));
-
-page('Proposed, not built');
-[false, true].forEach((dark) => add(windowFrame(T, 'Settings card, ' + (dark ? 'dark' : 'light'), dark ? W + SPACE : 0, 0,
-   { overlay: [settings(T)] }), dark));
+STATES.forEach(([name, o, dark], i) => add(
+   windowFrame(T, name, (i % 3) * (W + SPACE), Math.floor(i / 3) * (H + SPACE), o), dark));
 
 run('page.select', { index: 0 });
 process.stdout.write(JSON.stringify(script));

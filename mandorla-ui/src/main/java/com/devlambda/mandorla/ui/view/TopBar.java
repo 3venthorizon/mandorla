@@ -2,7 +2,6 @@ package com.devlambda.mandorla.ui.view;
 
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.WindowFrame;
-import com.devlambda.mandorla.ui.icon.IconSet;
 import javafx.scene.Node;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
@@ -15,7 +14,7 @@ public final class TopBar implements View {
 
    private final Region root;
 
-   public TopBar(Node search, IconSet icons) {
+   public TopBar(Node search, Node settings) {
       Circle left = new Circle(10, 10, 9);
       Circle right = new Circle(19, 10, 9);
       left.getStyleClass().add("logo-ring");
@@ -23,7 +22,7 @@ public final class TopBar implements View {
       Pane logo = new Pane(left, right);
       logo.getStyleClass().add("logo");
 
-      root = WindowFrame.header(logo, search, icons.icon("sliders", 18));
+      root = WindowFrame.header(logo, search, settings);
       root.getStyleClass().add("top-bar");
       root.setMinHeight(HEIGHT);
       root.setPrefHeight(HEIGHT);

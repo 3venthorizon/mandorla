@@ -17,6 +17,8 @@ import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Sort;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.preview.FilePreviewer;
+import com.devlambda.mandorla.core.settings.Preferences;
+import com.devlambda.mandorla.core.settings.Settings;
 import com.devlambda.mandorla.ui.Theme;
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.LineIcons;
@@ -32,6 +34,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -265,6 +268,66 @@ class LayoutStabilityTest {
       return true;
    }
 
+   @Test
+   void settingsTakeEffectAtOnceAndMoveNothing() throws Exception {
+      onFxThread(LayoutStabilityTest::checkSettings);
+   }
+
+   private static Boolean checkSettings() {
+      Workspace workspace = workspace();
+      Preferences preferences = new Preferences();
+      InlinePrompts prompts = new InlinePrompts(new LineIcons());
+      Region root = show(workspace, prompts, preferences);
+      Scene scene = root.getScene();
+      Node files = root.lookup(".file-list");
+      files.requestFocus();
+      Map<String, Bounds> before = bounds(root);
+      Button opener = (Button) root.lookup(".settings-button");
+      opener.fire();
+      assertEquals(before, bounds(root));
+      Node card = root.lookup(".settings-card");
+      assertEquals(1428, boundsOf(card).getMaxX(), 1);
+      assertTrue(boundsOf(card).getMinY() >= boundsOf(opener).getMaxY(), "over its button");
+      assertEquals("Found", ((Label) root.lookup(".settings-editor-name")).getText());
+
+      List<ToggleButton> themes = root.lookupAll(".settings-choices .settings-choice").stream()
+            .map(ToggleButton.class::cast).toList();
+      for (int i : new int[]{2, 2, 1}) {
+         themes.get(i).fire();
+         assertEquals(Settings.Theme.values()[i == 2 ? 2 : 1], preferences.theme());
+         assertTrue(themes.get(i).isSelected());
+         assertEquals(1, themes.stream().filter(ToggleButton::isSelected).count());
+         assertTrue(scene.getStylesheets().getLast().endsWith(i == 2 ? "dark.css" : "light.css"));
+      }
+
+      Button reset = (Button) root.lookupAll(".settings-choice.small").stream().filter(Node::isDisabled).findFirst()
+            .orElseThrow();
+      preferences.setEditor(Optional.of(Path.of("tools", "My.Editor.exe")));
+      assertEquals("My.Editor", ((Label) root.lookup(".settings-editor-name")).getText());
+      reset.requestFocus();
+      press(root, KeyCode.ENTER);
+      assertEquals(Optional.empty(), preferences.editor());
+      assertTrue(card.getParent().isVisible(), "closed because its button was disabled");
+
+      ((ToggleButton) root.lookup(".settings-switch")).fire();
+      assertTrue(workspace.active().showHidden() && workspace.inactive().showHidden());
+      press(root, KeyCode.TAB);
+      assertEquals(Side.LEFT, workspace.activeSide(), "a key meant for the card ran a command");
+      press(root, KeyCode.ESCAPE);
+      assertFalse(card.getParent().isVisible());
+      assertEquals(files, scene.getFocusOwner());
+
+      press(root, KeyCode.COMMA, true);
+      assertTrue(card.getParent().isVisible());
+      opener.fireEvent(mouse(MouseEvent.MOUSE_PRESSED, 0));
+      opener.fire();
+      assertFalse(card.getParent().isVisible(), "its button does not close it");
+      opener.fire();
+      root.lookup(".top-bar .logo").fireEvent(mouse(MouseEvent.MOUSE_PRESSED, 0));
+      assertFalse(card.getParent().isVisible(), "a click elsewhere left it open");
+      return true;
+   }
+
    private static Bounds boundsOf(Node node) {
       return node.localToScene(node.getLayoutBounds());
    }
@@ -276,8 +339,12 @@ class LayoutStabilityTest {
    }
 
    private static void press(Region root, KeyCode code) {
+      press(root, code, false);
+   }
+
+   private static void press(Region root, KeyCode code, boolean control) {
       Event.fireEvent(root.getScene().getFocusOwner(),
-            new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+            new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, control, false, false));
    }
 
    private static Boolean checkDragging() {
@@ -368,15 +435,21 @@ class LayoutStabilityTest {
    }
 
    private static Region show(Workspace workspace, InlinePrompts prompts) {
+      return show(workspace, prompts, new Preferences());
+   }
+
+   private static Region show(Workspace workspace, InlinePrompts prompts, Preferences preferences) {
       FileOpener ignore = f -> { };
       View noOperations = Region::new;
       CommandRegistry registry = DefaultCommands.create(ignore);
       Palette palette = new Palette(List.of(new CommandItems(registry, workspace), new FileItems(workspace)));
+      SettingsView settings = new SettingsView(registry, workspace, preferences, () -> "Found", new LineIcons(),
+            DIRECT, DIRECT);
       MainView view = new MainView(workspace, registry, new LineIcons(), palette, new Places(workspace),
-            new FilePreviewer(workspace.active().source()), prompts, noOperations, DIRECT, DIRECT);
+            new FilePreviewer(workspace.active().source()), prompts, noOperations, settings, DIRECT, DIRECT);
       Region root = (Region) view.node();
       Scene scene = new Scene(root, 1440, 900);
-      Theme.LIGHT.apply(scene);
+      Theme.follow(preferences, scene);
       view.install(scene);
       workspace.panel(Side.LEFT).refresh();
       workspace.panel(Side.RIGHT).refresh();

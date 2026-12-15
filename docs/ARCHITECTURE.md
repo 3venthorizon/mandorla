@@ -20,7 +20,7 @@ Dependencies point one way: `app → ui → core`. Core is tested without a tool
 |---|---|---|---|
 | Where entries come from | `core.fs.FileSource` | `NioFileSource` (any NIO `FileSystem`) | archive, remote or test source |
 | Opening a file | `core.fs.FileOpener` | `ToolCommands.opener`, which uses `core.tools.Tools` and reports failures | "open with" |
-| Default program, editor and terminal | `core.tools.Tools` | `app.DesktopTools` (`app.WindowsShell` opens like Explorer; `editor=` in the settings file, else VS Code, else Notepad; Windows Terminal) | an internal editor |
+| Default program, editor and terminal | `core.tools.Tools` | `app.DesktopTools` (`app.WindowsShell` opens like Explorer; the one chosen in the settings, else VS Code, else Notepad; Windows Terminal) | an internal editor |
 | Preview of a file | `core.preview.Previewer` → `Preview` (text, picture, folder, none) | `FilePreviewer`; shown by `ui.view.PreviewView` | more kinds, such as PDF |
 | Background work and UI-thread hand-off | `java.util.concurrent.Executor` ×2, injected | virtual threads, `Platform::runLater` | direct executors in tests |
 | Order of entries | `core.panel.Sort` → `Comparator<FileEntry>` | name (natural), size, modified; folders first | user-defined orders |
@@ -33,7 +33,7 @@ Dependencies point one way: `app → ui → core`. Core is tested without a tool
 | Remembered state | `core.settings.Settings` (records) in a `SettingsStore` | `PropertiesStore`; `app.Session` restores and saves | JSON, registry |
 | Keys | `core.command.KeyChord` (toolkit-free) | parsed from `"Mod+Shift+P"` | keymap file |
 | Icons | `ui.icon.IconSet` | `LineIcons` (stroke icons from the mockup) | another icon set |
-| Look | CSS: `base.css` (rules) + `light.css` / `dark.css` (colour tokens only) | follows the OS colour scheme | more themes |
+| Look | CSS: `base.css` (rules) + `light.css` / `dark.css` (colour tokens only) | `ui.Theme` follows the choice in `core.settings.Preferences`, by default the OS colour scheme | more themes |
 | Window frame and title bar | `ui.WindowFrame` | the JavaFX 25 preview of `StageStyle.EXTENDED`: native buttons over our own top bar | an ordinary title bar |
 | Each region of the window | a `ui.View` (`Node node()`) built from models | `PanelView`, `FolderTree`, `CenterToolbar`, … | another view of the same model |
 
