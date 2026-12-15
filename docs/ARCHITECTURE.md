@@ -52,3 +52,7 @@ The active panel's 3px frame is always reserved (the inactive panel has a frame 
 ## Threads
 
 Listing a folder runs on the injected I/O executor (virtual threads). Results are applied on the UI executor. A generation counter drops results that arrive after a newer request.
+
+## Installer
+
+`java packaging/BuildInstaller.java`, run from the project folder, builds `dist/Mandorla-<version>.exe` for Windows with jpackage and WiX 3 (downloaded into `.tools/` the first time). It installs for the current user and brings its own Java. The last part of the version is the number of commits, so a newer build replaces an installed one. The icon is drawn by `packaging/DrawIcon.java`.

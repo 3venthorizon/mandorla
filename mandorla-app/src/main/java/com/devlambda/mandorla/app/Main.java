@@ -33,6 +33,7 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -91,6 +92,7 @@ public final class Main extends Application {
       view.install(scene);
       WindowFrame.extend(stage, scene, TopBar.HEIGHT);
       stage.setTitle("Mandorla");
+      List.of(16, 32, 48, 256).forEach(size -> stage.getIcons().add(icon(size)));
       stage.setScene(scene);
 
       session = new Session(store(options), workspace, view, commands, places, stage, io, this::onUiThread);
@@ -130,6 +132,10 @@ public final class Main extends Application {
       if (!io.isShutdown()) {
          task.run();
       }
+   }
+
+   private static Image icon(int size) {
+      return new Image(Main.class.getResource("icon/" + size + ".png").toExternalForm());
    }
 
    private static Optional<Path> folder(Map<String, String> options, String name) {
