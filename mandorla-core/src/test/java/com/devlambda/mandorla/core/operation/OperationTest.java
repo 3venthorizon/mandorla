@@ -327,6 +327,11 @@ class OperationTest {
       private boolean confirmPermanent;
 
       @Override
+      public void notice(Side side, String title, String detail) {
+         throw new AssertionError(title);
+      }
+
+      @Override
       public void confirmPermanent(Side side, String question, String detail, String action, Runnable accepted) {
          if (confirmPermanent) {
             accepted.run();

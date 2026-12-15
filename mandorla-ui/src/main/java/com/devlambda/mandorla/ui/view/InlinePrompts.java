@@ -112,6 +112,15 @@ public final class InlinePrompts implements Prompts {
       open(side, card);
    }
 
+   /// Unlike a question it does not give way to an open card, but waits behind it.
+   @Override
+   public void notice(Side side, String title, String detail) {
+      PromptCard card = new PromptCard(icons, "warning", title);
+      card.add(new Label(detail));
+      card.option("close", "Close", KeyCode.ESCAPE, () -> close(side, card)).getStyleClass().add("primary");
+      open(side, card);
+   }
+
    @Override
    public void conflict(Side side, Conflict conflict, CompletableFuture<Decision> answer) {
       PromptCard card = new PromptCard(icons, "warning", conflict.incoming().name() + " already exists");

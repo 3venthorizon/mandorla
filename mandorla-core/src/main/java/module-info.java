@@ -5,4 +5,5 @@ module com.devlambda.mandorla.core {
    exports com.devlambda.mandorla.core.operation;
    exports com.devlambda.mandorla.core.palette;
    exports com.devlambda.mandorla.core.settings;
+   exports com.devlambda.mandorla.core.tools;
 }

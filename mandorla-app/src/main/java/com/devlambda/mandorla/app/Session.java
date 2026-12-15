@@ -152,7 +152,7 @@ final class Session {
       Optional<Settings.Window> bounds = window.map(w -> new Settings.Window(w.x(), w.y(), w.width(), w.height(),
             stage.isMaximized()));
       return new Settings(capture(Side.LEFT), capture(Side.RIGHT), workspace.activeSide(), bounds,
-            commands.recent(), places.favourites(), places.recent());
+            commands.recent(), places.favourites(), places.recent(), saved.editor());
    }
 
    private Settings.Panel capture(Side side) {

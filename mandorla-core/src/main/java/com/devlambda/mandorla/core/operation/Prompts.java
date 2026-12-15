@@ -19,6 +19,9 @@ public interface Prompts {
    /// Like `confirm`, for what cannot be undone: must look different and not be answered by a habitual Enter.
    void confirmPermanent(Side side, String question, String detail, String action, Runnable accepted);
 
+   /// Tells the user that something did not work.
+   void notice(Side side, String title, String detail);
+
    /// Completes `answer`, or withdraws the question when someone else completes it (the job was cancelled).
    void conflict(Side side, Conflict conflict, CompletableFuture<Decision> answer);
 }

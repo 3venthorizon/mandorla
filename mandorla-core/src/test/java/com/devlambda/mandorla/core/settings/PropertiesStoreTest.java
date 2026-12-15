@@ -27,7 +27,8 @@ class PropertiesStoreTest {
             new Sort(Sort.Key.SIZE, false), true, 300.5);
       Settings settings = new Settings(left, Settings.Panel.DEFAULT, Side.RIGHT,
             Optional.of(new Settings.Window(-1200, 40, 1000, 700, true)), List.of("file.copy", "panel.up"),
-            List.of(fs.getPath("D:\\a,b=c"), fs.getPath("D:\\")), List.of(fs.getPath("C:\\x")));
+            List.of(fs.getPath("D:\\a,b=c"), fs.getPath("D:\\")), List.of(fs.getPath("C:\\x")),
+            Optional.of(fs.getPath("C:\\My Tools\\edit.exe")));
       store.save(Settings.DEFAULT);
       store.save(settings);
       assertEquals(settings, store.load());
@@ -43,7 +44,7 @@ class PropertiesStoreTest {
       Settings.Panel left = new Settings.Panel(Optional.of(fs.getPath("C:\\a")), new Sort(Sort.Key.SIZE, true), false,
             Settings.DEFAULT_TREE_WIDTH);
       assertEquals(new Settings(left, Settings.Panel.DEFAULT, Side.LEFT, Optional.empty(), List.of(),
-            List.of(fs.getPath("C:\\ok")), List.of()), store.load());
+            List.of(fs.getPath("C:\\ok")), List.of(), Optional.empty()), store.load());
       Files.writeString(file, "broken=\\uZZZZ");
       assertEquals(Settings.DEFAULT, store.load());
    }

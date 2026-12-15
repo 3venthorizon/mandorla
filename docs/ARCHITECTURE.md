@@ -20,6 +20,7 @@ Dependencies point one way: `app → ui → core`. Core is tested without a tool
 |---|---|---|---|
 | Where entries come from | `core.fs.FileSource` | `NioFileSource` (any NIO `FileSystem`) | archive, remote or test source |
 | Opening a file | `core.fs.FileOpener` | `ui.HostServicesOpener` | "open with", external editor |
+| Editor and terminal | `core.tools.Tools` | `app.DesktopTools` (`editor=` in the settings file, else VS Code, else Notepad; Windows Terminal) | an internal editor |
 | Background work and UI-thread hand-off | `java.util.concurrent.Executor` ×2, injected | virtual threads, `Platform::runLater` | direct executors in tests |
 | Order of entries | `core.panel.Sort` → `Comparator<FileEntry>` | name (natural), size, modified; folders first | user-defined orders |
 | What the user can do | `core.command.Command` in a `CommandRegistry` | `DefaultCommands` | plugins, user keymaps |

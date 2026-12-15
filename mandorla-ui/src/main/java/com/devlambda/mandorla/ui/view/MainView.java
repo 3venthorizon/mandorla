@@ -124,7 +124,7 @@ public final class MainView implements View {
    }
 
    private void panelChanged(PanelModel panel, Change change) {
-      if (change == Change.LOCATION || change == Change.CURSOR) {
+      if (change != Change.ENTRIES) {
          toolbar.refresh();
       }
    }

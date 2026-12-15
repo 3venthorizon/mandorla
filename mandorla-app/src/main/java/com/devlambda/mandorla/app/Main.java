@@ -16,6 +16,7 @@ import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.settings.PropertiesStore;
 import com.devlambda.mandorla.core.settings.SettingsStore;
+import com.devlambda.mandorla.core.tools.ToolCommands;
 import com.devlambda.mandorla.ui.HostServicesOpener;
 import com.devlambda.mandorla.ui.Theme;
 import com.devlambda.mandorla.ui.WindowFrame;
@@ -67,6 +68,8 @@ public final class Main extends Application {
       InlinePrompts prompts = new InlinePrompts(icons);
       OperationService operations = new OperationService(io, this::onUiThread, new DesktopTrash(), prompts);
       OperationCommands.install(registry, operations, prompts, workspace);
+      DesktopTools tools = new DesktopTools(() -> session.settings().editor());
+      ToolCommands.install(registry, tools, prompts, io, this::onUiThread);
       CommandItems commands = new CommandItems(registry, workspace);
       Places places = new Places(workspace);
       DefaultCommands.install(registry, places);
