@@ -27,7 +27,9 @@
          var folder = Session.Property("INSTALLEDFOLDER").replace(/\\+$/, "");
          var runtime = folder + "\\runtime";
          var old = folder + "\\runtime.old";
-         if (!files.FileExists(folder + "\\Mandorla.exe")) {
+         // Versions before the app was renamed are called Mandorla.
+         var name = files.FileExists(folder + "\\Mandorla Commander.exe") ? "Mandorla Commander" : "Mandorla";
+         if (!files.FileExists(folder + "\\" + name + ".exe")) {
             return 1;
          }
          while (files.FolderExists(runtime)) {
@@ -38,7 +40,7 @@
                files.MoveFolder(runtime, old);
             } catch (e) {
                var question = Session.Installer.CreateRecord(0);
-               question.StringData(0) = "Mandorla is still running. Close it and choose Retry.";
+               question.StringData(0) = "Mandorla Commander is still running. Close it and choose Retry.";
                if (Session.Message(0x03000000 | 5 | 0x30, question) != 4) {
                   return 2;
                }
@@ -47,7 +49,7 @@
          try {
             files.DeleteFolder(old, true);
             files.DeleteFolder(folder + "\\app", true);
-            files.DeleteFile(folder + "\\Mandorla.*", true);
+            files.DeleteFile(folder + "\\" + name + ".*", true);
          } catch (e) {
             // Windows Installer removes whatever is left.
             return 1;

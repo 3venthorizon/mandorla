@@ -1,10 +1,11 @@
 import module java.base;
 import module java.net.http;
 
-/// Builds `dist/Mandorla-<version>.exe`, a Windows installer that brings its own Java. To be run from the project
-/// folder: `java packaging/BuildInstaller.java`.
+/// Builds `dist/Mandorla Commander-<version>.exe`, a Windows installer that brings its own Java. To be run from the
+/// project folder: `java packaging/BuildInstaller.java`.
 final class BuildInstaller {
 
+   private static final String NAME = "Mandorla Commander";
    private static final String WIX =
          "https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip";
    private static final String WIX_SHA256 = "6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31";
@@ -25,8 +26,8 @@ final class BuildInstaller {
       collectModules();
       String version = version();
       List<String> common = List.of(Path.of(System.getProperty("java.home"), "bin", "jpackage").toString(),
-            "--name", "Mandorla", "--app-version", version, "--vendor", "Devlambda",
-            "--description", "Mandorla file manager", "--icon", "packaging/mandorla.ico", "--dest", DIST.toString());
+            "--name", NAME, "--app-version", version, "--vendor", "Devlambda",
+            "--description", NAME + " file manager", "--icon", "packaging/mandorla.ico", "--dest", DIST.toString());
       run(with(common, "--type", "app-image", "--module-path", MODULES.toString(),
             "--module", "com.devlambda.mandorla.app/com.devlambda.mandorla.app.Launcher",
             "--java-options", "--enable-native-access=javafx.graphics,com.devlambda.mandorla.app",
@@ -34,10 +35,10 @@ final class BuildInstaller {
             "--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress zip-6"));
       fetchWix();
       describeInstaller();
-      run(with(common, "--type", "exe", "--app-image", DIST.resolve("Mandorla").toString(),
+      run(with(common, "--type", "exe", "--app-image", DIST.resolve(NAME).toString(),
             "--win-per-user-install", "--win-dir-chooser", "--win-menu", "--win-shortcut-prompt",
             "--win-upgrade-uuid", UPGRADE_ID, "--resource-dir", RESOURCES.toString()));
-      Path installer = DIST.resolve("Mandorla-" + version + ".exe");
+      Path installer = DIST.resolve(NAME + "-" + version + ".exe");
       IO.println(installer.toAbsolutePath() + "  " + Files.size(installer) / 1024 / 1024 + " MB");
    }
 

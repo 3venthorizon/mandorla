@@ -47,7 +47,7 @@ final class UndoCommand {
       switch (last.kind()) {
          // Going on to what came before would surprise: the user means the deletion.
          case TRASH -> explain(last, "Restore from the Recycle Bin",
-               "Mandorla cannot bring back " + describe(last.sources()));
+               "Mandorla Commander cannot bring back " + describe(last.sources()));
          case DELETE -> explain(last, "Deleted permanently", describe(last.sources()) + " cannot be brought back");
          case COPY -> service.checkUndo(last, objections -> confirmCopy(side, last, objections));
          default -> start(side, last, Set.of());

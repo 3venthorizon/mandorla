@@ -97,7 +97,7 @@ public final class Main extends Application {
       }
       view.install(scene);
       WindowFrame.extend(stage, scene, TopBar.HEIGHT);
-      stage.setTitle("Mandorla");
+      stage.setTitle("Mandorla Commander");
       List.of(16, 32, 48, 256).forEach(size -> stage.getIcons().add(icon(size)));
       stage.setScene(scene);
 
