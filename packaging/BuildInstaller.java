@@ -14,6 +14,7 @@ final class BuildInstaller {
 
    private static final Path DIST = Path.of("dist");
    private static final Path LICENSE = Path.of("LICENSE");
+   private static final Path JAVAFX_LEGAL = Path.of("packaging/legal/javafx");
    private static final Path MODULES = Path.of("mandorla-app/target/installer-modules");
    private static final Path RESOURCES = Path.of("mandorla-app/target/installer-resources");
    private static final Path WIX_FOLDER = Path.of(".tools/wix314").toAbsolutePath();
@@ -22,6 +23,7 @@ final class BuildInstaller {
       if (!Files.exists(Path.of("packaging/BuildInstaller.java"))) {
          throw new IllegalStateException("Run this from the project folder");
       }
+      checkJavaFxNotice();
       delete(DIST);
       delete(MODULES);
       collectModules();
@@ -34,8 +36,7 @@ final class BuildInstaller {
             "--java-options", "--enable-native-access=javafx.graphics,com.devlambda.mandorla.app",
             "--jlink-options",
             "--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress zip-6"));
-      // In `app`, which the installer clears on upgrade.
-      Files.copy(LICENSE, DIST.resolve(NAME, "app", "LICENSE"));
+      addLicenses(DIST.resolve(NAME, "app"));
       fetchWix();
       describeInstaller();
       run(with(common, "--type", "exe", "--app-image", DIST.resolve(NAME).toString(),
@@ -44,6 +45,25 @@ final class BuildInstaller {
             "--license-file", LICENSE.toString()));
       Path installer = DIST.resolve(NAME + "-" + version + ".exe");
       IO.println(installer.toAbsolutePath() + "  " + Files.size(installer) / 1024 / 1024 + " MB");
+   }
+
+   /// The JavaFX jars come without their license, unlike the Java runtime.
+   private static void checkJavaFxNotice() throws IOException {
+      String version = Files.readString(Path.of("pom.xml")).split("</?javafx.version>")[1];
+      if (!Files.readString(JAVAFX_LEGAL.resolve("NOTICE")).contains("JavaFX " + version + " ")) {
+         throw new IllegalStateException("Update " + JAVAFX_LEGAL + " to JavaFX " + version);
+      }
+   }
+
+   /// They go into `app` because the installer clears that folder on upgrade.
+   private static void addLicenses(Path app) throws IOException {
+      Files.copy(LICENSE, app.resolve("LICENSE"));
+      Path target = Files.createDirectories(app.resolve("legal", "javafx"));
+      try (Stream<Path> files = Files.list(JAVAFX_LEGAL)) {
+         for (Path file : files.toList()) {
+            Files.copy(file, target.resolve(file.getFileName()));
+         }
+      }
    }
 
    private static void collectModules() throws Exception {

@@ -1,0 +1,9 @@
+Mandorla Commander includes JavaFX 25.0.5 (javafx.base, javafx.graphics and javafx.controls), unmodified.
+
+JavaFX is copyright Oracle and/or its affiliates and the OpenJFX contributors. It is licensed under the GNU General
+Public License version 2 with the Classpath Exception: see LICENSE, ADDITIONAL_LICENSE_INFO and ASSEMBLY_EXCEPTION. The
+.md files are the notices of third-party software in JavaFX.
+
+Its source code: https://github.com/openjdk/jfx25u/tree/25.0.5%2B1
+
+The license of Mandorla Commander itself is the MIT License.
