@@ -251,8 +251,11 @@ class LayoutStabilityTest {
       left.setCursor(left.entries().size() - 1);
       root.lookup(".file-list").requestFocus();
       Map<String, Bounds> before = bounds(root);
+      assertEquals(0, root.lookupAll(".tool-button:selected").size());
       press(root, KeyCode.F3);
       assertEquals(before, bounds(root));
+      assertEquals(1, root.lookupAll(".tool-button:selected").size());
+      Button view = (Button) root.lookup(".tool-button:selected");
       assertEquals("file.txt", ((Label) root.lookup(".preview-name")).getText());
       Bounds preview = boundsOf(root.lookup(".preview"));
       assertTrue(before.get(".panel-view#1").contains(preview), "not in the other panel: " + preview);
@@ -265,6 +268,13 @@ class LayoutStabilityTest {
       assertTrue(before.get(".panel-view#0").contains(boundsOf(root.lookup(".preview"))));
       ((Button) root.lookup(".preview-close")).fire();
       assertTrue(root.lookupAll(".preview").isEmpty());
+      assertEquals(0, root.lookupAll(".tool-button:selected").size(), "closed, but its button looks selected");
+      view.fire();
+      assertEquals(1, root.lookupAll(".preview").size());
+      assertEquals(view, root.lookup(".tool-button:selected"));
+      view.fire();
+      assertTrue(root.lookupAll(".preview").isEmpty());
+      assertEquals(0, root.lookupAll(".tool-button:selected").size());
       return true;
    }
 

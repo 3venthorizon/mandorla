@@ -6,6 +6,7 @@ import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.IconSet;
+import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Tooltip;
@@ -20,6 +21,8 @@ import java.util.Set;
 
 /// The vertical toolbar between the panels. Directional commands show an arrow toward the inactive panel.
 public final class CenterToolbar implements View {
+
+   private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
 
    private final CommandRegistry registry;
    private final Workspace workspace;
@@ -57,6 +60,13 @@ public final class CenterToolbar implements View {
 
    public void refresh() {
       buttons.forEach(b -> b.setDisable(!((Command) b.getUserData()).isEnabled(workspace)));
+   }
+
+   /// Shows whether what this command turns on and off is on.
+   public void setSelected(String id, boolean selected) {
+      buttons.stream()
+            .filter(b -> ((Command) b.getUserData()).id().equals(id))
+            .forEach(b -> b.pseudoClassStateChanged(SELECTED, selected));
    }
 
    private void add(String id, boolean tall) {

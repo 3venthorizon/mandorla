@@ -296,7 +296,7 @@ function tree(T, items, activeSide, x) {
       props: { fill: 'none' }, children: kids };
 }
 
-function toolbar(T, leftActive, x) {
+function toolbar(T, leftActive, x, viewing) {
    const dir = leftActive ? 'arrowRight' : 'arrowLeft';
    const btn = (name, ico, o = {}) => {
       const size = o.tall ? 56 : 40;
@@ -308,7 +308,7 @@ function toolbar(T, leftActive, x) {
          ch.push(icon(ico, 20, o.fg || T.text2, 10, 10));
       }
       return { type: 'frame', name: 'btn/' + name, width: 40, height: size,
-         props: { fill: 'none', cornerRadius: Math.min(T.radius, 12) }, children: ch };
+         props: { fill: o.bg || 'none', cornerRadius: Math.min(T.radius, 12) }, children: ch };
    };
    const sep = () => ({ type: 'rectangle', name: 'sep', width: 24, height: 1, props: { fill: T.border } });
    const kids = [
@@ -320,7 +320,7 @@ function toolbar(T, leftActive, x) {
       sep(),
       btn('swap', 'swap'), btn('mirror', 'mirror'), btn('compare', 'compare'),
       sep(),
-      btn('view', 'eye'), btn('edit', 'edit'), btn('terminal', 'terminal'),
+      btn('view', 'eye', viewing ? { bg: T.accent, fg: T.onAccent } : {}), btn('edit', 'edit'), btn('terminal', 'terminal'),
    ];
    return {
       type: 'frame', name: 'center toolbar', x: x, y: WORK_Y, width: BAR_W, height: WORK_H,
@@ -475,7 +475,7 @@ function windowFrame(T, name, px, py, o = {}) {
       children: [
          topbar(T, o.searching), tree(T, LEFT_TREE, left, GAP),
          panel(T, { ...LEFT, ...o.left }, left, PANEL_LEFT_X),
-         toolbar(T, left, barX),
+         toolbar(T, left, barX, Boolean(o.preview)),
          panel(T, { ...RIGHT, ...o.right }, !left, PANEL_RIGHT_X, o.preview),
          tree(T, RIGHT_TREE, !left, PANEL_RIGHT_X + PANEL_W + GAP),
          statusbar(T, o), ...(o.overlay || []),

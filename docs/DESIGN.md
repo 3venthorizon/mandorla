@@ -35,7 +35,7 @@ Mandorla is released under the MIT License, see `LICENSE`.
 
 ### Looking and opening
 - **Open** does what the operating system does by default: it runs a program or script, in its own folder, and opens anything else in the app for its type.
-- **View** shows text, pictures and how many items a folder holds in the opposite panel, and follows the cursor.
+- **View** shows text, pictures and how many items a folder holds in the opposite panel, and follows the cursor. Its button stays selected while it is open.
 - **Edit** uses the editor chosen in the settings, or else VS Code, or else Notepad. It never runs a file.
 - **Terminal** opens in the active folder.
 

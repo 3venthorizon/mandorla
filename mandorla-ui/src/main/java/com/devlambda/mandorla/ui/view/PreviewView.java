@@ -11,6 +11,8 @@ import com.devlambda.mandorla.core.preview.Preview;
 import com.devlambda.mandorla.core.preview.Previewer;
 import com.devlambda.mandorla.ui.Formats;
 import com.devlambda.mandorla.ui.icon.IconSet;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -44,7 +46,7 @@ public final class PreviewView {
    private final Label name = new Label();
    private final Label details = new Label();
    private final StackPane content = new StackPane();
-   private boolean open;
+   private final ReadOnlyBooleanWrapper open = new ReadOnlyBooleanWrapper();
    private FileEntry shown;
    private boolean loading;
    /// Counts openings, so that a file that never finishes loading cannot block the preview for good.
@@ -92,8 +94,12 @@ public final class PreviewView {
       return slots.get(side);
    }
 
+   ReadOnlyBooleanProperty openProperty() {
+      return open.getReadOnlyProperty();
+   }
+
    private void toggle() {
-      open = !open;
+      open.set(!open.get());
       opening++;
       loading = false;
       shown = null;
@@ -106,14 +112,14 @@ public final class PreviewView {
 
    private void place() {
       slots.values().forEach(s -> s.getChildren().clear());
-      if (open) {
+      if (open.get()) {
          slots.get(workspace.activeSide().opposite()).getChildren().add(root);
          load();
       }
    }
 
    private void panelChanged(PanelModel panel, Change change) {
-      if (open && panel == workspace.active() && (change == Change.CURSOR || change == Change.ENTRIES)) {
+      if (open.get() && panel == workspace.active() && (change == Change.CURSOR || change == Change.ENTRIES)) {
          load();
       }
    }

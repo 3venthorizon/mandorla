@@ -825,6 +825,14 @@
    -fx-background-color: -mnd-chrome;
 }
 
+.tool-button:selected {
+   -fx-background-color: -mnd-accent;
+}
+
+.tool-button:selected .icon {
+   -fx-stroke: -mnd-on-accent;
+}
+
 .tool-button:disabled {
    -fx-opacity: 0.4;
 }

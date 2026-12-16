@@ -68,6 +68,7 @@ public final class MainView implements View {
          panel.addListener(this::panelChanged);
       }
       toolbar = new CenterToolbar(registry, workspace, icons, TOOLBAR, DIRECTIONAL, this::focusActive);
+      preview.openProperty().addListener((o, was, open) -> toolbar.setSelected(DefaultCommands.VIEW, open));
       Node leftPanel = panels.get(Side.LEFT).node();
       Node rightPanel = panels.get(Side.RIGHT).node();
       HBox.setHgrow(leftPanel, Priority.ALWAYS);
