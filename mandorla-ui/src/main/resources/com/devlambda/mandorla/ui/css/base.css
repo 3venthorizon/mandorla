@@ -839,19 +839,7 @@
    -fx-alignment: center;
 }
 
-.tool-button.primary {
-   -fx-background-color: -mnd-accent;
-}
-
-.tool-button.primary .icon {
-   -fx-stroke: -mnd-on-accent;
-}
-
-.tool-button.secondary {
-   -fx-background-color: -mnd-accent-soft;
-}
-
-.tool-button.secondary .icon {
+.tool-button.tall .icon {
    -fx-stroke: -mnd-accent;
 }
 

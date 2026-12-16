@@ -29,8 +29,7 @@ public final class CenterToolbar implements View {
    private final List<StackPane> arrows = new ArrayList<>();
    private final List<Button> buttons = new ArrayList<>();
 
-   /// `groups` lists command ids, a separator between groups. `directional` ids get the tall button with an arrow;
-   /// the first of them is styled `primary`, the rest `secondary`.
+   /// `groups` lists command ids, a separator between groups. `directional` ids get the tall button with an arrow.
    public CenterToolbar(CommandRegistry registry, Workspace workspace, IconSet icons, List<List<String>> groups,
          List<String> directional, Runnable afterAction) {
       this.registry = registry;
@@ -45,7 +44,7 @@ public final class CenterToolbar implements View {
             separator.getStyleClass().add("tool-separator");
             root.getChildren().add(separator);
          }
-         groups.get(g).forEach(id -> add(id, tall.contains(id), directional.indexOf(id) == 0));
+         groups.get(g).forEach(id -> add(id, tall.contains(id)));
       }
       workspace.onActiveChanged(this::activeChanged);
       activeChanged(workspace.activeSide());
@@ -60,11 +59,11 @@ public final class CenterToolbar implements View {
       buttons.forEach(b -> b.setDisable(!((Command) b.getUserData()).isEnabled(workspace)));
    }
 
-   private void add(String id, boolean tall, boolean primary) {
-      registry.find(id).ifPresent(command -> root.getChildren().add(button(command, tall, primary)));
+   private void add(String id, boolean tall) {
+      registry.find(id).ifPresent(command -> root.getChildren().add(button(command, tall)));
    }
 
-   private Button button(Command command, boolean tall, boolean primary) {
+   private Button button(Command command, boolean tall) {
       Button button = new Button();
       button.getStyleClass().add("tool-button");
       button.setUserData(command);
@@ -78,7 +77,7 @@ public final class CenterToolbar implements View {
          VBox graphic = new VBox(icons.icon(command.icon(), 20), arrow);
          graphic.getStyleClass().add("tool-stack");
          button.setGraphic(graphic);
-         button.getStyleClass().addAll("tall", primary ? "primary" : "secondary");
+         button.getStyleClass().add("tall");
       } else {
          button.setGraphic(icons.icon(command.icon(), 20));
       }

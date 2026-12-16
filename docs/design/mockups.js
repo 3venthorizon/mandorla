@@ -307,12 +307,12 @@ function toolbar(T, leftActive, x) {
          ch.push(icon(ico, 20, o.fg || T.text2, 10, 10));
       }
       return { type: 'frame', name: 'btn/' + name, width: 40, height: size,
-         props: { fill: o.bg || 'none', cornerRadius: Math.min(T.radius, 12) }, children: ch };
+         props: { fill: 'none', cornerRadius: Math.min(T.radius, 12) }, children: ch };
    };
    const sep = () => ({ type: 'rectangle', name: 'sep', width: 24, height: 1, props: { fill: T.border } });
    const kids = [
-      btn('copy', 'copy', { tall: true, bg: T.accent, fg: T.onAccent }),
-      btn('move', 'move', { tall: true, bg: T.accentSoft, fg: T.accent }),
+      btn('copy', 'copy', { tall: true, fg: T.accent }),
+      btn('move', 'move', { tall: true, fg: T.accent }),
       sep(),
       btn('new-folder', 'folderPlus'), btn('rename', 'rename'), btn('delete', 'trash'), btn('undo', 'undo'),
       sep(),
