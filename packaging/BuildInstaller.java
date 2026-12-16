@@ -13,6 +13,7 @@ final class BuildInstaller {
    private static final String UPGRADE_ID = "c0d3f6a2-5b0e-4b7c-9a38-7d1f2e64b915";
 
    private static final Path DIST = Path.of("dist");
+   private static final Path LICENSE = Path.of("LICENSE");
    private static final Path MODULES = Path.of("mandorla-app/target/installer-modules");
    private static final Path RESOURCES = Path.of("mandorla-app/target/installer-resources");
    private static final Path WIX_FOLDER = Path.of(".tools/wix314").toAbsolutePath();
@@ -33,11 +34,14 @@ final class BuildInstaller {
             "--java-options", "--enable-native-access=javafx.graphics,com.devlambda.mandorla.app",
             "--jlink-options",
             "--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress zip-6"));
+      // In `app`, which the installer clears on upgrade.
+      Files.copy(LICENSE, DIST.resolve(NAME, "app", "LICENSE"));
       fetchWix();
       describeInstaller();
       run(with(common, "--type", "exe", "--app-image", DIST.resolve(NAME).toString(),
             "--win-per-user-install", "--win-dir-chooser", "--win-menu", "--win-shortcut-prompt",
-            "--win-upgrade-uuid", UPGRADE_ID, "--resource-dir", RESOURCES.toString()));
+            "--win-upgrade-uuid", UPGRADE_ID, "--resource-dir", RESOURCES.toString(),
+            "--license-file", LICENSE.toString()));
       Path installer = DIST.resolve(NAME + "-" + version + ".exe");
       IO.println(installer.toAbsolutePath() + "  " + Files.size(installer) / 1024 / 1024 + " MB");
    }

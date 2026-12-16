@@ -4,6 +4,8 @@ A dual-panel file manager driven by the keyboard, in the tradition of Norton Com
 
 How it looks is in `UI-DESIGN.md`, how it is built in `ARCHITECTURE.md`. Update this file when a feature is added or changed.
 
+Mandorla is released under the MIT License, see `LICENSE`.
+
 ## Principles
 
 1. **Two panels, always.** One is active; the other is the target. Nobody is asked where to copy to.

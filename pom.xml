@@ -11,6 +11,13 @@
    <name>Mandorla</name>
    <description>Cross-platform dual-panel file manager</description>
 
+   <licenses>
+      <license>
+         <name>MIT License</name>
+         <url>https://opensource.org/license/mit</url>
+      </license>
+   </licenses>
+
    <modules>
       <module>mandorla-core</module>
       <module>mandorla-ui</module>
