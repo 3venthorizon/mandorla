@@ -843,6 +843,18 @@
    -fx-stroke: -mnd-accent;
 }
 
+.tool-button .icon-folderPlus {
+   -fx-stroke: -mnd-create;
+}
+
+.tool-button .icon-rename {
+   -fx-stroke: -mnd-change;
+}
+
+.tool-button .icon-trash {
+   -fx-stroke: -mnd-danger;
+}
+
 .tool-button.tall .icon-arrowRight,
 .tool-button.tall .icon-arrowLeft {
    -fx-stroke-width: 2;

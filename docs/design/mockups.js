@@ -36,6 +36,7 @@ const T = {
    font: 'Segoe UI', radius: 10,
    win: colour('win'), card: colour('card'), chrome: colour('chrome'), border: colour('border'),
    text: colour('text'), text2: colour('text2'), text3: colour('text3'),
+   create: colour('create'), change: colour('change'),
    accent: colour('accent'), accentSoft: colour('accent-soft'), onAccent: colour('on-accent'),
    marked: colour('marked'), folder: colour('folder'), danger: colour('danger'), dangerFill: colour('danger-fill'),
 };
@@ -314,7 +315,8 @@ function toolbar(T, leftActive, x) {
       btn('copy', 'copy', { tall: true, fg: T.accent }),
       btn('move', 'move', { tall: true, fg: T.accent }),
       sep(),
-      btn('new-folder', 'folderPlus'), btn('rename', 'rename'), btn('delete', 'trash'), btn('undo', 'undo'),
+      btn('new-folder', 'folderPlus', { fg: T.create }), btn('rename', 'rename', { fg: T.change }),
+      btn('delete', 'trash', { fg: T.danger }), btn('undo', 'undo'),
       sep(),
       btn('swap', 'swap'), btn('mirror', 'mirror'), btn('compare', 'compare'),
       sep(),
