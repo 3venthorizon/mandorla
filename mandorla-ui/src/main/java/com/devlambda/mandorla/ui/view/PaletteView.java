@@ -60,6 +60,7 @@ public final class PaletteView implements View {
       box.getStyleClass().add("palette");
       box.getChildren().addAll(icons.icon("search", 16), field, keys);
       KeyRouter.keepKeys(box);
+      KeyRouter.keepKeys(list);
       box.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> open());
       box.addEventFilter(KeyEvent.KEY_PRESSED, this::pressed);
       field.textProperty().addListener((o, was, now) -> search());

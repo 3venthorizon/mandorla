@@ -328,6 +328,52 @@ class LayoutStabilityTest {
       return true;
    }
 
+   @Test
+   void theSideButtonsOfTheMouseGoBackAndForward() throws Exception {
+      onFxThread(LayoutStabilityTest::checkSideButtons);
+   }
+
+   private static Boolean checkSideButtons() {
+      Workspace workspace = workspace();
+      Region root = show(workspace);
+      bounds(root);
+      PanelModel left = workspace.panel(Side.LEFT);
+      PanelModel right = workspace.panel(Side.RIGHT);
+      Path a = left.location();
+      Path b = right.location();
+      left.navigate(a.resolve("folder"));
+      right.navigate(b.resolve("other"));
+      List<Node> headers = List.copyOf(root.lookupAll(".column.name"));
+      Sort sort = right.sort();
+
+      click(headers.get(1), MouseButton.BACK);
+      assertEquals(b, right.location());
+      assertEquals(a.resolve("folder"), left.location(), "went back in the panel away from the pointer");
+      assertEquals(Side.RIGHT, workspace.activeSide());
+      assertEquals(sort, right.sort(), "taken for an ordinary click");
+      click(headers.get(1), MouseButton.FORWARD);
+      assertEquals(b.resolve("other"), right.location());
+
+      click(root.lookup(".folder-tree"), MouseButton.BACK);
+      assertEquals(a, left.location());
+      assertEquals(Side.LEFT, workspace.activeSide());
+      click(root.lookup(".center-toolbar"), MouseButton.FORWARD);
+      assertEquals(a.resolve("folder"), left.location());
+
+      ((Button) root.lookup(".settings-button")).fire();
+      click(root.lookup(".settings-title"), MouseButton.BACK);
+      assertEquals(a.resolve("folder"), left.location(), "went back behind the settings");
+      return true;
+   }
+
+   private static void click(Node target, MouseButton button) {
+      for (EventType<MouseEvent> type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED,
+            MouseEvent.MOUSE_CLICKED)) {
+         target.fireEvent(new MouseEvent(type, 0, 0, 0, 0, button, 1, false, false, false, false, false, false,
+               false, false, false, true, null));
+      }
+   }
+
    private static Bounds boundsOf(Node node) {
       return node.localToScene(node.getLayoutBounds());
    }

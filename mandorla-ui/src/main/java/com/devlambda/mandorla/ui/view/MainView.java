@@ -15,6 +15,7 @@ import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.IconSet;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -45,6 +46,7 @@ public final class MainView implements View {
    private final Map<Side, FolderTree> trees = new EnumMap<>(Side.class);
    private final CenterToolbar toolbar;
    private final InlinePrompts prompts;
+   private final PreviewView preview;
 
    public MainView(Workspace workspace, CommandRegistry registry, IconSet icons, Palette palette,
          Places places, Previewer previewer, InlinePrompts prompts, View operations, SettingsView settings,
@@ -55,7 +57,7 @@ public final class MainView implements View {
       prompts.setOnClosed(this::focusActive);
       root.getStyleClass().add("main-view");
       String favouriteHint = registry.find(DefaultCommands.FAVOURITE).map(Command::tooltip).orElse("");
-      PreviewView preview = new PreviewView(workspace, registry, previewer, icons, io, ui);
+      preview = new PreviewView(workspace, registry, previewer, icons, io, ui);
       for (Side side : Side.values()) {
          PanelModel panel = workspace.panel(side);
          Node star = new FavouriteStar(panel, places, icons, favouriteHint).node();
@@ -85,6 +87,7 @@ public final class MainView implements View {
       settings.setReturnFocus(this::focusActive);
       root.addEventFilter(MouseEvent.MOUSE_PRESSED, settings::pressedAnywhere);
       root.addEventFilter(MouseEvent.MOUSE_PRESSED, search::pressedAnywhere);
+      root.addEventFilter(MouseEvent.ANY, this::sideButton);
       workspace.onActiveChanged(this::activeChanged);
    }
 
@@ -129,6 +132,35 @@ public final class MainView implements View {
 
    private void open() {
       registry.find(DefaultCommands.OPEN).ifPresent(c -> c.run(workspace));
+   }
+
+   /// The back and forward buttons that some mice have. They act on the side under the pointer.
+   private void sideButton(MouseEvent event) {
+      boolean back = event.getButton() == MouseButton.BACK;
+      if (!back && event.getButton() != MouseButton.FORWARD) {
+         return;
+      }
+      // Otherwise whatever is under the pointer may take it for an ordinary click.
+      event.consume();
+      if (event.getEventType() == MouseEvent.MOUSE_PRESSED && !KeyRouter.keepsKeys(event.getTarget())) {
+         activateAt(event.getTarget());
+         registry.find(back ? DefaultCommands.BACK : DefaultCommands.FORWARD).ifPresent(c -> c.run(workspace));
+      }
+   }
+
+   private void activateAt(Object target) {
+      for (Node n = target instanceof Node node ? node : null; n != null; n = n.getParent()) {
+         for (Side side : Side.values()) {
+            if (n == preview.slot(side)) {
+               // It shows a file of the active side, although it lies over the other one.
+               return;
+            }
+            if (n == panels.get(side).node() || n == trees.get(side).node()) {
+               workspace.activate(side);
+               return;
+            }
+         }
+      }
    }
 
    private void panelChanged(PanelModel panel, Change change) {

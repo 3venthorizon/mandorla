@@ -55,6 +55,7 @@ Both folders, sorting, hidden files, tree widths, the window, favourites, recent
 | Tab | Switch panel |
 | Enter | Open |
 | Backspace, Alt+←, Alt+→ | Up, back, forward |
+| Back and forward buttons of the mouse | Back, forward, in the panel under the pointer |
 | F2, Shift+F6 | Rename |
 | F3 | View |
 | F4 | Edit |
