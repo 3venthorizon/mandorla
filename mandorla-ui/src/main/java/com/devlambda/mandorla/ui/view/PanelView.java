@@ -10,6 +10,9 @@ import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.ui.Formats;
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.IconSet;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.value.ObservableBooleanValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
@@ -36,6 +39,8 @@ public final class PanelView implements View {
 
    private static final double ROW_HEIGHT = 30;
    private static final double NARROW = 380;
+   /// Enough for the owner beside all other columns. With less room, the footer shows that of the entry at the cursor.
+   private static final double WIDE = 620;
    private static final PseudoClass NARROW_STATE = PseudoClass.getPseudoClass("narrow");
 
    private final PanelModel panel;
@@ -49,6 +54,11 @@ public final class PanelView implements View {
    private final Label nameHeader = new Label("Name");
    private final Label sizeHeader = new Label("Size");
    private final Label modifiedHeader = new Label("Modified");
+   private final Label modeHeader = new Label("Mode");
+   private final Label ownerHeader = new Label("Owner");
+   private final BooleanProperty showMode = new SimpleBooleanProperty();
+   private final BooleanProperty showOwner = new SimpleBooleanProperty();
+   private final Label cursorOwner = new Label();
    private final Node markIcon;
    private final Label summary = new Label();
    private final Region diskUsed = new Region();
@@ -68,8 +78,7 @@ public final class PanelView implements View {
       this.onOpen = onOpen;
       markIcon = icons.icon("check", 14);
       root.getStyleClass().add("panel-view");
-      root.widthProperty().addListener((o, was, now) ->
-            root.pseudoClassStateChanged(NARROW_STATE, now.doubleValue() < NARROW));
+      root.widthProperty().addListener((o, was, now) -> fitColumns());
 
       list.getStyleClass().add("file-list");
       list.setFixedCellSize(ROW_HEIGHT);
@@ -108,7 +117,7 @@ public final class PanelView implements View {
    }
 
    private ListCell<FileEntry> cell(IconSet icons) {
-      FileCell cell = new FileCell(panel, icons);
+      FileCell cell = new FileCell(panel, icons, showMode, showOwner);
       cell.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> pressed(cell, e));
       cell.addEventFilter(MouseEvent.MOUSE_CLICKED, e -> released(cell, e));
       return cell;
@@ -175,9 +184,34 @@ public final class PanelView implements View {
       nameHeader.setOnMouseClicked(e -> sortBy(Sort.Key.NAME));
       sizeHeader.setOnMouseClicked(e -> sortBy(Sort.Key.SIZE));
       modifiedHeader.setOnMouseClicked(e -> sortBy(Sort.Key.MODIFIED));
-      HBox columns = new HBox(markSpace, iconSpace, nameHeader, sizeHeader, modifiedHeader);
+      modeHeader.getStyleClass().addAll("column", "mode");
+      ownerHeader.getStyleClass().addAll("column", "owner");
+      modeHeader.setOnMouseClicked(e -> sortBy(Sort.Key.MODE));
+      ownerHeader.setOnMouseClicked(e -> sortBy(Sort.Key.OWNER));
+      showWhen(modeHeader, showMode);
+      showWhen(ownerHeader, showOwner);
+      HBox columns = new HBox(markSpace, iconSpace, nameHeader, sizeHeader, modifiedHeader, modeHeader, ownerHeader);
       columns.getStyleClass().add("columns");
       return columns;
+   }
+
+   /// Hidden, it takes no room.
+   static void showWhen(Node node, ObservableBooleanValue condition) {
+      node.visibleProperty().bind(condition);
+      node.managedProperty().bind(condition);
+   }
+
+   private void fitColumns() {
+      boolean narrow = root.getWidth() < NARROW;
+      root.pseudoClassStateChanged(NARROW_STATE, narrow);
+      showMode.set(panel.hasUnixAttributes() && !narrow);
+      showOwner.set(panel.hasUnixAttributes() && root.getWidth() >= WIDE);
+      updateCursorOwner();
+   }
+
+   private void updateCursorOwner() {
+      boolean hidden = showMode.get() && !showOwner.get();
+      cursorOwner.setText(hidden ? panel.cursorEntry().flatMap(FileEntry::unix).map(Formats::owner).orElse("") : "");
    }
 
    private HBox footer() {
@@ -190,8 +224,9 @@ public final class PanelView implements View {
       StackPane disk = new StackPane(track, diskUsed);
       disk.getStyleClass().add("disk");
       StackPane.setAlignment(diskUsed, Pos.CENTER_LEFT);
+      cursorOwner.getStyleClass().add("cursor-owner");
       free.getStyleClass().add("free");
-      HBox footer = new HBox(markIcon, summary, spacer, disk, free);
+      HBox footer = new HBox(markIcon, summary, cursorOwner, spacer, disk, free);
       footer.getStyleClass().add("panel-footer");
       return footer;
    }
@@ -226,10 +261,12 @@ public final class PanelView implements View {
       syncing = true;
       items.setAll(panel.entries());
       syncing = false;
+      fitColumns();
       updateHeaders();
    }
 
    private void cursor() {
+      updateCursorOwner();
       int index = panel.cursor();
       if (list.getSelectionModel().getSelectedIndex() != index) {
          syncing = true;
@@ -287,5 +324,7 @@ public final class PanelView implements View {
       nameHeader.setText("Name" + (sort.key() == Sort.Key.NAME ? arrow : ""));
       sizeHeader.setText("Size" + (sort.key() == Sort.Key.SIZE ? arrow : ""));
       modifiedHeader.setText("Modified" + (sort.key() == Sort.Key.MODIFIED ? arrow : ""));
+      modeHeader.setText("Mode" + (sort.key() == Sort.Key.MODE ? arrow : ""));
+      ownerHeader.setText("Owner" + (sort.key() == Sort.Key.OWNER ? arrow : ""));
    }
 }

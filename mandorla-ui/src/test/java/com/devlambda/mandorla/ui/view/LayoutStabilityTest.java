@@ -4,7 +4,10 @@ import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.fs.FileEntry;
 import com.devlambda.mandorla.core.fs.FileOpener;
+import com.devlambda.mandorla.core.fs.FileSource;
 import com.devlambda.mandorla.core.fs.NioFileSource;
+import com.devlambda.mandorla.core.fs.UnixAttributes;
+import com.devlambda.mandorla.core.operation.AttributeChange;
 import com.devlambda.mandorla.core.operation.Conflict;
 import com.devlambda.mandorla.core.operation.Decision;
 import com.devlambda.mandorla.core.operation.Decision.Choice;
@@ -147,6 +150,119 @@ class LayoutStabilityTest {
       assertEquals(new Decision(Choice.REPLACE, false), second.join());
       assertTrue(root.lookupAll(".prompt-card").isEmpty());
       return true;
+   }
+
+   @Test
+   void unixColumnsAppearOnlyWhereTheyExistAndFit() throws Exception {
+      onFxThread(LayoutStabilityTest::checkUnixColumns);
+   }
+
+   private static Boolean checkUnixColumns() {
+      assertEquals(Map.of("mode", 0L, "owner", 0L), columnsAt(workspace(), 1440));
+      assertEquals(Map.of("mode", 2L, "owner", 0L), columnsAt(unixWorkspace(), 1440));
+      assertEquals(Map.of("mode", 2L, "owner", 2L), columnsAt(unixWorkspace(), 1920));
+      Workspace workspace = unixWorkspace();
+      Region root = show(workspace);
+      Map<String, Bounds> before = bounds(root);
+      root.lookupAll(".panel-footer .cursor-owner").forEach(
+            l -> assertEquals("dewald:users", ((Label) l).getText()));
+      workspace.switchActive();
+      assertEquals(before, bounds(root));
+      return true;
+   }
+
+   private static Map<String, Long> columnsAt(Workspace workspace, double width) {
+      Region root = show(workspace);
+      bounds(root);
+      root.resize(width, 900);
+      root.layout();
+      return Map.of("mode", visible(root, ".columns .mode"), "owner", visible(root, ".columns .owner"));
+   }
+
+   private static long visible(Region root, String selector) {
+      return root.lookupAll(selector).stream().filter(Node::isVisible).count();
+   }
+
+   @Test
+   void permissionsAreChangedByButtonAndByNumber() throws Exception {
+      onFxThread(LayoutStabilityTest::checkPermissions);
+   }
+
+   private static Boolean checkPermissions() {
+      InlinePrompts prompts = new InlinePrompts(new LineIcons());
+      Region root = show(unixWorkspace(), prompts);
+      Map<String, Bounds> before = bounds(root);
+      AtomicReference<AttributeChange> change = new AtomicReference<>();
+      UnixAttributes script = new UnixAttributes(02750, "dewald", "www");
+      UnixAttributes page = new UnixAttributes(0644, "dewald", "users");
+
+      prompts.permissions(Side.LEFT, "One", List.of(script), change::set);
+      assertEquals(before, bounds(root));
+      TextField mode = (TextField) root.lookup(".permission-mode");
+      assertEquals(mode, root.getScene().getFocusOwner());
+      assertEquals("2750", mode.getText());
+      assertEquals("rwxr-s---", ((Label) root.lookup(".permission-symbols")).getText());
+      mode.setText("9");
+      press(root, KeyCode.ENTER);
+      assertEquals(1, root.lookupAll(".prompt-card").size(), "accepted a mode that does not exist");
+      mode.setText("640");
+      assertEquals("rw-r-S---", ((Label) root.lookup(".permission-symbols")).getText());
+      press(root, KeyCode.ENTER);
+      assertEquals(new AttributeChange(0, 0110, Optional.empty(), Optional.empty()), change.getAndSet(null));
+
+      prompts.permissions(Side.LEFT, "Two", List.of(script, page), change::set);
+      bounds(root);
+      mode = (TextField) root.lookup(".permission-mode");
+      assertEquals("", mode.getText());
+      // Whether the owner and group may run it, and others read it.
+      assertEquals(3, root.lookupAll(".permission:mixed").size());
+      List<TextField> names = root.lookupAll(".permission-name").stream().map(TextField.class::cast).toList();
+      assertEquals(List.of("dewald", ""), names.stream().map(TextField::getText).toList());
+      names.getFirst().requestFocus();
+      click(names.getFirst(), MouseButton.PRIMARY);
+      assertEquals(names.getFirst(), root.getScene().getFocusOwner(), "the card took the keyboard from a field");
+      names.getLast().setText("www");
+      ((ToggleButton) root.lookup(".permission:mixed")).fire();
+      press(root, KeyCode.ENTER);
+      assertEquals(Optional.of("www"), change.get().group());
+      assertEquals(Optional.empty(), change.get().owner());
+      assertEquals(1, Integer.bitCount(change.get().set()));
+      assertEquals(0, change.getAndSet(null).clear());
+
+      prompts.permissions(Side.LEFT, "Nothing", List.of(page), change::set);
+      press(root, KeyCode.ENTER);
+      assertEquals(null, change.get());
+      assertTrue(root.lookupAll(".prompt-card").isEmpty());
+      return true;
+   }
+
+   /// Every file belongs to `dewald` and `users`.
+   private static Workspace unixWorkspace() {
+      FileSystem fs = Jimfs.newFileSystem(Configuration.unix());
+      UnixAttributes attributes = new UnixAttributes(0644, "dewald", "users");
+      FileSource source = new FileSource() {
+
+         @Override
+         public List<FileEntry> list(Path folder) {
+            return List.of(new FileEntry(folder.resolve("x.txt"), "x.txt", false, false, 1, Instant.EPOCH, false,
+                  Optional.of(attributes)));
+         }
+
+         @Override
+         public List<Path> roots() {
+            return List.of(fs.getPath("/"));
+         }
+
+         @Override
+         public Optional<Space> space(Path path) {
+            return Optional.empty();
+         }
+      };
+      Workspace workspace = new Workspace(new PanelModel(source, DIRECT, DIRECT),
+            new PanelModel(source, DIRECT, DIRECT));
+      workspace.panel(Side.LEFT).navigate(fs.getPath("/a"));
+      workspace.panel(Side.RIGHT).navigate(fs.getPath("/b"));
+      return workspace;
    }
 
    @Test

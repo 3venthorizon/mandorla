@@ -24,6 +24,7 @@ public final class Job {
    private final String name;
    private final Job original;
    private final Set<Path> permanent;
+   private final AttributeChange change;
    private final List<Step> steps = new ArrayList<>();
    private final AtomicLong done = new AtomicLong();
    private final AtomicLong total = new AtomicLong();
@@ -31,11 +32,11 @@ public final class Job {
    private volatile boolean cancelled;
 
    private Job(Kind kind, Side side, List<Path> sources, Path target, String name) {
-      this(kind, side, sources, target, name, null, Set.of());
+      this(kind, side, sources, target, name, null, Set.of(), null);
    }
 
    private Job(Kind kind, Side side, List<Path> sources, Path target, String name, Job original,
-         Set<Path> permanent) {
+         Set<Path> permanent, AttributeChange change) {
       this.kind = kind;
       this.side = side;
       this.sources = List.copyOf(sources);
@@ -43,6 +44,7 @@ public final class Job {
       this.name = name;
       this.original = original;
       this.permanent = Set.copyOf(permanent);
+      this.change = change;
    }
 
    public static Job copy(Side from, List<Path> sources, Path target) {
@@ -69,12 +71,17 @@ public final class Job {
       return new Job(Kind.RENAME, side, List.of(source), source.getParent(), name);
    }
 
+   public static Job attributes(Side side, List<Path> sources, AttributeChange change) {
+      return new Job(Kind.ATTRIBUTES, side, sources, null, null, null, Set.of(), change);
+   }
+
    /// `permanent` holds the copies the user agreed to delete for good, because the trash cannot take them.
    static Job undo(Side side, Job original, Set<Path> permanent) {
       boolean returns = original.kind == Kind.MOVE || original.kind == Kind.RENAME;
-      Path source = returns ? original.sources.getFirst() : null;
-      return new Job(Kind.UNDO, side, original.sources, returns ? source.getParent() : original.target,
-            returns ? source.getFileName().toString() : null, original, permanent);
+      Path source = original.sources.isEmpty() ? null : original.sources.getFirst();
+      boolean stayed = original.kind == Kind.ATTRIBUTES;
+      return new Job(Kind.UNDO, side, original.sources, returns || stayed ? source.getParent() : original.target,
+            returns ? source.getFileName().toString() : null, original, permanent, null);
    }
 
    public Kind kind() {
@@ -90,7 +97,8 @@ public final class Job {
       return sources;
    }
 
-   /// The folder that receives the result, or where an undone job shows; null for `TRASH` and `DELETE`.
+   /// The folder that receives the result, or where an undone job shows; null for `TRASH`, `DELETE` and
+   /// `ATTRIBUTES`.
    public Path target() {
       return target;
    }
@@ -107,6 +115,10 @@ public final class Job {
 
    Set<Path> permanent() {
       return permanent;
+   }
+
+   AttributeChange change() {
+      return change;
    }
 
    /// What was done so far, in order. For the worker while the job runs, for the UI thread afterwards.
@@ -165,7 +177,7 @@ public final class Job {
    }
 
    /// `DELETE` is permanent, `TRASH` is not.
-   public enum Kind { COPY, MOVE, TRASH, DELETE, NEW_FOLDER, RENAME, UNDO }
+   public enum Kind { COPY, MOVE, TRASH, DELETE, NEW_FOLDER, RENAME, ATTRIBUTES, UNDO }
 
    public record Failure(Path path, String reason) {
    }

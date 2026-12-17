@@ -19,6 +19,7 @@ Dependencies point one way: `app → ui → core`. Core is tested without a tool
 | Seam | Contract | Current implementation | Typical replacement |
 |---|---|---|---|
 | Where entries come from | `core.fs.FileSource` | `NioFileSource` (any NIO `FileSystem`) | archive, remote or test source |
+| Mode, owner and group | `core.fs.AttributeEditor` changes them; `FileSource` lists them in `FileEntry.unix`, empty where there are none | `NioAttributeEditor` (the `unix` view of the JDK) | remote files |
 | Opening a file | `core.fs.FileOpener` | `ToolCommands.opener`, which uses `core.tools.Tools` and reports failures | "open with" |
 | Default program, editor and terminal | `core.tools.Tools` | `app.DesktopTools` (`app.WindowsShell` opens like Explorer; the one chosen in the settings, else VS Code, else Notepad; Windows Terminal; on Linux the first usual editor and terminal found) | an internal editor |
 | Preview of a file | `core.preview.Previewer` → `Preview` (text, picture, folder, none) | `FilePreviewer`; shown by `ui.view.PreviewView` | more kinds, such as PDF |
@@ -27,7 +28,7 @@ Dependencies point one way: `app → ui → core`. Core is tested without a tool
 | What the user can do | `core.command.Command` in a `CommandRegistry` | `DefaultCommands` | plugins, user keymaps |
 | What the command palette finds | `core.palette.PaletteSource`, searched by `Palette` | `CommandItems` (every enabled command), `FolderItems` (favourite and recent, from `core.panel.Places`), `FileItems` (the active panel) | deep search |
 | Copy, move, delete, rename | `core.operation.Job` run by `OperationService` | `Transfer` (NIO) | another engine, more job kinds |
-| Undo | `core.operation.Step`: each job records what it really did, in order | `UndoCommand` keeps the last 50 jobs until the app closes; `MoveBack` takes moves back, `CopiesToRemove` picks the copies that may go (unchanged, original still there) | redo, undo after a restart |
+| Undo | `core.operation.Step`: each job records what it really did, in order | `UndoCommand` keeps the last 50 jobs until the app closes; `MoveBack` takes moves and changed attributes back, `CopiesToRemove` picks the copies that may go (unchanged, original still there) | redo, undo after a restart |
 | Questions to the user | `core.operation.Prompts` | `ui.view.InlinePrompts` (a card over the panel) | fixed answers in tests |
 | Trash | `core.operation.Trash`; must fail rather than delete permanently, and says beforehand what it cannot take (that is offered as permanent deletion) | `app.DesktopTrash`, guarded on Windows by `app.RecycleBin`; on Linux `app.GioTrash`, which uses the `gio` command | another OS trash |
 | Remembered state | `core.settings.Settings` (records) in a `SettingsStore` | `PropertiesStore`; `app.Session` restores and saves | JSON, registry |

@@ -40,6 +40,8 @@ public final class OperationCommands {
       commands.implement(DefaultCommands.NEW_FOLDER, w -> usable(w.active()), commands::newFolder);
       commands.implement(DefaultCommands.RENAME, selected, commands::rename);
       commands.implement(DefaultCommands.DELETE, selected, commands::delete);
+      commands.implement(DefaultCommands.PERMISSIONS, w -> usable(w.active()) && !withPermissions(w).isEmpty(),
+            commands::permissions);
       UndoCommand.install(registry, service, prompts, workspace);
       service.onFinished(commands::finished);
    }
@@ -76,6 +78,20 @@ public final class OperationCommands {
       if (!name.equals(entry.name())) {
          service.start(Job.rename(side, entry.path(), name));
       }
+   }
+
+   private void permissions(Workspace w) {
+      Side side = w.activeSide();
+      List<FileEntry> entries = withPermissions(w);
+      List<Path> paths = entries.stream().map(FileEntry::path).toList();
+      prompts.permissions(side, "Permissions of " + describe(paths),
+            entries.stream().flatMap(e -> e.unix().stream()).toList(),
+            change -> service.start(Job.attributes(side, paths, change)));
+   }
+
+   /// Links are passed over: they have no permissions of their own, and what they point to was not chosen.
+   private static List<FileEntry> withPermissions(Workspace w) {
+      return w.active().selection().stream().filter(e -> !e.link() && e.unix().isPresent()).toList();
    }
 
    private void delete(Workspace w) {

@@ -4,7 +4,9 @@ import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.fs.FileEntry;
 import com.devlambda.mandorla.core.fs.FileOpener;
+import com.devlambda.mandorla.core.fs.NioAttributeEditor;
 import com.devlambda.mandorla.core.fs.NioFileSource;
+import com.devlambda.mandorla.core.fs.UnixAttributes;
 import com.devlambda.mandorla.core.operation.Decision.Choice;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
@@ -48,7 +50,8 @@ class OperationTest {
    private final NioFileSource source = new NioFileSource(fs);
    private final Workspace workspace = new Workspace(new PanelModel(source, DIRECT, DIRECT),
          new PanelModel(source, DIRECT, DIRECT));
-   private final OperationService service = new OperationService(DIRECT, DIRECT, new ListTrash(), prompts);
+   private final OperationService service = new OperationService(DIRECT, DIRECT, new ListTrash(),
+         new NioAttributeEditor(), prompts);
    private final CommandRegistry registry = registry();
 
    OperationTest() throws IOException {
@@ -325,6 +328,12 @@ class OperationTest {
       private String name;
       private boolean confirm;
       private boolean confirmPermanent;
+
+      @Override
+      public void permissions(Side side, String title, List<UnixAttributes> current,
+            Consumer<AttributeChange> accepted) {
+         throw new AssertionError(title);
+      }
 
       @Override
       public void success(Side side, String title, String detail) {

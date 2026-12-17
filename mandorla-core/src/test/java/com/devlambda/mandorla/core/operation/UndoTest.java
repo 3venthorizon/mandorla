@@ -3,7 +3,9 @@ package com.devlambda.mandorla.core.operation;
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.fs.FileOpener;
+import com.devlambda.mandorla.core.fs.NioAttributeEditor;
 import com.devlambda.mandorla.core.fs.NioFileSource;
+import com.devlambda.mandorla.core.fs.UnixAttributes;
 import com.devlambda.mandorla.core.operation.Decision.Choice;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
@@ -46,7 +48,8 @@ class UndoTest {
    private final NioFileSource source = new NioFileSource(fs);
    private final Workspace workspace = new Workspace(new PanelModel(source, DIRECT, DIRECT),
          new PanelModel(source, DIRECT, DIRECT));
-   private final OperationService service = new OperationService(this::work, DIRECT, new MovingTrash(), prompts);
+   private final OperationService service = new OperationService(this::work, DIRECT, new MovingTrash(),
+         new NioAttributeEditor(), prompts);
    private final FileOpener ignore = f -> { };
    private final CommandRegistry registry = DefaultCommands.create(ignore);
    private boolean trashWorks = true;
@@ -376,6 +379,12 @@ class UndoTest {
       private final List<Decision> answers = new ArrayList<>();
       private final List<String> told = new ArrayList<>();
       private boolean permanent;
+
+      @Override
+      public void permissions(Side side, String title, List<UnixAttributes> current,
+            Consumer<AttributeChange> accepted) {
+         throw new AssertionError(title);
+      }
 
       @Override
       public void name(Side side, String title, String initial, Function<String, Optional<String>> problem,

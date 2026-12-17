@@ -75,6 +75,11 @@ public final class PanelModel {
       return all;
    }
 
+   /// Whether the folder is on a file system with modes, owners and groups.
+   public boolean hasUnixAttributes() {
+      return all.stream().anyMatch(e -> e.unix().isPresent());
+   }
+
    public int cursor() {
       return cursor;
    }

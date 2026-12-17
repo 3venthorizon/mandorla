@@ -4,6 +4,8 @@ import com.devlambda.mandorla.core.command.Command;
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.fs.NioFileSource;
+import com.devlambda.mandorla.core.fs.UnixAttributes;
+import com.devlambda.mandorla.core.operation.AttributeChange;
 import com.devlambda.mandorla.core.operation.Conflict;
 import com.devlambda.mandorla.core.operation.Decision;
 import com.devlambda.mandorla.core.operation.Prompts;
@@ -135,6 +137,12 @@ class ToolCommandsTest {
    private static final class Notices implements Prompts {
 
       private final List<String> titles = new ArrayList<>();
+
+      @Override
+      public void permissions(Side side, String title, List<UnixAttributes> current,
+            Consumer<AttributeChange> accepted) {
+         throw new AssertionError(title);
+      }
 
       @Override
       public void success(Side side, String title, String detail) {

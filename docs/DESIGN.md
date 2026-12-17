@@ -17,7 +17,8 @@ Mandorla is released under the MIT License, see `LICENSE`.
 ## Features
 
 ### Finding your way
-- Each panel has a breadcrumb path, sorting by name, size or date, and a history (back and forward). Folders come first.
+- Where files have a Unix mode, owner and group, a panel shows them in two more columns. With too little room for both, the owner of the file at the cursor is in the footer instead.
+- Each panel has a breadcrumb path, sorting by any column, and a history (back and forward). Folders come first.
 - A folder tree stands on each outer side and follows its panel. Both trees read from left to right.
 - Favourite folders get a star. Recent folders are remembered.
 - The **command palette** searches favourites, commands (recently used first), recent folders and the files of the active panel.
@@ -28,9 +29,12 @@ Mandorla is released under the MIT License, see `LICENSE`.
 - When a name is taken: keep both, replace, skip or stop, if wanted for all. Two folders of the same name are merged.
 - Links are copied as links and never followed.
 - **Delete** goes to the Recycle Bin. What the bin cannot take is offered as permanent deletion.
-- **Undo** takes back the latest copy, move, rename or new folder, then the one before it, for the last 50 until the app closes.
+- **Undo** takes back the latest copy, move, rename, new folder or change of permissions, then the one before it, for the last 50 until the app closes.
   - It overwrites nothing. A copy is removed only if it is unchanged and its original still exists.
   - A file that was replaced cannot be brought back, and neither can a deletion.
+- **Permissions** changes who may read, write and run, by button or by number (`750`), and the owner and group. Only on file systems that have these, so not on Windows drives.
+  - Where the marked files differ, the card says so, and they keep what they have unless it is changed. Special bits (setuid, setgid, sticky) are kept unless a fourth digit is typed. Links are passed over.
+  - It does not look into folders. Changing the owner normally needs an administrator.
 - **Compare** marks in both panels what is missing or older on the other side. It does not look into folders.
 
 ### Looking and opening
@@ -65,6 +69,7 @@ Both folders, sorting, hidden files, tree widths, the window, favourites, recent
 | F6, Mod+X | Move to the other panel |
 | F7 | New folder |
 | F8, Delete | Delete |
+| Alt+Enter | Permissions |
 | Mod+Z | Undo |
 | Space, Insert | Mark |
 | Shift+↑ ↓ Home End | Mark a range |

@@ -1,9 +1,11 @@
 package com.devlambda.mandorla.ui.view;
 
 import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.fs.UnixAttributes;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.ui.Formats;
 import com.devlambda.mandorla.ui.icon.IconSet;
+import javafx.beans.value.ObservableBooleanValue;
 import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -27,8 +29,10 @@ final class FileCell extends ListCell<FileEntry> {
    private final Label name = new Label();
    private final Label size = new Label();
    private final Label modified = new Label();
+   private final Label mode = new Label();
+   private final Label owner = new Label();
 
-   FileCell(PanelModel panel, IconSet icons) {
+   FileCell(PanelModel panel, IconSet icons, ObservableBooleanValue showMode, ObservableBooleanValue showOwner) {
       this.panel = panel;
       folderIcon = icons.icon("folder", 18);
       fileIcon = icons.icon("file", 18);
@@ -39,9 +43,13 @@ final class FileCell extends ListCell<FileEntry> {
       name.getStyleClass().add("name");
       size.getStyleClass().addAll("meta", "size");
       modified.getStyleClass().addAll("meta", "modified");
+      mode.getStyleClass().addAll("meta", "mode");
+      owner.getStyleClass().addAll("meta", "owner");
+      PanelView.showWhen(mode, showMode);
+      PanelView.showWhen(owner, showOwner);
       name.setMaxWidth(Double.MAX_VALUE);
       HBox.setHgrow(name, Priority.ALWAYS);
-      HBox content = new HBox(folderIcon, fileIcon, name, size, modified);
+      HBox content = new HBox(folderIcon, fileIcon, name, size, modified, mode, owner);
       content.getStyleClass().add("file-content");
       HBox.setHgrow(content, Priority.ALWAYS);
       row.getStyleClass().add("file-row");
@@ -72,6 +80,8 @@ final class FileCell extends ListCell<FileEntry> {
       name.setText(entry.name());
       size.setText(entry.directory() ? "" : Formats.size(entry.size()));
       modified.setText(Formats.date(entry.modified()));
+      mode.setText(entry.unix().map(UnixAttributes::symbolic).orElse(""));
+      owner.setText(entry.unix().map(Formats::owner).orElse(""));
       pseudoClassStateChanged(MARKED, panel.isMarked(entry));
       pseudoClassStateChanged(DIRECTORY, entry.directory());
       setGraphic(row);

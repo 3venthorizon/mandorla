@@ -1,5 +1,7 @@
 package com.devlambda.mandorla.core.operation;
 
+import com.devlambda.mandorla.core.fs.UnixAttributes;
+
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
@@ -21,6 +23,9 @@ sealed interface Step {
 
    /// The contents of `folder` are about to move out one by one. `twin` carries the same attributes.
    record Emptying(Path folder, Path twin, BasicFileAttributes attributes) implements Step {
+   }
+
+   record Changed(Path path, UnixAttributes before, UnixAttributes after) implements Step {
    }
 
    /// An original folder is gone because all its contents moved.

@@ -425,7 +425,8 @@
 .columns {
    -fx-min-height: 28;
    -fx-pref-height: 28;
-   -fx-padding: 0 18 0 14;
+   /* The insets of the line below count as padding too. */
+   -fx-padding: 0 8 0 4;
    -fx-spacing: 10;
    -fx-alignment: center-left;
    -fx-border-color: transparent transparent -mnd-border transparent;
@@ -459,6 +460,21 @@
    -fx-min-width: 90;
    -fx-pref-width: 90;
    -fx-alignment: center-right;
+}
+
+.mode {
+   -fx-min-width: 70;
+   -fx-pref-width: 70;
+}
+
+.owner {
+   -fx-min-width: 120;
+   -fx-pref-width: 120;
+   -fx-max-width: 120;
+}
+
+.file-row .meta.mode {
+   -fx-font-family: "Consolas", "Menlo", "monospace";
 }
 
 /* Too little room for every column: the names matter most. */
@@ -717,6 +733,12 @@
 
 .panel-view.active .disk-used {
    -fx-background-color: -mnd-accent;
+}
+
+.panel-footer .cursor-owner {
+   -fx-padding: 0 0 0 10;
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 12px;
 }
 
 .panel-footer .free {
@@ -1006,11 +1028,71 @@
 .prompt-content .text-field {
    -fx-padding: 7 10 7 10;
    -fx-text-fill: -mnd-text;
+   -fx-prompt-text-fill: -mnd-text3;
    -fx-background-color: -mnd-win;
    -fx-background-insets: 0;
    -fx-background-radius: 8;
    -fx-highlight-fill: -mnd-accent;
    -fx-highlight-text-fill: -mnd-on-accent;
+}
+
+.permissions {
+   -fx-hgap: 8;
+   -fx-vgap: 6;
+}
+
+.permissions .permission-title {
+   -fx-min-width: 40;
+   -fx-alignment: center;
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 11px;
+}
+
+.permissions .permission-name,
+.permissions .permission-mode {
+   -fx-pref-width: 150;
+}
+
+.permissions .permission-mode,
+.permissions .permission-symbols,
+.permission {
+   -fx-font-family: "Consolas", "Menlo", "monospace";
+}
+
+.permission {
+   -fx-min-width: 40;
+   -fx-pref-width: 40;
+   -fx-min-height: 30;
+   -fx-pref-height: 30;
+   -fx-padding: 0;
+   -fx-alignment: center;
+   -fx-text-fill: -mnd-text3;
+   -fx-background-color: -mnd-chrome;
+   -fx-background-insets: 0;
+   -fx-background-radius: 8;
+   -fx-border-color: transparent;
+   -fx-border-radius: 8;
+   -fx-border-width: 1.5;
+   -fx-cursor: hand;
+}
+
+.permission:hover {
+   -fx-background-color: -mnd-border;
+}
+
+.permission:selected {
+   -fx-text-fill: -mnd-on-accent;
+   -fx-background-color: -mnd-accent;
+}
+
+/* The files differ. */
+.permission:mixed {
+   -fx-text-fill: -mnd-accent;
+   -fx-background-color: -mnd-accent-soft;
+}
+
+.permission:focus-visible {
+   -fx-border-color: -mnd-text;
 }
 
 .versions {

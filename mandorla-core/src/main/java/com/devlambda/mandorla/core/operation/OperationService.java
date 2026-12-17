@@ -1,5 +1,7 @@
 package com.devlambda.mandorla.core.operation;
 
+import com.devlambda.mandorla.core.fs.AttributeEditor;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,13 +18,14 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
-/// Runs jobs on `io`. Copy, move and delete queue up one after the other; renaming and creating a folder run at
+/// Runs jobs on `io`. Copy, move and delete queue up one after the other; the others run at
 /// once, so they never wait for a long copy. Public methods and listener calls happen on the `ui` thread.
 public final class OperationService {
 
    private final Executor io;
    private final Executor ui;
    private final Trash trash;
+   private final AttributeEditor attributes;
    private final Prompts prompts;
    private final Deque<Job> queue = new ArrayDeque<>();
    private final List<Consumer<Job>> finishedListeners = new ArrayList<>();
@@ -30,10 +33,11 @@ public final class OperationService {
    private Job running;
    private CompletableFuture<Decision> pendingAnswer;
 
-   public OperationService(Executor io, Executor ui, Trash trash, Prompts prompts) {
+   public OperationService(Executor io, Executor ui, Trash trash, AttributeEditor attributes, Prompts prompts) {
       this.io = io;
       this.ui = ui;
       this.trash = trash;
+      this.attributes = attributes;
       this.prompts = prompts;
    }
 
@@ -55,7 +59,7 @@ public final class OperationService {
 
    public void start(Job job) {
       switch (job.kind()) {
-         case NEW_FOLDER, RENAME -> io.execute(() -> execute(job));
+         case NEW_FOLDER, RENAME, ATTRIBUTES -> io.execute(() -> execute(job));
          default -> enqueue(job);
       }
    }
@@ -124,6 +128,7 @@ public final class OperationService {
          case DELETE -> new Deletion(job).run(job.sources());
          case NEW_FOLDER -> createFolder(job);
          case RENAME -> rename(job);
+         case ATTRIBUTES -> new AttributeChanger(job, attributes).run();
          case UNDO -> undo(job);
          default -> throw new IllegalArgumentException(job.kind().name());
       }
@@ -147,7 +152,7 @@ public final class OperationService {
 
    private void undo(Job job) {
       if (job.original().kind() != Job.Kind.COPY) {
-         new MoveBack(job).run();
+         new MoveBack(job, new AttributeChanger(job, attributes)).run();
          return;
       }
       CopiesToRemove copies = new CopiesToRemove(job.original());

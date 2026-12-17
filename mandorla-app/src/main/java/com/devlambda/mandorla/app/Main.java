@@ -3,6 +3,7 @@ package com.devlambda.mandorla.app;
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.fs.FileSource;
+import com.devlambda.mandorla.core.fs.NioAttributeEditor;
 import com.devlambda.mandorla.core.fs.NioFileSource;
 import com.devlambda.mandorla.core.operation.CompareCommand;
 import com.devlambda.mandorla.core.operation.OperationCommands;
@@ -74,7 +75,8 @@ public final class Main extends Application {
       DesktopTools tools = new DesktopTools(preferences::editor);
       CommandRegistry registry = DefaultCommands.create(
             ToolCommands.opener(workspace, tools, prompts, io, this::onUiThread));
-      OperationService operations = new OperationService(io, this::onUiThread, trash(), prompts);
+      OperationService operations = new OperationService(io, this::onUiThread, trash(), new NioAttributeEditor(),
+            prompts);
       OperationCommands.install(registry, operations, prompts, workspace);
       CompareCommand.install(registry, workspace, prompts);
       ToolCommands.install(registry, tools, prompts, io, this::onUiThread);

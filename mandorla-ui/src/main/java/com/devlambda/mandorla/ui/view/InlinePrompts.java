@@ -1,6 +1,8 @@
 package com.devlambda.mandorla.ui.view;
 
 import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.fs.UnixAttributes;
+import com.devlambda.mandorla.core.operation.AttributeChange;
 import com.devlambda.mandorla.core.operation.Conflict;
 import com.devlambda.mandorla.core.operation.Decision;
 import com.devlambda.mandorla.core.operation.Decision.Choice;
@@ -21,6 +23,7 @@ import javafx.scene.layout.StackPane;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -110,6 +113,36 @@ public final class InlinePrompts implements Prompts {
             .getStyleClass().add("primary");
       card.option("close", "Cancel", KeyCode.ESCAPE, () -> close(side, card));
       open(side, card);
+   }
+
+   @Override
+   public void permissions(Side side, String title, List<UnixAttributes> current,
+         Consumer<AttributeChange> accepted) {
+      if (focus(side)) {
+         return;
+      }
+      PromptCard card = new PromptCard(icons, "lock", title);
+      PermissionsForm form = new PermissionsForm(current);
+      Label error = new Label();
+      error.getStyleClass().add("prompt-error");
+      card.add(form.node(), error);
+      card.setFocusTarget(form.focusTarget());
+      card.option("check", "OK", KeyCode.ENTER, () -> acceptPermissions(side, card, form, error, accepted))
+            .getStyleClass().add("primary");
+      card.option("close", "Cancel", KeyCode.ESCAPE, () -> close(side, card));
+      open(side, card);
+   }
+
+   private void acceptPermissions(Side side, PromptCard card, PermissionsForm form, Label error,
+         Consumer<AttributeChange> accepted) {
+      error.setText(form.problem().orElse(""));
+      if (form.problem().isPresent()) {
+         return;
+      }
+      close(side, card);
+      if (!form.change().isEmpty()) {
+         accepted.accept(form.change());
+      }
    }
 
    @Override

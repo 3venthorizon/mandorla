@@ -67,6 +67,7 @@ const ICON = {
    sliders: 'M4 6 L20 6 M4 12 L20 12 M4 18 L20 18 M8 4 L8 8 M15 10 L15 14 M10 16 L10 20',
    close: 'M6 6 L18 18 M18 6 L6 18',
    check: 'M5 12 L10 17 L19 7',
+   lock: 'M6 11 L18 11 L18 20 L6 20 Z M8.5 11 L8.5 8 C8.5 5.8 10 4 12 4 C14 4 15.5 5.8 15.5 8 L15.5 11',
    undo: 'M9 5 L4 10 L9 15 M4 10 L14 10 C17.3 10 20 12.2 20 15 C20 17.8 17.3 20 14 20 L10 20',
    star: 'M12 3.5 L14.6 9 L20.6 9.7 L16.2 13.8 L17.4 19.8 L12 16.8 L6.6 19.8 L7.8 13.8 L3.4 9.7 L9.4 9 Z',
    clock: 'M12 4 C16.4 4 20 7.6 20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 C4 7.6 7.6 4 12 4 Z M12 8 L12 12 L15 14',
@@ -133,6 +134,21 @@ const RIGHT = {
    ],
    cursor: 2, marked: [], footer: '6 items', free: '1.4 TB free', used: 0.31,
 };
+// A folder on Linux: rows have a mode, and the footer the owner of the file at the cursor.
+const UNIX = {
+   crumbs: ['/', 'srv'], here: 'www',
+   rows: [
+      ['d', 'html', '', 'Dec 12', 'rwxr-xr-x'], ['d', 'shared', '', 'Dec 10', 'rwxrwsr-x'],
+      ['f', 'deploy.sh', '1 KB', 'Dec 11', 'rwxr-x---'], ['f', 'index.php', '4 KB', 'Dec 12', 'rw-r--r--'],
+      ['f', 'robots.txt', '1 KB', 'Nov 30', 'rw-r--r--'],
+   ],
+   cursor: 2, marked: [], favourite: false, footer: '5 items', owner: 'deploy:www-data', free: '48 GB free', used: 0.4,
+};
+const UNIX_TREE = [
+   [0, 'drive', '/', 'open'], [1, 'folder', 'etc', 'closed'], [1, 'folder', 'home', 'closed'],
+   [1, 'folder', 'srv', 'open'], [2, 'folder', 'www', 'open', true], [3, 'folder', 'html', 'closed'],
+   [3, 'folder', 'shared', 'none'], [1, 'folder', 'usr', 'closed'], [1, 'folder', 'var', 'closed'],
+];
 const LEFT_TREE = [
    [0, 'drive', 'C:', 'open'], [1, 'folder', 'Program Files', 'closed'], [1, 'folder', 'Users', 'open'],
    [2, 'folder', 'dewald', 'open'], [3, 'folder', 'Desktop', 'closed'], [3, 'folder', 'Documents', 'closed'],
@@ -195,12 +211,16 @@ function panel(T, data, active, x, preview) {
 function list(T, data, active, inner) {
    const kids = [];
    const colY = FRAME + HEAD_H;
-   const sizeX = inner - 190, dateX = inner - 100;
+   const unix = data.rows.some((r) => r[4]);
+   const sizeX = inner - 190 - (unix ? 80 : 0), dateX = inner - 100 - (unix ? 80 : 0), modeX = inner - 85;
    kids.push(text('Name', 67, colY + 6, T, { size: 11, color: T.text3 }));
    kids.push({ type: 'vector', name: 'sorted', x: 102, y: colY + 10, path: 'M0 8 L4.5 0 L9 8 Z',
       props: { fill: T.text3, stroke: 'none' } });
    kids.push(text('Size', sizeX, colY + 6, T, { size: 11, color: T.text3, width: 70, align: 'right' }));
    kids.push(text('Modified', dateX, colY + 6, T, { size: 11, color: T.text3, width: 80, align: 'right' }));
+   if (unix) {
+      kids.push(text('Mode', modeX, colY + 6, T, { size: 11, color: T.text3 }));
+   }
    kids.push({ type: 'rectangle', name: 'rule', x: FRAME + 12, y: colY + COLS_H - 1, width: inner - 24, height: 1,
       props: { fill: T.border } });
 
@@ -221,6 +241,10 @@ function list(T, data, active, inner) {
       rk.push(text(r[1], 51, 5, T, { color: nameColor, weight: isMarked || onCursor ? 600 : 400 }));
       rk.push(text(r[2], sizeX - FRAME - 6, 6, T, { size: 12, color: metaColor, width: 70, align: 'right' }));
       rk.push(text(r[3], dateX - FRAME - 6, 6, T, { size: 12, color: metaColor, width: 80, align: 'right' }));
+      if (unix) {
+         rk.push(text(r[4], modeX - FRAME - 6, 7, T, { size: 12, font: 'Consolas', color: metaColor,
+            weight: onCursor ? 700 : 400 }));
+      }
       if (isMarked) {
          rk.unshift({ type: 'rectangle', name: 'mark', x: 4, y: 7, width: 3, height: 16,
             props: { fill: onCursor ? T.onAccent : T.marked, cornerRadius: 2 } });
@@ -261,6 +285,9 @@ function footer(T, data, active, inner) {
    }
    kids.push(text(data.footer, hasMarks ? 38 : 18, fy + 12, T, { size: 12, color: hasMarks ? T.marked : T.text3,
       weight: hasMarks ? 600 : 400 }));
+   if (data.owner) {
+      kids.push(text(data.owner, 80, fy + 12, T, { size: 12, color: T.text3 }));
+   }
    const barX = inner - 190;
    kids.push({ type: 'rectangle', name: 'disk', x: barX, y: fy + 18, width: 80, height: 5,
       props: { fill: T.border, cornerRadius: 3 } });
@@ -417,6 +444,23 @@ function card(T, side, o) {
    };
 }
 
+// Filled: allowed. Tinted: the marked files differ.
+function permissions(T) {
+   const field = (str, y) => ({ type: 'frame', name: 'field', x: 68, y: y, width: 150, height: 30,
+      props: { fill: T.win, cornerRadius: 8 }, children: [text(str, 10, 6, T)] });
+   const button = (letter, i, y, on) => ({ type: 'frame', name: 'permission/' + letter, x: 226 + i * 48, y: y, width: 40,
+      height: 30, props: { fill: on ? T.accent : T.chrome, cornerRadius: 8 },
+      children: [text(letter, 0, 6, T, { font: 'Consolas', color: on ? T.onAccent : T.text3, width: 40, align: 'center' })] });
+   const buttons = (allowed, y) => ['r', 'w', 'x'].map((l, i) => button(l, i, y, allowed.includes(l)));
+   return card(T, 'left', { icon: 'lock', title: 'Permissions of deploy.sh', height: 280, content: [
+      ...['Read', 'Write', 'Run'].map((t, i) => text(t, 226 + i * 48, 46, T, { size: 11, color: T.text3, width: 40, align: 'center' })),
+      label('Owner', 72), field('deploy', 66), ...buttons('rwx', 66),
+      label('Group', 108), field('www-data', 102), ...buttons('rx', 102),
+      label('Others', 144), ...buttons('', 138),
+      label('Mode', 180), field('750', 174), text('rwxr-x---', 226, 181, T, { font: 'Consolas', color: T.text2 })],
+      options: [option(T, 'OK', 'check', { fill: T.accent }), option(T, 'Cancel', 'close')] });
+}
+
 function palette(T, rows) {
    return {
       type: 'frame', name: 'palette results', x: (W - 420) / 2, y: 45, width: 420, height: 12 + rows.length * 32,
@@ -473,7 +517,7 @@ function windowFrame(T, name, px, py, o = {}) {
    return {
       type: 'frame', name: name, x: px, y: py, width: W, height: H, props: { fill: T.win, clip: true },
       children: [
-         topbar(T, o.searching), tree(T, LEFT_TREE, left, GAP),
+         topbar(T, o.searching), tree(T, o.leftTree || LEFT_TREE, left, GAP),
          panel(T, { ...LEFT, ...o.left }, left, PANEL_LEFT_X),
          toolbar(T, left, barX, Boolean(o.preview)),
          panel(T, { ...RIGHT, ...o.right }, !left, PANEL_RIGHT_X, o.preview),
@@ -516,6 +560,7 @@ const STATES = [
    ['Something did not work', { left: { cursor: 10 }, overlay: [card(T, 'left', { icon: 'warning', iconColor: T.danger,
       title: 'Could not be opened', height: 125, content: [label('setup.exe no longer exists', 47)],
       options: [option(T, 'Close', 'close', { fill: T.accent })] })] }],
+   ['Permissions, on Linux', { left: UNIX, leftTree: UNIX_TREE, overlay: [permissions(T)] }],
    ['Settings, light', { overlay: [settings(T)] }],
    ['Settings, dark', { overlay: [settings(T)] }, true],
 ];

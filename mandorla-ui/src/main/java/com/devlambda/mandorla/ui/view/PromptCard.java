@@ -45,7 +45,7 @@ final class PromptCard implements View {
       KeyRouter.keepKeys(root);
       root.getChildren().addAll(header, content, options);
       root.addEventFilter(KeyEvent.KEY_PRESSED, this::pressed);
-      root.addEventHandler(MouseEvent.MOUSE_PRESSED, e -> focus());
+      root.addEventHandler(MouseEvent.MOUSE_PRESSED, e -> focusUnlessInside());
    }
 
    /// Whether `target` is a control inside a card, so that its keys belong to the card.
@@ -96,6 +96,13 @@ final class PromptCard implements View {
    /// (Enter, Space) cannot answer a question that just appeared.
    void setFocusTarget(Node target) {
       focusTarget = target;
+   }
+
+   /// A click on one of several fields has already moved the keyboard there.
+   private void focusUnlessInside() {
+      if (!holds(root.getScene().getFocusOwner())) {
+         focus();
+      }
    }
 
    void focus() {

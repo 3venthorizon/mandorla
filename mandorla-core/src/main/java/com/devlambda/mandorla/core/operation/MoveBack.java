@@ -1,5 +1,6 @@
 package com.devlambda.mandorla.core.operation;
 
+import com.devlambda.mandorla.core.operation.Step.Changed;
 import com.devlambda.mandorla.core.operation.Step.Copied;
 import com.devlambda.mandorla.core.operation.Step.Created;
 import com.devlambda.mandorla.core.operation.Step.Emptying;
@@ -13,17 +14,19 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.List;
 
-/// Undoes a move, a rename or a new folder. Nothing that is now at an old place is replaced, and nothing that was
-/// added later is removed: both are reported instead.
+/// Undoes a move, a rename, a new folder or a change of attributes. Nothing that is now at an old place is
+/// replaced, and nothing that was added later is removed: both are reported instead.
 final class MoveBack {
 
    private final Job job;
    private final List<Step> steps;
    private final Transfer transfer;
+   private final AttributeChanger attributes;
 
-   MoveBack(Job job) {
+   MoveBack(Job job, AttributeChanger attributes) {
       this.job = job;
       this.steps = job.original().steps();
+      this.attributes = attributes;
       this.transfer = new Transfer(job, c -> Decision.CANCEL);
    }
 
@@ -47,6 +50,7 @@ final class MoveBack {
          case Moved moved -> attempt(moved.to(), () -> back(moved));
          case Created created -> attempt(created.folder(), () -> remove(created.folder()));
          case Emptying folder -> attempt(folder.folder(), () -> restoreAttributes(folder));
+         case Changed changed -> attempt(changed.path(), () -> attributes.restore(changed));
          case Removed removed -> attempt(removed.folder(), () -> restore(removed.folder()));
          case Copied copied -> throw new IllegalStateException("Not a move: " + copied);
       }

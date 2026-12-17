@@ -35,6 +35,7 @@ public final class DefaultCommands {
    public static final String NEW_FOLDER = "file.newFolder";
    public static final String RENAME = "file.rename";
    public static final String DELETE = "file.delete";
+   public static final String PERMISSIONS = "file.permissions";
    public static final String UNDO = "file.undo";
    public static final String VIEW = "file.view";
    public static final String EDIT = "file.edit";
@@ -79,6 +80,7 @@ public final class DefaultCommands {
       registry.register(Command.planned(NEW_FOLDER, "New folder", "folderPlus", keys("F7")));
       registry.register(Command.planned(RENAME, "Rename", "rename", keys("F2", "Shift+F6")));
       registry.register(Command.planned(DELETE, "Delete", "trash", keys("F8", "Delete")));
+      registry.register(Command.planned(PERMISSIONS, "Permissions", "lock", keys("Alt+ENTER")));
       registry.register(Command.planned(UNDO, "Undo", "undo", keys("Mod+Z")));
       registry.register(Command.planned(VIEW, "View", "view", keys("F3")));
       registry.register(Command.planned(EDIT, "Edit", "edit", keys("F4")));

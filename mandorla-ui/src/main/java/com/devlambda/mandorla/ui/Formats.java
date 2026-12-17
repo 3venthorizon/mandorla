@@ -1,5 +1,7 @@
 package com.devlambda.mandorla.ui;
 
+import com.devlambda.mandorla.core.fs.UnixAttributes;
+
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -14,6 +16,10 @@ public final class Formats {
    private static final String[] UNITS = {"KB", "MB", "GB", "TB", "PB"};
 
    private Formats() {
+   }
+
+   public static String owner(UnixAttributes attributes) {
+      return attributes.owner() + ":" + attributes.group();
    }
 
    public static String size(long bytes) {

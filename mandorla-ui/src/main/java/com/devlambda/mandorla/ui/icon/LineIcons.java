@@ -36,6 +36,8 @@ public final class LineIcons implements IconSet {
                + "C4 6.9 6.9 4 10.5 4 Z M15.5 15.5 L20 20"),
          Map.entry("refresh", "M20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 C4 7.6 7.6 4 12 4 "
                + "C14.8 4 17.2 5.4 18.6 7.6 M19 3 L19 8 L14 8"),
+         Map.entry("lock", "M6 11 L18 11 L18 20 L6 20 Z M8.5 11 L8.5 8 C8.5 5.8 10 4 12 4 C14 4 15.5 5.8 15.5 8 "
+               + "L15.5 11"),
          Map.entry("undo", "M9 5 L4 10 L9 15 M4 10 L14 10 C17.3 10 20 12.2 20 15 C20 17.8 17.3 20 14 20 L10 20"),
          Map.entry("chevRight", "M9 6 L15 12 L9 18"),
          Map.entry("chevDown", "M6 9 L12 15 L18 9"),

@@ -1,7 +1,9 @@
 package com.devlambda.mandorla.core.operation;
 
+import com.devlambda.mandorla.core.fs.UnixAttributes;
 import com.devlambda.mandorla.core.panel.Side;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -18,6 +20,9 @@ public interface Prompts {
 
    /// Like `confirm`, for what cannot be undone: must look different and not be answered by a habitual Enter.
    void confirmPermanent(Side side, String question, String detail, String action, Runnable accepted);
+
+   /// `current` holds the attributes of each file. Called back only if something is to be changed.
+   void permissions(Side side, String title, List<UnixAttributes> current, Consumer<AttributeChange> accepted);
 
    /// Tells the user that something did not work.
    void notice(Side side, String title, String detail);
