@@ -8,7 +8,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-/// Folders worth going back to: the user's favourites, and those shown recently in either panel.
+/// Folders worth going back to: the user's favourites, and those shown recently in either panel. Only on this
+/// computer, as those on a server cannot be opened without connecting first.
 public final class Places {
 
    private static final int MOST_RECENT = 30;
@@ -46,9 +47,7 @@ public final class Places {
 
    public void toggleFavourite(Path folder) {
       List<Path> changed = new ArrayList<>(favourites);
-      if (!changed.remove(folder)) {
-         changed.add(folder);
-      }
+      if (!changed.remove(folder)) changed.add(folder);
       setFavourites(changed);
    }
 
@@ -63,11 +62,10 @@ public final class Places {
 
    /// Only arriving in a folder counts, not listing it again. One that cannot be opened is forgotten.
    private void panelChanged(PanelModel panel, Change change) {
-      if (change != Change.LOCATION || panel.loading()) {
-         return;
-      }
+      if (change != Change.LOCATION || panel.loading()) return;
       Path location = panel.location();
       boolean arrived = !location.equals(shown.put(panel, location));
+      if (panel.remote()) return;
       List<Path> changed = new ArrayList<>(recent);
       if (panel.error().isPresent()) {
          changed.remove(location);

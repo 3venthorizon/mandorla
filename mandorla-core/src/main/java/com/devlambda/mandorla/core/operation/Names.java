@@ -15,21 +15,20 @@ public final class Names {
 
    /// What stops `name` from being an entry directly inside `directory`, if anything.
    public static Optional<String> problem(Path directory, String name) {
-      if (name.isBlank()) {
-         return Optional.of("Enter a name");
-      }
+      if (name.isBlank()) return Optional.of("Enter a name");
       // Windows drops a trailing dot, so the entry would end up with another name than the one typed.
-      if (name.endsWith(".")) {
-         return NOT_ALLOWED;
-      }
+      if (name.endsWith(".")) return NOT_ALLOWED;
       try {
-         Path path = directory.resolve(name);
-         // Catches separators and, on Windows, drive-relative names such as `C:x`.
-         boolean direct = directory.equals(path.getParent()) && name.equals(path.getFileName().toString());
-         return direct ? Optional.empty() : NOT_ALLOWED;
+         return isDirect(directory, name) ? Optional.empty() : NOT_ALLOWED;
       } catch (InvalidPathException e) {
          return NOT_ALLOWED;
       }
+   }
+
+   /// Catches separators and, on Windows, drive-relative names such as `C:x`.
+   static boolean isDirect(Path directory, String name) {
+      Path path = directory.resolve(name);
+      return !"..".equals(name) && directory.equals(path.getParent()) && name.equals(path.getFileName().toString());
    }
 
    /// `photo.png` → `photo (2).png`, counting up to the first unused name.

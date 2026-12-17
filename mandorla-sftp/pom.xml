@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+   <modelVersion>4.0.0</modelVersion>
+
+   <parent>
+      <groupId>com.devlambda.mandorla</groupId>
+      <artifactId>mandorla-parent</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+   </parent>
+
+   <artifactId>mandorla-sftp</artifactId>
+   <name>Mandorla SFTP</name>
+   <description>Servers over SFTP, as NIO file systems.</description>
+
+   <dependencies>
+      <dependency>
+         <groupId>com.devlambda.mandorla</groupId>
+         <artifactId>mandorla-core</artifactId>
+      </dependency>
+      <!-- The contents of sshd-common and sshd-core, which as two modules would have packages in common. -->
+      <dependency>
+         <groupId>org.apache.sshd</groupId>
+         <artifactId>sshd-osgi</artifactId>
+      </dependency>
+      <dependency>
+         <groupId>org.apache.sshd</groupId>
+         <artifactId>sshd-sftp</artifactId>
+      </dependency>
+      <!-- For Ed25519 keys. -->
+      <dependency>
+         <groupId>org.bouncycastle</groupId>
+         <artifactId>bcprov-jdk18on</artifactId>
+      </dependency>
+      <dependency>
+         <groupId>org.slf4j</groupId>
+         <artifactId>slf4j-api</artifactId>
+      </dependency>
+      <dependency>
+         <groupId>org.slf4j</groupId>
+         <artifactId>slf4j-nop</artifactId>
+      </dependency>
+      <dependency>
+         <groupId>org.junit.jupiter</groupId>
+         <artifactId>junit-jupiter</artifactId>
+         <scope>test</scope>
+      </dependency>
+   </dependencies>
+</project>

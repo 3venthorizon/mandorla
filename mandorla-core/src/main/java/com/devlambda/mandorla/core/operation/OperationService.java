@@ -89,9 +89,7 @@ public final class OperationService {
    public void cancelRunning() {
       if (running != null) {
          running.cancel();
-         if (pendingAnswer != null) {
-            pendingAnswer.complete(Decision.CANCEL);
-         }
+         if (pendingAnswer != null) pendingAnswer.complete(Decision.CANCEL);
       }
    }
 
@@ -144,9 +142,7 @@ public final class OperationService {
       Path source = job.sources().getFirst();
       Path target = job.target().resolve(job.name());
       Transfer.requireFree(source, target);
-      if (!Transfer.rename(source, target)) {
-         throw new IOException("Could not be renamed");
-      }
+      if (!Transfer.rename(source, target)) throw new IOException("Could not be renamed");
       job.steps().add(new Step.Moved(source, target, 0, false));
    }
 

@@ -72,18 +72,14 @@ final class UndoCommand {
 
    /// Checks the history again, as the key may have been pressed twice before the first press took effect.
    private void start(Side side, Job job, Set<Path> permanent) {
-      if (history.remove(job)) {
-         service.start(Job.undo(side, job, permanent));
-      }
+      if (history.remove(job)) service.start(Job.undo(side, job, permanent));
    }
 
    private void finished(Job job) {
       switch (job.kind()) {
          case UNDO -> undone(job);
          case TRASH, DELETE -> {
-            if (!job.failures().stream().map(Job.Failure::path).toList().containsAll(job.sources())) {
-               remember(job);
-            }
+            if (!job.failures().stream().map(Job.Failure::path).toList().containsAll(job.sources())) remember(job);
          }
          default -> remember(job);
       }
@@ -99,13 +95,9 @@ final class UndoCommand {
 
    private void remember(Job job) {
       boolean deletion = job.kind() == Job.Kind.TRASH || job.kind() == Job.Kind.DELETE;
-      if (!deletion && job.steps().isEmpty()) {
-         return;
-      }
+      if (!deletion && job.steps().isEmpty()) return;
       history.add(job);
-      if (history.size() > REMEMBERED) {
-         history.removeFirst();
-      }
+      if (history.size() > REMEMBERED) history.removeFirst();
    }
 
    private boolean shown(Path folder) {

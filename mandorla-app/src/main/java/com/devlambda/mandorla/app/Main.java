@@ -2,10 +2,11 @@ package com.devlambda.mandorla.app;
 
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
-import com.devlambda.mandorla.core.fs.FileSource;
+import com.devlambda.mandorla.core.fs.FileSources;
 import com.devlambda.mandorla.core.fs.NioAttributeEditor;
 import com.devlambda.mandorla.core.fs.NioFileSource;
 import com.devlambda.mandorla.core.operation.CompareCommand;
+import com.devlambda.mandorla.core.operation.LocalTrash;
 import com.devlambda.mandorla.core.operation.OperationCommands;
 import com.devlambda.mandorla.core.operation.OperationService;
 import com.devlambda.mandorla.core.operation.Trash;
@@ -13,15 +14,18 @@ import com.devlambda.mandorla.core.palette.CommandItems;
 import com.devlambda.mandorla.core.palette.FileItems;
 import com.devlambda.mandorla.core.palette.FolderItems;
 import com.devlambda.mandorla.core.palette.Palette;
+import com.devlambda.mandorla.core.palette.ServerItems;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Places;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.preview.FilePreviewer;
+import com.devlambda.mandorla.core.server.ServerCommands;
 import com.devlambda.mandorla.core.settings.Preferences;
 import com.devlambda.mandorla.core.settings.PropertiesStore;
 import com.devlambda.mandorla.core.settings.SettingsStore;
 import com.devlambda.mandorla.core.tools.ToolCommands;
+import com.devlambda.mandorla.sftp.SftpServers;
 import com.devlambda.mandorla.ui.Theme;
 import com.devlambda.mandorla.ui.WindowFrame;
 import com.devlambda.mandorla.ui.icon.IconSet;
@@ -29,6 +33,7 @@ import com.devlambda.mandorla.ui.icon.LineIcons;
 import com.devlambda.mandorla.ui.view.InlinePrompts;
 import com.devlambda.mandorla.ui.view.MainView;
 import com.devlambda.mandorla.ui.view.OperationsView;
+import com.devlambda.mandorla.ui.view.ServerCards;
 import com.devlambda.mandorla.ui.view.SettingsView;
 import com.devlambda.mandorla.ui.view.TopBar;
 import javafx.animation.PauseTransition;
@@ -55,17 +60,19 @@ import java.util.concurrent.TimeUnit;
 ///
 /// Options: `--left=DIR`, `--right=DIR`, `--active=left|right`, `--theme=light|dark` (default: what the user chose),
 /// `--keys=F7,=name,ENTER`, which presses keys (and types what follows `=`) once both panels have loaded,
-/// `--snapshot=FILE.png`, which then renders the window, saves it and exits, and `--settings=FILE`.
+/// `--snapshot=FILE.png`, which then renders the window, saves it and exits, `--settings=FILE`, and
+/// `--ssh=DIR`, the folder with the keys and known servers in place of the user's `.ssh`.
 /// Runs with `--keys` or `--snapshot` neither read nor change the user's settings unless `--settings` is given.
 public final class Main extends Application {
 
    private final ExecutorService io = Executors.newVirtualThreadPerTaskExecutor();
    private Session session;
+   private SftpServers servers;
 
    @Override
    public void start(Stage stage) {
       Map<String, String> options = getParameters().getNamed();
-      FileSource source = new NioFileSource();
+      FileSources source = new FileSources(new NioFileSource());
       PanelModel left = new PanelModel(source, io, this::onUiThread);
       PanelModel right = new PanelModel(source, io, this::onUiThread);
       Workspace workspace = new Workspace(left, right);
@@ -75,15 +82,21 @@ public final class Main extends Application {
       DesktopTools tools = new DesktopTools(preferences::editor);
       CommandRegistry registry = DefaultCommands.create(
             ToolCommands.opener(workspace, tools, prompts, io, this::onUiThread));
-      OperationService operations = new OperationService(io, this::onUiThread, trash(), new NioAttributeEditor(),
-            prompts);
+      OperationService operations = new OperationService(io, this::onUiThread,
+            new LocalTrash(trash(), source::remote), new NioAttributeEditor(), prompts);
       OperationCommands.install(registry, operations, prompts, workspace);
       CompareCommand.install(registry, workspace, prompts);
       ToolCommands.install(registry, tools, prompts, io, this::onUiThread);
+      Path home = Path.of(System.getProperty("user.home"));
+      servers = new SftpServers(Path.of(options.getOrDefault("ssh", home.resolve(".ssh").toString())));
+      ServerCommands serverCommands = new ServerCommands(servers, source, workspace, new ServerCards(prompts, icons),
+            prompts, home, io, this::onUiThread);
+      serverCommands.install(registry, () -> operations.running().isEmpty());
       CommandItems commands = new CommandItems(registry, workspace);
       Places places = new Places(workspace);
       DefaultCommands.install(registry, places);
-      Palette palette = new Palette(List.of(FolderItems.favourites(places, workspace), commands,
+      Palette palette = new Palette(List.of(FolderItems.favourites(places, workspace),
+            new ServerItems(serverCommands), commands,
             FolderItems.recent(places, workspace), new FileItems(workspace)));
       SettingsView settings = new SettingsView(registry, workspace, preferences, tools::automaticEditor, icons, io,
             this::onUiThread);
@@ -91,8 +104,8 @@ public final class Main extends Application {
             new OperationsView(operations, icons), settings, io, this::onUiThread);
 
       Scene scene = new Scene((Parent) view.node(), 1440, 900);
-      session = new Session(store(options), workspace, view, commands, places, preferences, stage, io,
-            this::onUiThread);
+      session = new Session(store(options), workspace, view, commands, places, preferences, serverCommands,
+            stage, io, this::onUiThread);
       Theme.follow(preferences, scene);
       if (options.containsKey("theme")) {
          // Only shown, as the user's own choice is what gets saved.
@@ -126,9 +139,8 @@ public final class Main extends Application {
    public void stop() throws InterruptedException {
       io.shutdownNow();
       io.awaitTermination(3, TimeUnit.SECONDS);
-      if (session != null) {
-         session.close();
-      }
+      if (session != null) session.close();
+      if (servers != null) servers.close();
    }
 
    /// Results that arrive while the app is closing are dropped: handling them could start new work.
@@ -137,9 +149,7 @@ public final class Main extends Application {
    }
 
    private void runUnlessClosing(Runnable task) {
-      if (!io.isShutdown()) {
-         task.run();
-      }
+      if (!io.isShutdown()) task.run();
    }
 
    private static Image icon(int size) {
@@ -151,9 +161,7 @@ public final class Main extends Application {
    }
 
    private static SettingsStore store(Map<String, String> options) {
-      if (options.containsKey("settings")) {
-         return new PropertiesStore(Path.of(options.get("settings")));
-      }
+      if (options.containsKey("settings")) return new PropertiesStore(Path.of(options.get("settings")));
       boolean scripted = options.containsKey("snapshot") || options.containsKey("keys");
       return scripted ? SettingsStore.NONE : new PropertiesStore(settingsFolder().resolve("settings.properties"));
    }

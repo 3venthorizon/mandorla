@@ -2,6 +2,7 @@ package com.devlambda.mandorla.core.settings;
 
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Sort;
+import com.devlambda.mandorla.core.server.Server;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -36,7 +37,7 @@ public final class PropertiesStore implements SettingsStore {
       return new Settings(panel(p, "left."), panel(p, "right."), constant(Side.class, p, "active", Side.LEFT),
             window(p), list(p.getProperty("recentCommands", "")), paths(p, "favourite."),
             paths(p, "recentFolder."), path(p.getProperty("editor")),
-            constant(Settings.Theme.class, p, "theme", Settings.Theme.SYSTEM));
+            constant(Settings.Theme.class, p, "theme", Settings.Theme.SYSTEM), servers(p));
    }
 
    /// Written beside the old file first, so that a crash cannot leave half a file.
@@ -51,6 +52,9 @@ public final class PropertiesStore implements SettingsStore {
       put(p, "recentFolder.", settings.recentFolders());
       settings.editor().ifPresent(e -> p.setProperty("editor", e.toString()));
       p.setProperty("theme", settings.theme().name());
+      for (int i = 0; i < settings.servers().size(); i++) {
+         p.setProperty("server." + i, settings.servers().get(i).toString());
+      }
       settings.window().ifPresent(w -> put(p, w));
       Files.createDirectories(file.toAbsolutePath().getParent());
       Path part = file.resolveSibling(file.getFileName() + ".part");
@@ -74,9 +78,7 @@ public final class PropertiesStore implements SettingsStore {
       OptionalDouble y = number(p, "window.y");
       double width = number(p, "window.width").orElse(0);
       double height = number(p, "window.height").orElse(0);
-      if (x.isEmpty() || y.isEmpty() || width <= 0 || height <= 0) {
-         return Optional.empty();
-      }
+      if (x.isEmpty() || y.isEmpty() || width <= 0 || height <= 0) return Optional.empty();
       return Optional.of(new Settings.Window(x.getAsDouble(), y.getAsDouble(), width, height,
             Boolean.parseBoolean(p.getProperty("window.maximized"))));
    }
@@ -95,6 +97,14 @@ public final class PropertiesStore implements SettingsStore {
          path(p.getProperty(prefix + i)).ifPresent(paths::add);
       }
       return List.copyOf(paths);
+   }
+
+   private static List<Server> servers(Properties p) {
+      List<Server> servers = new ArrayList<>();
+      for (int i = 0; p.containsKey("server." + i); i++) {
+         Server.parse(p.getProperty("server." + i)).ifPresent(servers::add);
+      }
+      return List.copyOf(servers);
    }
 
    private static List<String> list(String text) {

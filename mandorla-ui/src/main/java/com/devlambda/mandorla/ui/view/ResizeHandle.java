@@ -49,9 +49,7 @@ public final class ResizeHandle implements View {
    }
 
    private void clicked(MouseEvent event) {
-      if (event.getClickCount() == 2) {
-         resize(initialWidth);
-      }
+      if (event.getClickCount() == 2) resize(initialWidth);
    }
 
    private void resize(double width) {

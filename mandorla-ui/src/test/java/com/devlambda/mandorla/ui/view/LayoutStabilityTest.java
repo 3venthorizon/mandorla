@@ -20,6 +20,8 @@ import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Sort;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.preview.FilePreviewer;
+import com.devlambda.mandorla.core.server.Server;
+import com.devlambda.mandorla.core.server.ServerPrompts;
 import com.devlambda.mandorla.core.settings.Preferences;
 import com.devlambda.mandorla.core.settings.Settings;
 import com.devlambda.mandorla.ui.Theme;
@@ -36,6 +38,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
@@ -51,6 +54,7 @@ import java.nio.file.FileSystem;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +63,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -148,6 +153,65 @@ class LayoutStabilityTest {
       assertEquals(new Decision(Choice.KEEP_BOTH, true), first.join());
       press(root, KeyCode.R);
       assertEquals(new Decision(Choice.REPLACE, false), second.join());
+      assertTrue(root.lookupAll(".prompt-card").isEmpty());
+      return true;
+   }
+
+   @Test
+   void serversAreChosenTypedAndForgotten() throws Exception {
+      onFxThread(LayoutStabilityTest::checkServers);
+   }
+
+   private static Boolean checkServers() {
+      InlinePrompts prompts = new InlinePrompts(new LineIcons());
+      ServerCards cards = new ServerCards(prompts, new LineIcons());
+      Region root = show(workspace(), prompts);
+      Map<String, Bounds> before = bounds(root);
+      List<Server> known = List.of(new Server("amy", "web01", 22), new Server("root", "nas", 2222));
+      Function<String, Optional<String>> problem = t -> t.isEmpty() ? Optional.of("Empty") : Optional.empty();
+      List<String> chosen = new ArrayList<>();
+      List<Server> forgotten = new ArrayList<>();
+      cards.server(Side.LEFT, known, problem, chosen::add, forgotten::add);
+      assertEquals(before, bounds(root));
+      press(root, KeyCode.ENTER);
+      assertEquals("Empty", ((Label) root.lookup(".prompt-error")).getText());
+      ((Button) root.lookup(".server-forget")).fire();
+      assertEquals(List.of(known.getFirst()), forgotten);
+      press(root, KeyCode.TAB);
+      press(root, KeyCode.ENTER);
+      cards.server(Side.LEFT, List.of(), problem, chosen::add, forgotten::add);
+      ((TextField) root.getScene().getFocusOwner()).setText("eve@x");
+      press(root, KeyCode.ENTER);
+      assertEquals(List.of("root@nas:2222", "eve@x"), chosen);
+      return true;
+   }
+
+   @Test
+   void everyQuestionAboutAServerIsAnswered() throws Exception {
+      onFxThread(LayoutStabilityTest::checkServerQuestions);
+   }
+
+   private static Boolean checkServerQuestions() {
+      InlinePrompts prompts = new InlinePrompts(new LineIcons());
+      ServerCards cards = new ServerCards(prompts, new LineIcons());
+      Region root = show(workspace(), prompts);
+      List<Object> answers = new ArrayList<>();
+      ServerPrompts.Question question = new ServerPrompts.Question("Title", "Detail", "Yes", "No");
+      Runnable hide = cards.busy(Side.LEFT, "Connecting", () -> answers.add("cancelled"));
+      cards.ask(Side.LEFT, question, true, answers::add);
+      cards.secret(Side.LEFT, question, "", answers::add);
+      cards.secret(Side.LEFT, question, "", answers::add);
+      hide.run();
+      press(root, KeyCode.ENTER);
+      assertEquals(List.of(), answers, "answered by a habitual Enter");
+      press(root, KeyCode.T);
+      ((PasswordField) root.getScene().getFocusOwner()).setText("secret");
+      press(root, KeyCode.ENTER);
+      press(root, KeyCode.ESCAPE);
+      assertEquals(List.of(true, Optional.of("secret"), Optional.empty()), answers);
+      cards.busy(Side.LEFT, "Connecting", () -> answers.add("cancelled"));
+      press(root, KeyCode.ESCAPE);
+      assertEquals("cancelled", answers.getLast());
       assertTrue(root.lookupAll(".prompt-card").isEmpty());
       return true;
    }
@@ -636,9 +700,7 @@ class LayoutStabilityTest {
       for (String selector : REGIONS) {
          int i = 0;
          for (Node node : root.lookupAll(selector)) {
-            if (node.isVisible()) {
-               bounds.put(selector + "#" + i++, node.localToScene(node.getLayoutBounds()));
-            }
+            if (node.isVisible()) bounds.put(selector + "#" + i++, node.localToScene(node.getLayoutBounds()));
          }
       }
       return bounds;

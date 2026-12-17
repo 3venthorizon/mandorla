@@ -68,15 +68,11 @@ final class MoveBack {
    private void back(Moved moved) throws IOException {
       requireParent(moved.from());
       transfer.moveExactly(moved.to(), moved.from());
-      if (moved.replaced()) {
-         throw new IOException("Moved back, but the file it had replaced cannot be brought back");
-      }
+      if (moved.replaced()) throw new IOException("Moved back, but the file it had replaced cannot be brought back");
    }
 
    private static void remove(Path folder) throws IOException {
-      if (!Files.exists(folder, LinkOption.NOFOLLOW_LINKS)) {
-         return;
-      }
+      if (!Files.exists(folder, LinkOption.NOFOLLOW_LINKS)) return;
       if (!Deletion.isRealFolder(folder) || !Deletion.children(folder).isEmpty()) {
          throw new IOException("Kept, because it is not empty");
       }
@@ -85,9 +81,7 @@ final class MoveBack {
 
    private static void restore(Path folder) throws IOException {
       requireParent(folder);
-      if (!Files.isDirectory(folder, LinkOption.NOFOLLOW_LINKS)) {
-         Files.createDirectory(folder);
-      }
+      if (!Files.isDirectory(folder, LinkOption.NOFOLLOW_LINKS)) Files.createDirectory(folder);
    }
 
    private static void restoreAttributes(Emptying folder) {
@@ -97,9 +91,7 @@ final class MoveBack {
    }
 
    private static void requireParent(Path path) throws IOException {
-      if (!Files.isDirectory(path.getParent())) {
-         throw new IOException("The folder it came from no longer exists");
-      }
+      if (!Files.isDirectory(path.getParent())) throw new IOException("The folder it came from no longer exists");
    }
 
    @FunctionalInterface

@@ -11,30 +11,20 @@ enum Match {
    static Match of(String query, String text) {
       String typed = query.strip().toLowerCase(Locale.ROOT);
       Match whole = ofWord(typed, text);
-      if (whole.compareTo(INSIDE) <= 0 || typed.indexOf(' ') < 0) {
-         return whole;
-      }
+      if (whole.compareTo(INSIDE) <= 0 || typed.indexOf(' ') < 0) return whole;
       return Arrays.stream(typed.split("\\s+")).map(w -> ofWord(w, text)).max(Match::compareTo).orElse(NONE);
    }
 
    private static Match ofWord(String typed, String text) {
-      if (startsAt(typed, text, 0)) {
-         return typed.length() == text.length() ? EXACT : START;
-      }
+      if (startsAt(typed, text, 0)) return typed.length() == text.length() ? EXACT : START;
       boolean inside = false;
       for (int i = 1; i <= text.length() - typed.length(); i++) {
          boolean here = startsAt(typed, text, i);
-         if (here && isWordStart(text, i)) {
-            return WORD_START;
-         }
+         if (here && isWordStart(text, i)) return WORD_START;
          inside |= here;
       }
-      if (inOrder(typed, text, true)) {
-         return INITIALS;
-      }
-      if (inside) {
-         return INSIDE;
-      }
+      if (inOrder(typed, text, true)) return INITIALS;
+      if (inside) return INSIDE;
       return inOrder(typed, text, false) ? SCATTERED : NONE;
    }
 
@@ -48,17 +38,13 @@ enum Match {
       int next = 0;
       for (int i = 0; i < text.length() && next < typed.length(); i++) {
          boolean eligible = next > 0 && !initialsOnly || isWordStart(text, i);
-         if (eligible && Character.toLowerCase(text.charAt(i)) == typed.charAt(next)) {
-            next++;
-         }
+         if (eligible && Character.toLowerCase(text.charAt(i)) == typed.charAt(next)) next++;
       }
       return next == typed.length();
    }
 
    private static boolean isWordStart(String text, int index) {
-      if (index == 0) {
-         return true;
-      }
+      if (index == 0) return true;
       char c = text.charAt(index);
       char before = text.charAt(index - 1);
       boolean hump = Character.isUpperCase(c) && Character.isLowerCase(before);

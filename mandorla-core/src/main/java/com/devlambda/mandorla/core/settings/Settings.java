@@ -2,20 +2,22 @@ package com.devlambda.mandorla.core.settings;
 
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Sort;
+import com.devlambda.mandorla.core.server.Server;
 
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
-/// What the app remembers between runs. `recentCommands` are ids; the recent ones come latest first.
+/// What the app remembers between runs. `recentCommands` are ids; they, the recent folders and the servers come
+/// latest first.
 /// `editor` is a program, or empty to let the app find one.
 public record Settings(Panel left, Panel right, Side active, Optional<Window> window,
       List<String> recentCommands, List<Path> favourites, List<Path> recentFolders,
-      Optional<Path> editor, Theme theme) {
+      Optional<Path> editor, Theme theme, List<Server> servers) {
 
    public static final double DEFAULT_TREE_WIDTH = 212;
    public static final Settings DEFAULT = new Settings(Panel.DEFAULT, Panel.DEFAULT, Side.LEFT, Optional.empty(),
-         List.of(), List.of(), List.of(), Optional.empty(), Theme.SYSTEM);
+         List.of(), List.of(), List.of(), Optional.empty(), Theme.SYSTEM, List.of());
 
    public Panel panel(Side side) {
       return side == Side.LEFT ? left : right;

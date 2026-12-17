@@ -9,17 +9,19 @@ What the app does is in `DESIGN.md`, how it looks in `UI-DESIGN.md`.
 ```
 mandorla-core   models, file access, commands; no JavaFX, no OS code
 mandorla-ui     JavaFX views, icons, themes (CSS); depends on core
+mandorla-sftp   servers over SFTP, with Apache MINA SSHD; depends on core
 mandorla-app    main(): the composition root that picks every implementation
 ```
 
-Dependencies point one way: `app → ui → core`. Core is tested without a toolkit, on in-memory file systems (jimfs).
+Dependencies point one way: `app → ui → core` and `app → sftp → core`. Core is tested without a toolkit, on in-memory file systems (jimfs).
 
 ## Replaceable parts (the seams)
 
 | Seam | Contract | Current implementation | Typical replacement |
 |---|---|---|---|
-| Where entries come from | `core.fs.FileSource` | `NioFileSource` (any NIO `FileSystem`) | archive, remote or test source |
-| Mode, owner and group | `core.fs.AttributeEditor` changes them; `FileSource` lists them in `FileEntry.unix`, empty where there are none | `NioAttributeEditor` (the `unix` view of the JDK) | remote files |
+| Where entries come from | `core.fs.FileSource` | `FileSources`, which picks the source by the file system of a path: `NioFileSource` for this computer, `sftp.RemoteFileSource` per server | archive or test source |
+| Servers | `core.server.Servers` connects and sets up keys, asking through `SignIn` | `sftp.SftpServers`; `core.server.ServerCommands` holds the dialogue with the user | another protocol |
+| Mode, owner and group | `core.fs.AttributeEditor` changes them; `FileSource` lists them in `FileEntry.unix`, empty where there are none | `NioAttributeEditor` (the `unix` view of the JDK) | – |
 | Opening a file | `core.fs.FileOpener` | `ToolCommands.opener`, which uses `core.tools.Tools` and reports failures | "open with" |
 | Default program, editor and terminal | `core.tools.Tools` | `app.DesktopTools` (`app.WindowsShell` opens like Explorer; the one chosen in the settings, else VS Code, else Notepad; Windows Terminal; on Linux the first usual editor and terminal found) | an internal editor |
 | Preview of a file | `core.preview.Previewer` → `Preview` (text, picture, folder, none) | `FilePreviewer`; shown by `ui.view.PreviewView` | more kinds, such as PDF |
@@ -30,7 +32,7 @@ Dependencies point one way: `app → ui → core`. Core is tested without a tool
 | Copy, move, delete, rename | `core.operation.Job` run by `OperationService` | `Transfer` (NIO) | another engine, more job kinds |
 | Undo | `core.operation.Step`: each job records what it really did, in order | `UndoCommand` keeps the last 50 jobs until the app closes; `MoveBack` takes moves and changed attributes back, `CopiesToRemove` picks the copies that may go (unchanged, original still there) | redo, undo after a restart |
 | Questions to the user | `core.operation.Prompts` | `ui.view.InlinePrompts` (a card over the panel) | fixed answers in tests |
-| Trash | `core.operation.Trash`; must fail rather than delete permanently, and says beforehand what it cannot take (that is offered as permanent deletion) | `app.DesktopTrash`, guarded on Windows by `app.RecycleBin`; on Linux `app.GioTrash`, which uses the `gio` command | another OS trash |
+| Trash | `core.operation.Trash`; must fail rather than delete permanently, and says beforehand what it cannot take (that is offered as permanent deletion) | `app.DesktopTrash`, guarded on Windows by `app.RecycleBin`; on Linux `app.GioTrash`, which uses the `gio` command; `LocalTrash` keeps files on servers away from it | another OS trash |
 | Remembered state | `core.settings.Settings` (records) in a `SettingsStore` | `PropertiesStore`; `app.Session` restores and saves | JSON, registry |
 | Keys | `core.command.KeyChord` (toolkit-free) | parsed from `"Mod+Shift+P"` | keymap file |
 | Icons | `ui.icon.IconSet` | `LineIcons` (stroke icons from the mockup) | another icon set |
@@ -55,10 +57,23 @@ The active panel's 3px frame is always reserved (the inactive panel has a frame 
 
 Listing a folder runs on the injected I/O executor (virtual threads). Results are applied on the UI executor. A generation counter drops results that arrive after a newer request.
 
+Reading the free space can be slow too, so `PanelModel` does it together with the listing.
+
+## Servers
+
+A server is an NIO `FileSystem` (`sftp.RemoteFileSystem`), so `Transfer`, `Deletion`, undo, the preview and `NioAttributeEditor` work on it without knowing. It is our own rather than the one of MINA SSHD, whose paths fail when those of two servers are compared, do not resolve links, know no free space, and end with their connection.
+
+- `RemoteFileSystem` stays the same object for a server while the app runs, whatever happens to the connection. Paths in the undo list therefore stay valid. Before each request `Connection` signs in again if the connection was lost.
+- SFTP reports nearly every problem as "failure". `RemoteProvider` looks closer, and throws the exception that NIO prescribes.
+- Moving needs the `posix-rename` extension of OpenSSH. Without it, or between two disks of the server, the file is copied.
+- Owner and group come as numbers; their names are read from the line for people that a listing also has. If that line is not as expected, the numbers are shown.
+- Names for `chown` are put in single quotes after `--`. Nothing else is ever run on the server.
+- MINA SSHD 2 has no module descriptors, which jpackage needs. Ours are in `packaging/modules`, and `BuildInstaller` adds them to copies of the jars. Its Ed25519 needs Bouncy Castle.
+
 ## Installer
 
 jpackage only builds for the system it runs on. The last part of the version is the number of commits, so a newer build replaces an installed one.
 
-**Windows:** `java packaging/BuildInstaller.java`, run from the project folder, builds `dist/Mandorla Commander-<version>.exe` with jpackage and WiX 3 (downloaded into `.tools/` the first time). It shows the license, installs for the current user and brings its own Java. The icon is drawn by `packaging/DrawIcon.java`. `packaging/legal/javafx` holds the license notices of JavaFX, which its jars lack; the build stops when they are for another version than the one in `pom.xml`. `packaging/installer.wxi` is what we add to the description that jpackage uses: it offers the folder of the installed version again, and removes the old files before Windows Installer does, which reports an error for each file on some drives.
+**Windows:** `java packaging/BuildInstaller.java`, run from the project folder, builds `dist/Mandorla Commander-<version>.exe` with jpackage and WiX 3 (downloaded into `.tools/` the first time). It shows the license, installs for the current user and brings its own Java. The icon is drawn by `packaging/DrawIcon.java`. The license notices of the libraries come from their jars, except for JavaFX, whose jars lack them: those are in `packaging/legal`, and the build stops when they are for another version than the one in `pom.xml`. `packaging/installer.wxi` is what we add to the description that jpackage uses: it offers the folder of the installed version again, and removes the old files before Windows Installer does, which reports an error for each file on some drives.
 
 **Linux:** `java packaging/BuildInstaller.java linux` builds a `.deb`, an `.rpm` and a `.tar.gz` (x64) into `dist`, in a Podman container described by `packaging/linux/Containerfile`. It works on a copy of the project and runs all tests there too. On Linux itself, the command without `linux` does the same without a container, but needs `fakeroot`, `rpm` and a display. The app goes into `/opt/mandorla`. The container is an older Ubuntu on purpose, because newer systems understand its package names but not the other way round. JavaFX needs GTK 3, which jpackage cannot see, so `BuildInstaller` lists what the packages depend on.

@@ -114,9 +114,7 @@ class ToolCommandsTest {
 
       @Override
       public void open(Path file) throws IOException {
-         if (broken) {
-            throw new IOException("no program");
-         }
+         if (broken) throw new IOException("no program");
          started.add("open " + file);
       }
 
@@ -127,9 +125,7 @@ class ToolCommandsTest {
 
       @Override
       public void openTerminal(Path folder) throws IOException {
-         if (broken) {
-            throw new IOException("no terminal");
-         }
+         if (broken) throw new IOException("no terminal");
          started.add(folder.toString());
       }
    }

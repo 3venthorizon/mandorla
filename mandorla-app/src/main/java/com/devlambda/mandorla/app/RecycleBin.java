@@ -45,15 +45,11 @@ final class RecycleBin {
    /// Why the bin would not keep `path`; empty only when it is certain that it will.
    static Optional<String> objection(Path path) throws IOException {
       Optional<String> volume = volumeId(path);
-      if (volume.isEmpty()) {
-         return Optional.of(MISSING);
-      }
+      if (volume.isEmpty()) return Optional.of(MISSING);
       String settings = EXPLORER + volume.get();
       OptionalInt off = number(CURRENT_USER, settings, "NukeOnDelete");
       OptionalInt capacity = number(CURRENT_USER, settings, "MaxCapacity");
-      if (off.isEmpty() || capacity.isEmpty()) {
-         return Optional.of(MISSING);
-      }
+      if (off.isEmpty() || capacity.isEmpty()) return Optional.of(MISSING);
       if (off.getAsInt() != 0 || number(CURRENT_USER, POLICIES, "NoRecycleFiles").orElse(0) != 0
             || number(LOCAL_MACHINE, POLICIES, "NoRecycleFiles").orElse(0) != 0) {
          return Optional.of("The Recycle Bin is turned off for this drive");

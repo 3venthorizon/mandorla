@@ -1,0 +1,15 @@
+# A real server for OpenSshTest. From the project folder:
+#    podman build --tag mandorla-openssh mandorla-sftp/src/test/openssh
+#    podman run --detach --rm --name mandorla-openssh --publish 127.0.0.1:2222:22 \
+#       --tmpfs /mnt/other:mode=1777 --tmpfs /mnt/full:mode=1777,size=1m mandorla-openssh
+#    MANDORLA_OPENSSH=127.0.0.1:2222 ./mvnw -pl mandorla-sftp -am verify
+#    podman stop mandorla-openssh
+FROM docker.io/library/debian:13
+
+RUN apt-get update -qq && apt-get install -y -qq openssh-server >/dev/null && mkdir -p /run/sshd \
+ && useradd --create-home --shell /bin/bash amy && usermod --append --groups www-data amy \
+ && useradd --create-home --shell /bin/bash only \
+ && printf 'amy:secret\nonly:secret\nroot:secret\n' | chpasswd \
+ && printf 'PermitRootLogin yes\nMatch User only\n   ForceCommand internal-sftp\n' >> /etc/ssh/sshd_config
+
+CMD ["/usr/sbin/sshd", "-D", "-e"]

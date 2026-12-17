@@ -194,6 +194,33 @@ class OperationTest {
    }
 
    @Test
+   void aNameCannotLeadOutOfTheFolderOnAnotherSystem() throws IOException {
+      FileSystem windows = Jimfs.newFileSystem(Configuration.windows());
+      Path target = Files.createDirectories(windows.getPath("C:\\home\\in"));
+      for (String name : List.of("..\\evil.txt", "in\\evil.txt", "C:evil.txt", "fine.txt")) {
+         write(fs, "/a/" + name, "1");
+      }
+      open("/a", "/b");
+      workspace.active().setShowHidden(true);
+      workspace.active().markAll();
+      List<Path> sources = workspace.active().selection().stream().map(FileEntry::path).toList();
+      service.start(Job.copy(Side.LEFT, sources, target));
+      assertEquals(3, jobs.getFirst().failures().size());
+      try (Stream<Path> all = Files.walk(windows.getPath("C:\\home"))) {
+         assertEquals(List.of("fine.txt"), all.filter(Files::isRegularFile).map(p -> p.getFileName().toString())
+               .toList());
+      }
+   }
+
+   @Test
+   void linksKeepTheirGoalOnAnotherFileSystem() throws IOException {
+      Files.createSymbolicLink(fs.getPath("/a/link"), fs.getPath("../gone/x"));
+      service.start(Job.copy(Side.LEFT, List.of(fs.getPath("/a/link")), other.getPath("/b")));
+      assertEquals("../gone/x", Files.readSymbolicLink(other.getPath("/b/link")).toString());
+      assertEquals(List.of(), jobs.getFirst().failures());
+   }
+
+   @Test
    void renameRefusesAnExistingName() throws IOException {
       write(fs, "/a/one", "1");
       write(fs, "/a/two", "2");
@@ -347,9 +374,7 @@ class OperationTest {
 
       @Override
       public void confirmPermanent(Side side, String question, String detail, String action, Runnable accepted) {
-         if (confirmPermanent) {
-            accepted.run();
-         }
+         if (confirmPermanent) accepted.run();
       }
 
       @Override
@@ -360,9 +385,7 @@ class OperationTest {
 
       @Override
       public void confirm(Side side, String question, String detail, String action, Runnable accepted) {
-         if (confirm) {
-            accepted.run();
-         }
+         if (confirm) accepted.run();
       }
 
       @Override

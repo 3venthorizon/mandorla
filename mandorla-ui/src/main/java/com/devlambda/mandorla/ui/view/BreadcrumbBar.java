@@ -47,9 +47,7 @@ public final class BreadcrumbBar implements View {
    }
 
    private void changed(PanelModel source, Change change) {
-      if (change == Change.LOCATION) {
-         rebuild();
-      }
+      if (change == Change.LOCATION) rebuild();
    }
 
    private void rebuild() {
@@ -57,10 +55,8 @@ public final class BreadcrumbBar implements View {
       chain.clear();
       crumbs.clear();
       Path location = panel.location();
-      if (location == null) {
-         return;
-      }
-      root.getChildren().add(icons.icon("drive", 16));
+      if (location == null) return;
+      root.getChildren().add(icons.icon(panel.remote() ? "server" : "drive", 16));
       for (Path p = location; p != null; p = p.getParent()) {
          chain.addFirst(p);
       }
@@ -80,9 +76,7 @@ public final class BreadcrumbBar implements View {
    }
 
    private void fit() {
-      if (root.getWidth() <= 0 || crumbs.isEmpty()) {
-         return;
-      }
+      if (root.getWidth() <= 0 || crumbs.isEmpty()) return;
       root.applyCss();
       crumbs.forEach(c -> show(c, true));
       show(ellipsis, false);
@@ -96,9 +90,7 @@ public final class BreadcrumbBar implements View {
    private HBox segment(Button button, boolean separated) {
       HBox segment = new HBox(button);
       segment.getStyleClass().add("segment");
-      if (separated) {
-         segment.getChildren().addFirst(icons.icon("chevRight", 12));
-      }
+      if (separated) segment.getChildren().addFirst(icons.icon("chevRight", 12));
       return segment;
    }
 
@@ -119,12 +111,7 @@ public final class BreadcrumbBar implements View {
       node.setManaged(visible);
    }
 
-   private static String label(Path path) {
-      if (path.getFileName() != null) {
-         return path.getFileName().toString();
-      }
-      String root = path.toString();
-      return root.length() > 1 && (root.endsWith("\\") || root.endsWith("/")) ? root.substring(0, root.length() - 1)
-            : root;
+   private String label(Path path) {
+      return path.getFileName() == null ? panel.source().rootName(path) : path.getFileName().toString();
    }
 }

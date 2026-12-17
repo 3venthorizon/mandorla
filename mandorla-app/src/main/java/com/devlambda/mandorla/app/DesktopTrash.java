@@ -27,13 +27,9 @@ final class DesktopTrash implements Trash {
 
    @Override
    public void moveToTrash(Path path) throws IOException {
-      if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
-         throw new NoSuchFileException(path.toString());
-      }
+      if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) throw new NoSuchFileException(path.toString());
       Optional<String> objection = WINDOWS ? RecycleBin.objection(path) : Optional.empty();
-      if (objection.isPresent()) {
-         throw new IOException(objection.get());
-      }
+      if (objection.isPresent()) throw new IOException(objection.get());
       if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.MOVE_TO_TRASH)) {
          throw new IOException("No trash available on this system");
       }

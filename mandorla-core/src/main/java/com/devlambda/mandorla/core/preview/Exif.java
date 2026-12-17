@@ -26,9 +26,7 @@ final class Exif {
    }
 
    private static int rotation(ByteBuffer jpeg) {
-      if (jpeg.getShort(0) != (short) 0xFFD8) {
-         return 0;
-      }
+      if (jpeg.getShort(0) != (short) 0xFFD8) return 0;
       int segment = 2;
       int marker = jpeg.getShort(segment) & 0xFFFF;
       while (marker > 0xFF00 && marker != START_OF_SCAN) {
@@ -47,9 +45,7 @@ final class Exif {
       int entries = tiff.getShort(directory) & 0xFFFF;
       for (int i = 0; i < entries; i++) {
          int entry = directory + 2 + i * ENTRY_SIZE;
-         if (tiff.getShort(entry) == ORIENTATION) {
-            return tiff.getShort(entry + 8);
-         }
+         if (tiff.getShort(entry) == ORIENTATION) return tiff.getShort(entry + 8);
       }
       return 1;
    }

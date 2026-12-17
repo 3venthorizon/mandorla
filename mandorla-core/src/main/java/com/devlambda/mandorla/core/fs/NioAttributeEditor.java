@@ -19,9 +19,7 @@ public final class NioAttributeEditor implements AttributeEditor {
 
    /// Empty where the file system has no such attributes, as on Windows. Of a link, these are its own.
    static Optional<UnixAttributes> find(Path path) throws IOException {
-      if (!path.getFileSystem().supportedFileAttributeViews().contains(VIEW)) {
-         return Optional.empty();
-      }
+      if (!path.getFileSystem().supportedFileAttributeViews().contains(VIEW)) return Optional.empty();
       Map<String, Object> values = Files.readAttributes(path, VIEW + ":mode,owner,group", LinkOption.NOFOLLOW_LINKS);
       return Optional.of(new UnixAttributes((int) values.get("mode"), ((Principal) values.get("owner")).getName(),
             ((Principal) values.get("group")).getName()));

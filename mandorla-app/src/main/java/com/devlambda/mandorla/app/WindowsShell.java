@@ -82,9 +82,7 @@ final class WindowsShell {
             // Lets the user choose a program, as Explorer does.
             result.complete(error == NO_DEFAULT_PROGRAM ? execute(file, "openas") : error);
          } finally {
-            if (initialized) {
-               UNINITIALIZE.invokeExact();
-            }
+            if (initialized) UNINITIALIZE.invokeExact();
          }
       } catch (Throwable e) {
          result.completeExceptionally(e);

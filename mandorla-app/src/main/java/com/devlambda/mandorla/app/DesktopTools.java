@@ -63,9 +63,7 @@ final class DesktopTools implements Tools {
 
    /// The editor that `edit` uses when none is chosen.
    String automaticEditor() {
-      if (visualStudioCode().isPresent()) {
-         return "Visual Studio Code";
-      }
+      if (visualStudioCode().isPresent()) return "Visual Studio Code";
       return WINDOWS ? "Notepad" : "Text editor";
    }
 
@@ -73,9 +71,7 @@ final class DesktopTools implements Tools {
    /// meaning of their own.
    @Override
    public void openTerminal(Path folder) throws IOException {
-      if (!Files.isDirectory(folder)) {
-         throw new NoSuchFileException(folder.toString());
-      }
+      if (!Files.isDirectory(folder)) throw new NoSuchFileException(folder.toString());
       if (MAC) {
          start(folder, List.of("open", "-a", "Terminal"), List.of("."));
       } else if (WINDOWS) {

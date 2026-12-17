@@ -41,9 +41,7 @@ final class CopiesToRemove {
             .filter(p -> !folders.contains(p.getParent()))
             .filter(p -> Files.exists(p, LinkOption.NOFOLLOW_LINKS))
             .forEach(p -> sort(p, removable));
-      if (removable.isEmpty() && kept.isEmpty() && !created.isEmpty()) {
-         kept.put(created.getFirst(), "No longer exists");
-      }
+      if (removable.isEmpty() && kept.isEmpty() && !created.isEmpty()) kept.put(created.getFirst(), "No longer exists");
    }
 
    List<Path> removable() {
@@ -58,9 +56,7 @@ final class CopiesToRemove {
    /// Adds to `into` what may go of `path`. Returns whether that is all of it.
    private boolean sort(Path path, List<Path> into) {
       try {
-         if (folders.contains(path) && Deletion.isRealFolder(path)) {
-            return sortFolder(path, into);
-         }
+         if (folders.contains(path) && Deletion.isRealFolder(path)) return sortFolder(path, into);
          Optional<String> objection = objection(path);
          objection.ifPresentOrElse(reason -> kept.put(path, reason), () -> into.add(path));
          return objection.isEmpty();
@@ -82,12 +78,8 @@ final class CopiesToRemove {
 
    private Optional<String> objection(Path path) throws IOException {
       Copied copy = copies.get(path);
-      if (copy == null) {
-         return Optional.of("Added after copying, so it was kept");
-      }
-      if (copy.replaced()) {
-         return Optional.of("Kept, because the file it replaced cannot be brought back");
-      }
+      if (copy == null) return Optional.of("Added after copying, so it was kept");
+      if (copy.replaced()) return Optional.of("Kept, because the file it replaced cannot be brought back");
       BasicFileAttributes now = Transfer.read(path);
       if (now.isDirectory() || now.size() != copy.size() || !now.lastModifiedTime().equals(copy.modified())) {
          return Optional.of("Changed after copying, so it was kept");

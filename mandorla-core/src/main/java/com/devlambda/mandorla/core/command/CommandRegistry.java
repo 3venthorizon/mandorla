@@ -14,9 +14,7 @@ public final class CommandRegistry {
    /// A later command replaces an earlier one with the same id, and takes over its keys.
    public void register(Command command) {
       Command previous = byId.put(command.id(), command);
-      if (previous != null) {
-         previous.keys().forEach(byKey::remove);
-      }
+      if (previous != null) previous.keys().forEach(byKey::remove);
       command.keys().forEach(k -> byKey.put(k, command));
    }
 

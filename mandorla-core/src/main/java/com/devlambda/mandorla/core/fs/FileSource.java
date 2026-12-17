@@ -13,6 +13,23 @@ public interface FileSource {
 
    Optional<Space> space(Path path);
 
+   /// What the user knows a root as: `C:` for `C:\`.
+   default String rootName(Path root) {
+      String name = root.toString();
+      boolean separated = name.length() > 1 && name.endsWith(root.getFileSystem().getSeparator());
+      return separated ? name.substring(0, name.length() - 1) : name;
+   }
+
+   /// Whether the path is on another computer, where the programs and the trash of this one cannot reach it.
+   default boolean remote(Path path) {
+      return false;
+   }
+
+   /// `listener` runs when `roots` has another result.
+   default void onRootsChanged(Runnable listener) {
+      return;
+   }
+
    record Space(long total, long free) {
 
       public double usedFraction() {

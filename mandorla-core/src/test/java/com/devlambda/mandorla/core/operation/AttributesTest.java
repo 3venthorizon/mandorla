@@ -102,9 +102,7 @@ class AttributesTest {
 
       @Override
       public void setOwner(Path path, String owner) throws IOException {
-         if (refused.contains(path)) {
-            throw new IOException("refused");
-         }
+         if (refused.contains(path)) throw new IOException("refused");
          put(path, new UnixAttributes(read(path).mode() & 01777, owner, read(path).group()));
       }
 

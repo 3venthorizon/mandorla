@@ -149,9 +149,7 @@ public final class Job {
 
    /// An interrupt (the app is closing) counts as cancelling, otherwise every remaining file would fail in turn.
    void checkCancelled() {
-      if (cancelled || Thread.currentThread().isInterrupted()) {
-         throw new CancellationException();
-      }
+      if (cancelled || Thread.currentThread().isInterrupted()) throw new CancellationException();
    }
 
    void addTotal(long amount) {

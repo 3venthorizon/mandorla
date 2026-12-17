@@ -20,9 +20,7 @@ public record KeyChord(String key, boolean mod, boolean shift, boolean alt) {
             default -> key = part.trim().toUpperCase(Locale.ROOT);
          }
       }
-      if (key == null) {
-         throw new IllegalArgumentException("No key in chord: " + text);
-      }
+      if (key == null) throw new IllegalArgumentException("No key in chord: " + text);
       return new KeyChord(key, mod, shift, alt);
    }
 

@@ -36,15 +36,9 @@ public final class FilePreviewer implements Previewer {
 
    @Override
    public Preview preview(FileEntry entry) throws IOException {
-      if (entry.directory()) {
-         return new Preview.Folder(source.list(entry.path()).size());
-      }
-      if (!Files.isRegularFile(entry.path())) {
-         return new Preview.None("No preview");
-      }
-      if (isOnlineOnly(entry.path())) {
-         return new Preview.None("Only available online");
-      }
+      if (entry.directory()) return new Preview.Folder(source.list(entry.path()).size());
+      if (!Files.isRegularFile(entry.path())) return new Preview.None("No preview");
+      if (isOnlineOnly(entry.path())) return new Preview.None("Only available online");
       try (InputStream in = Files.newInputStream(entry.path())) {
          return preview(entry, in);
       }
@@ -52,16 +46,12 @@ public final class FilePreviewer implements Previewer {
 
    private static Preview preview(FileEntry entry, InputStream in) throws IOException {
       byte[] start = in.readNBytes(MOST_TEXT);
-      if (start.length == 0) {
-         return new Preview.None("Empty file");
-      }
+      if (start.length == 0) return new Preview.None("Empty file");
       if (isPicture(start, entry.name())) {
          return entry.size() > BIGGEST_PICTURE ? new Preview.None("Too large to preview") : picture(start, in);
       }
       Charset charset = charset(start);
-      if (charset == null) {
-         return new Preview.None("No preview");
-      }
+      if (charset == null) return new Preview.None("No preview");
       return new Preview.Text(lines(new String(start, charset)), in.read() < 0);
    }
 
@@ -79,21 +69,13 @@ public final class FilePreviewer implements Previewer {
 
    /// Null if this is not text.
    private static Charset charset(byte[] b) {
-      if (startsWith(b, 0xFF, 0xFE) || startsWith(b, 0xFE, 0xFF)) {
-         return StandardCharsets.UTF_16;
-      }
+      if (startsWith(b, 0xFF, 0xFE) || startsWith(b, 0xFE, 0xFF)) return StandardCharsets.UTF_16;
       int control = 0;
       for (byte c : b) {
-         if (c == 0) {
-            return null;
-         }
-         if (c > 0 && c < 32 && c != ESCAPE && "\t\n\r\f".indexOf(c) < 0) {
-            control++;
-         }
+         if (c == 0) return null;
+         if (c > 0 && c < 32 && c != ESCAPE && "\t\n\r\f".indexOf(c) < 0) control++;
       }
-      if (control > b.length / 100) {
-         return null;
-      }
+      if (control > b.length / 100) return null;
       return isUtf8(b) ? StandardCharsets.UTF_8 : Charset.forName("windows-1252");
    }
 
@@ -110,9 +92,7 @@ public final class FilePreviewer implements Previewer {
 
    private static boolean startsWith(byte[] b, int... expected) {
       for (int i = 0; i < expected.length; i++) {
-         if (i >= b.length || (b[i] & 0xFF) != expected[i]) {
-            return false;
-         }
+         if (i >= b.length || (b[i] & 0xFF) != expected[i]) return false;
       }
       return true;
    }

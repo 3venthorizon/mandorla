@@ -34,34 +34,24 @@ final class AttributeChanger {
       AttributeChange change = job.change();
       try {
          apply(path, before, change.owner().orElse(before.owner()), change.group().orElse(before.group()));
-         if (change.changesMode()) {
-            editor.setMode(path, change.applyTo(before.mode()));
-         }
+         if (change.changesMode()) editor.setMode(path, change.applyTo(before.mode()));
       } finally {
          // Also after a failure, as a part may have been changed.
          UnixAttributes after = editor.read(path);
-         if (!after.equals(before)) {
-            job.steps().add(new Step.Changed(path, before, after));
-         }
+         if (!after.equals(before)) job.steps().add(new Step.Changed(path, before, after));
       }
    }
 
    void restore(Step.Changed step) throws IOException {
       UnixAttributes now = editor.read(step.path());
-      if (!now.equals(step.after())) {
-         throw new IOException("Kept, because its permissions were changed again");
-      }
+      if (!now.equals(step.after())) throw new IOException("Kept, because its permissions were changed again");
       apply(step.path(), now, step.before().owner(), step.before().group());
       editor.setMode(step.path(), step.before().mode());
    }
 
    /// To be followed by the mode: changing the owner or group clears the setuid and setgid bits.
    private void apply(Path path, UnixAttributes now, String owner, String group) throws IOException {
-      if (!group.equals(now.group())) {
-         editor.setGroup(path, group);
-      }
-      if (!owner.equals(now.owner())) {
-         editor.setOwner(path, owner);
-      }
+      if (!group.equals(now.group())) editor.setGroup(path, group);
+      if (!owner.equals(now.owner())) editor.setOwner(path, owner);
    }
 }

@@ -23,9 +23,7 @@ public final class Formats {
    }
 
    public static String size(long bytes) {
-      if (bytes < 1024) {
-         return bytes + " B";
-      }
+      if (bytes < 1024) return bytes + " B";
       double value = bytes / 1024.0;
       int unit = 0;
       while (value >= 1024 && unit < UNITS.length - 1) {

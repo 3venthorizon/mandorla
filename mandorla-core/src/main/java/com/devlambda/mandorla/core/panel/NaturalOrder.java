@@ -21,16 +21,12 @@ public final class NaturalOrder implements Comparator<String> {
             int endA = digitsEnd(a, i);
             int endB = digitsEnd(b, j);
             int result = compareNumbers(a.substring(i, endA), b.substring(j, endB));
-            if (result != 0) {
-               return result;
-            }
+            if (result != 0) return result;
             i = endA;
             j = endB;
          } else {
             int result = Character.compare(Character.toLowerCase(ca), Character.toLowerCase(cb));
-            if (result != 0) {
-               return result;
-            }
+            if (result != 0) return result;
             i++;
             j++;
          }

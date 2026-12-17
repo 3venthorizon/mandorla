@@ -92,16 +92,12 @@ public final class PaletteView implements View {
 
    /// To be told of every press in the window: one outside the palette closes it, and still does what it does.
    void pressedAnywhere(MouseEvent event) {
-      if (layer.isVisible() && !contains(event.getTarget())) {
-         close();
-      }
+      if (layer.isVisible() && !contains(event.getTarget())) close();
    }
 
    private boolean contains(Object target) {
       for (Node n = target instanceof Node node ? node : null; n != null; n = n.getParent()) {
-         if (n == box || n == list) {
-            return true;
-         }
+         if (n == box || n == list) return true;
       }
       return false;
    }
@@ -119,9 +115,7 @@ public final class PaletteView implements View {
 
    /// Focus that moved elsewhere in the window closes the palette; switching to another window does not.
    private void focusChanged(boolean focused) {
-      if (!focused && layer.isVisible() && field.getScene().getFocusOwner() != field) {
-         hide();
-      }
+      if (!focused && layer.isVisible() && field.getScene().getFocusOwner() != field) hide();
    }
 
    private void search() {
@@ -142,16 +136,12 @@ public final class PaletteView implements View {
    /// Moves the selection by one row, from either end to the other.
    private void step(int direction) {
       int size = list.getItems().size();
-      if (size > 0) {
-         select(Math.floorMod(list.getSelectionModel().getSelectedIndex() + direction, size));
-      }
+      if (size > 0) select(Math.floorMod(list.getSelectionModel().getSelectedIndex() + direction, size));
    }
 
    private void page(int direction) {
       int last = list.getItems().size() - 1;
-      if (last >= 0) {
-         select(Math.clamp(list.getSelectionModel().getSelectedIndex() + direction * MOST_ROWS, 0, last));
-      }
+      if (last >= 0) select(Math.clamp(list.getSelectionModel().getSelectedIndex() + direction * MOST_ROWS, 0, last));
    }
 
    private void pressed(KeyEvent event) {
@@ -166,16 +156,12 @@ public final class PaletteView implements View {
          case TAB -> { }
          default -> handled = closedByShortcut(event);
       }
-      if (handled) {
-         event.consume();
-      }
+      if (handled) event.consume();
    }
 
    private boolean closedByShortcut(KeyEvent event) {
       boolean same = KeyRouter.chord(event).equals(shortcut);
-      if (same) {
-         close();
-      }
+      if (same) close();
       return same;
    }
 
@@ -226,9 +212,7 @@ public final class PaletteView implements View {
       }
 
       private void clicked(MouseEvent event) {
-         if (event.getButton() == MouseButton.PRIMARY) {
-            PaletteView.this.run(getItem());
-         }
+         if (event.getButton() == MouseButton.PRIMARY) PaletteView.this.run(getItem());
       }
 
       @Override

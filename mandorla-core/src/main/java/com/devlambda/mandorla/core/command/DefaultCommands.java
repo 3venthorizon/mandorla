@@ -41,6 +41,8 @@ public final class DefaultCommands {
    public static final String EDIT = "file.edit";
    public static final String COMPARE = "workspace.compare";
    public static final String TERMINAL = "shell.terminal";
+   public static final String CONNECT = "server.connect";
+   public static final String DISCONNECT = "server.disconnect";
    public static final String PALETTE = "app.palette";
    public static final String SETTINGS = "app.settings";
 
@@ -86,6 +88,8 @@ public final class DefaultCommands {
       registry.register(Command.planned(EDIT, "Edit", "edit", keys("F4")));
       registry.register(Command.planned(COMPARE, "Compare folders", "compare", List.of()));
       registry.register(Command.planned(TERMINAL, "Terminal here", "terminal", List.of()));
+      registry.register(Command.planned(CONNECT, "Connect to server", "server", keys("Mod+K")));
+      registry.register(Command.planned(DISCONNECT, "Disconnect", "close", List.of()));
       registry.register(Command.planned(PALETTE, "Command palette", "search", keys("Mod+Shift+P")));
       registry.register(Command.planned(SETTINGS, "Settings", "sliders", keys("Mod+COMMA")));
       return registry;
@@ -94,7 +98,7 @@ public final class DefaultCommands {
    /// Implements the favourite command, which needs to know the places.
    public static void install(CommandRegistry registry, Places places) {
       Command favourite = registry.find(FAVOURITE).orElseThrow();
-      registry.register(favourite.implemented(w -> w.active().location() != null,
+      registry.register(favourite.implemented(w -> w.active().location() != null && !w.active().remote(),
             w -> places.toggleFavourite(w.active().location())));
    }
 

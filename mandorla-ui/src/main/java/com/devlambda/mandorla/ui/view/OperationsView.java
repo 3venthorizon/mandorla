@@ -95,9 +95,7 @@ public final class OperationsView implements View {
 
    private void finished(Job job) {
       List<Job.Failure> failures = job.failures();
-      if (failures.isEmpty()) {
-         return;
-      }
+      if (failures.isEmpty()) return;
       Job.Failure first = failures.getFirst();
       problemText.setText(failures.size() == 1 ? name(first) + ": " + first.reason()
             : failures.size() + " items could not be " + participle(job.kind()));
@@ -113,12 +111,8 @@ public final class OperationsView implements View {
    }
 
    private static String icon(Job job) {
-      if (job.kind() == Job.Kind.UNDO) {
-         return "undo";
-      }
-      if (job.kind() == Job.Kind.TRASH || job.kind() == Job.Kind.DELETE) {
-         return "trash";
-      }
+      if (job.kind() == Job.Kind.UNDO) return "undo";
+      if (job.kind() == Job.Kind.TRASH || job.kind() == Job.Kind.DELETE) return "trash";
       return job.side() == Side.LEFT ? "arrowRight" : "arrowLeft";
    }
 

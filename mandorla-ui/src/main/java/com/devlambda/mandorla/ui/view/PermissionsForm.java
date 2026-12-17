@@ -99,9 +99,7 @@ final class PermissionsForm implements View {
 
    private void row(int row, int who, TextField field) {
       root.add(new Label(WHO.get(who)), 0, row);
-      if (field != null) {
-         root.add(field, 1, row);
-      }
+      if (field != null) root.add(field, 1, row);
       for (int may = 0; may < MAY.size(); may++) {
          root.add(buttons.get(who * 3 + may), 4 - may, row);
       }
@@ -122,9 +120,7 @@ final class PermissionsForm implements View {
 
    /// Three digits leave the special bits alone, as `chmod` does for folders.
    private void typed(String text) {
-      if (updating || !valid(text)) {
-         return;
-      }
+      if (updating || !valid(text)) return;
       int value = Integer.parseInt(text, 8);
       for (int i = 0; i < (text.length() == 3 ? PLAIN_BITS : BITS); i++) {
          now[i] = (value >> i & 1) == 1;
@@ -152,9 +148,7 @@ final class PermissionsForm implements View {
 
    private boolean mixed() {
       for (int i = 0; i < PLAIN_BITS; i++) {
-         if (now[i] == null) {
-            return true;
-         }
+         if (now[i] == null) return true;
       }
       return false;
    }

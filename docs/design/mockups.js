@@ -64,6 +64,7 @@ const ICON = {
    folder: 'M3 5 L9 5 L11 7 L21 7 L21 19 L3 19 Z',
    file: 'M6 3 L14 3 L19 8 L19 21 L6 21 Z M14 3 L14 8 L19 8',
    drive: 'M3 14 L21 14 L21 19 L3 19 Z M5 14 L8 5 L16 5 L19 14',
+   server: 'M4 4 L20 4 L20 11 L4 11 Z M4 13 L20 13 L20 20 L4 20 Z M7.5 7.5 L8 7.5 M7.5 16.5 L8 16.5',
    sliders: 'M4 6 L20 6 M4 12 L20 12 M4 18 L20 18 M8 4 L8 8 M15 10 L15 14 M10 16 L10 20',
    close: 'M6 6 L18 18 M18 6 L6 18',
    check: 'M5 12 L10 17 L19 7',
@@ -149,6 +150,12 @@ const UNIX_TREE = [
    [1, 'folder', 'srv', 'open'], [2, 'folder', 'www', 'open', true], [3, 'folder', 'html', 'closed'],
    [3, 'folder', 'shared', 'none'], [1, 'folder', 'usr', 'closed'], [1, 'folder', 'var', 'closed'],
 ];
+// The same folder on a server.
+const SERVER = { ...UNIX, crumbs: ['web01', 'srv'], icon: 'server' };
+const SERVER_TREE = [
+   [0, 'drive', 'C:', 'closed'], [0, 'drive', 'D:', 'closed'], [0, 'drive', 'E:', 'closed'],
+   ...UNIX_TREE.map((node, i) => i === 0 ? [0, 'server', 'web01', 'open'] : node),
+];
 const LEFT_TREE = [
    [0, 'drive', 'C:', 'open'], [1, 'folder', 'Program Files', 'closed'], [1, 'folder', 'Users', 'open'],
    [2, 'folder', 'dewald', 'open'], [3, 'folder', 'Desktop', 'closed'], [3, 'folder', 'Documents', 'closed'],
@@ -176,7 +183,7 @@ function panel(T, data, active, x, preview) {
    const kids = [];
 
    // breadcrumb header (auto layout)
-   const crumbKids = [icon('drive', 16, active ? T.accent : T.text3, 0, 0)];
+   const crumbKids = [icon(data.icon || 'drive', 16, active ? T.accent : T.text3, 0, 0)];
    data.crumbs.slice(1).concat([data.here]).forEach((c, i, arr) => {
       crumbKids.push(icon('chevRight', 12, T.text3, 0, 0));
       const last = i === arr.length - 1;
@@ -307,8 +314,8 @@ function tree(T, items, activeSide, x) {
       if (state === 'open' || state === 'closed') {
          rk.push(icon(state === 'open' ? 'chevDown' : 'chevRight', 12, T.text3, ix, 8));
       }
-      rk.push(kind === 'drive'
-         ? icon('drive', 16, current && activeSide ? T.accent : T.text2, ix + 16, 6)
+      rk.push(kind !== 'folder'
+         ? icon(kind, 16, current && activeSide ? T.accent : T.text2, ix + 16, 6)
          : icon('folder', 16, T.folder, ix + 16, 6, { filled: true }));
       rk.push(text(label, ix + 38, 6, T, { size: 13, color: current ? (activeSide ? T.accent : T.text) : T.text2,
          weight: current ? 600 : 400 }));
@@ -372,7 +379,7 @@ function topbar(T, searching) {
             text('Ctrl+Shift+P', 326, 7, T, { size: 11, color: T.text3, width: 80, align: 'right' }),
          ],
       },
-      icon('sliders', 18, T.text2, SETTINGS_X, 15),
+      icon('server', 18, T.text2, SETTINGS_X - 34, 15), icon('sliders', 18, T.text2, SETTINGS_X, 15),
       // Drawn by the operating system, where it puts them.
       icon('minimize', 16, T.text2, W - 123, 16), icon('maximize', 16, T.text2, W - 77, 16),
       icon('close', 16, T.text2, W - 31, 16),
@@ -459,6 +466,22 @@ function permissions(T) {
       label('Others', 144), ...buttons('', 138),
       label('Mode', 180), field('750', 174), text('rwxr-x---', 226, 181, T, { font: 'Consolas', color: T.text2 })],
       options: [option(T, 'OK', 'check', { fill: T.accent }), option(T, 'Cancel', 'close')] });
+}
+
+// The servers used before, the latest first, and a field for another one.
+function connect(T) {
+   const width = PANEL_W - 2 * FRAME - 52;
+   const row = (name, i) => ({ type: 'frame', name: 'server/' + name, x: 16, y: 46 + i * 34, width: width, height: 31,
+      props: { fill: T.chrome, cornerRadius: 8 }, children: [icon('server', 16, T.text2, 10, 7),
+         text(name, 34, 6, T), icon('close', 12, T.text3, width - 24, 9)] });
+   return card(T, 'left', { icon: 'server', title: 'Connect to server', height: 224, content: [
+      row('dewald@web01', 0), row('root@nas:2222', 1), entry(T, 'user@host', 118, T.text3)],
+      options: [option(T, 'Connect', 'check', { fill: T.accent }), option(T, 'Cancel', 'close')] });
+}
+
+function entry(T, str, y, color) {
+   return { type: 'frame', name: 'field', x: 16, y: y, width: PANEL_W - 2 * FRAME - 52, height: 33,
+      props: { fill: T.win, cornerRadius: 8 }, children: [text(str, 10, 7, T, { color: color || T.text })] };
 }
 
 function palette(T, rows) {
@@ -561,6 +584,19 @@ const STATES = [
       title: 'Could not be opened', height: 125, content: [label('setup.exe no longer exists', 47)],
       options: [option(T, 'Close', 'close', { fill: T.accent })] })] }],
    ['Permissions, on Linux', { left: UNIX, leftTree: UNIX_TREE, overlay: [permissions(T)] }],
+   ['Connect to server', { overlay: [connect(T)] }],
+   ['Server not known yet', { overlay: [card(T, 'left', { icon: 'server', title: 'Is this the right server?', height: 171,
+      content: [label('web01 is new here. Its fingerprint is', 47),
+         text('SHA256:PE2qJl3Z4KdNjvRm0jDBx9o9LX26yd9H9aUhMkvDU4w', 16, 70, T, { font: 'Consolas', size: 12 }),
+         label('Compare it if you can.', 92)],
+      options: [option(T, 'Trust it', 'check', { fill: T.accent, key: 'T' }), cancel] })] }],
+   ['Signing in', { overlay: [card(T, 'left', { icon: 'lock', title: 'Password of dewald on web01', height: 163,
+      content: [entry(T, '••••••••', 48)], options: [option(T, 'OK', 'check', { fill: T.accent }), cancel] })] }],
+   ['A server, and the offer of a key', { left: SERVER, leftTree: SERVER_TREE, overlay: [card(T, 'left', { icon: 'lock',
+      title: 'Sign in without a password from now on?', height: 211,
+      content: [label('Makes a key file on this computer that opens web01.', 47),
+         entry(T, 'Passphrase for the key file, or leave empty', 76, T.text3)],
+      options: [option(T, 'Set up', 'check', { fill: T.accent }), option(T, 'Not now', 'close')] })] }],
    ['Settings, light', { overlay: [settings(T)] }],
    ['Settings, dark', { overlay: [settings(T)] }, true],
 ];

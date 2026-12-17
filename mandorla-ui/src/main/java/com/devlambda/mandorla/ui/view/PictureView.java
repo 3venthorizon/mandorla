@@ -45,9 +45,7 @@ final class PictureView extends Region {
       double availableWidth = getWidth() - getInsets().getLeft() - getInsets().getRight();
       double availableHeight = getHeight() - getInsets().getTop() - getInsets().getBottom();
       double scale = Math.min(1, Math.min(availableWidth / pictureWidth, availableHeight / pictureHeight));
-      if (scale <= 0) {
-         return;
-      }
+      if (scale <= 0) return;
       double width = (sideways ? pictureHeight : pictureWidth) * scale;
       double height = (sideways ? pictureWidth : pictureHeight) * scale;
       view.setFitWidth(width);

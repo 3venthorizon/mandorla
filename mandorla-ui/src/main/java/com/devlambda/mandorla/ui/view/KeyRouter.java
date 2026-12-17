@@ -39,21 +39,15 @@ public final class KeyRouter {
    }
 
    private void pressed(KeyEvent event) {
-      if (keepsKeys(event.getTarget())) {
-         return;
-      }
+      if (keepsKeys(event.getTarget())) return;
       boolean typing = event.getTarget() instanceof TextInputControl;
-      if (typing && !event.getCode().isFunctionKey()) {
-         return;
-      }
+      if (typing && !event.getCode().isFunctionKey()) return;
       registry.forKey(chord(event)).filter(c -> c.run(workspace)).ifPresent(c -> consumed(event));
    }
 
    static boolean keepsKeys(Object target) {
       for (Node n = target instanceof Node node ? node : null; n != null; n = n.getParent()) {
-         if (n.hasProperties() && n.getProperties().containsKey(KEEPS_KEYS)) {
-            return true;
-         }
+         if (n.hasProperties() && n.getProperties().containsKey(KEEPS_KEYS)) return true;
       }
       return false;
    }

@@ -109,9 +109,7 @@ public final class PanelView implements View {
 
    public boolean contains(Node node) {
       for (Node n = node; n != null; n = n.getParent()) {
-         if (n == root) {
-            return true;
-         }
+         if (n == root) return true;
       }
       return false;
    }
@@ -124,9 +122,7 @@ public final class PanelView implements View {
    }
 
    private void pressed(FileCell cell, MouseEvent event) {
-      if (event.getButton() != MouseButton.PRIMARY || cell.isEmpty()) {
-         return;
-      }
+      if (event.getButton() != MouseButton.PRIMARY || cell.isEmpty()) return;
       if (isMarking(cell, event)) {
          // The list would handle these clicks as its own selection.
          event.consume();
@@ -145,9 +141,7 @@ public final class PanelView implements View {
          panel.extendMarks(cell.getIndex());
          return;
       }
-      if (addClicked) {
-         panel.toggleMark(panel.cursor());
-      }
+      if (addClicked) panel.toggleMark(panel.cursor());
       panel.toggleMark(cell.getIndex());
    }
 
@@ -252,7 +246,7 @@ public final class PanelView implements View {
       } else {
          placeholder.setText(panel.error().orElse("This folder is empty"));
       }
-      Optional<Space> space = Optional.ofNullable(panel.location()).flatMap(panel.source()::space);
+      Optional<Space> space = panel.space();
       free.setText(space.map(s -> Formats.size(s.free()) + " free").orElse(""));
       diskUsed.setMaxWidth(space.map(s -> 80 * s.usedFraction()).orElse(0.0));
    }
@@ -278,9 +272,7 @@ public final class PanelView implements View {
          }
          syncing = false;
       }
-      if (index >= 0 && list.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
-         flow.scrollTo(index);
-      }
+      if (index >= 0 && list.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) flow.scrollTo(index);
    }
 
    private void marks() {
@@ -294,28 +286,20 @@ public final class PanelView implements View {
       summary.setText(any ? count + " marked" + (sized ? " · " + Formats.size(panel.markedSize()) : "")
             : panel.entries().size() + (panel.entries().size() == 1 ? " item" : " items"));
       summary.getStyleClass().remove("has-marks");
-      if (any) {
-         summary.getStyleClass().add("has-marks");
-      }
+      if (any) summary.getStyleClass().add("has-marks");
    }
 
    private void selected(int index) {
-      if (!syncing && index >= 0) {
-         panel.setCursor(index);
-      }
+      if (!syncing && index >= 0) panel.setCursor(index);
    }
 
    private void focused(boolean focused) {
-      if (focused) {
-         workspace.activate(side);
-      }
+      if (focused) workspace.activate(side);
    }
 
    private void updateActive() {
       root.getStyleClass().remove("active");
-      if (workspace.activeSide() == side) {
-         root.getStyleClass().add("active");
-      }
+      if (workspace.activeSide() == side) root.getStyleClass().add("active");
    }
 
    private void updateHeaders() {

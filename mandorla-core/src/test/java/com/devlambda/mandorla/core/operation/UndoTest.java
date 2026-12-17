@@ -360,9 +360,7 @@ class UndoTest {
 
       @Override
       public void moveToTrash(Path path) throws IOException {
-         if (!trashWorks) {
-            throw new IOException("No trash");
-         }
+         if (!trashWorks) throw new IOException("No trash");
          Path bin = Files.createDirectories(path.getFileSystem().getPath("/bin"));
          Files.move(path, bin.resolve(path.getFileName()));
          trashed.add(path);
@@ -399,9 +397,7 @@ class UndoTest {
 
       @Override
       public void confirmPermanent(Side side, String question, String detail, String action, Runnable accepted) {
-         if (permanent) {
-            accepted.run();
-         }
+         if (permanent) accepted.run();
       }
 
       @Override

@@ -3,6 +3,7 @@ package com.devlambda.mandorla.ui.view;
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.IconSet;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
@@ -15,7 +16,9 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /// A question with its options, each reachable by one key.
@@ -51,9 +54,7 @@ final class PromptCard implements View {
    /// Whether `target` is a control inside a card, so that its keys belong to the card.
    static boolean contains(Object target) {
       for (Node n = target instanceof Node node ? node : null; n != null; n = n.getParent()) {
-         if (n.getStyleClass().contains(STYLE_CLASS)) {
-            return true;
-         }
+         if (n.getStyleClass().contains(STYLE_CLASS)) return true;
       }
       return false;
    }
@@ -65,9 +66,7 @@ final class PromptCard implements View {
 
    boolean holds(Node node) {
       for (Node n = node; n != null; n = n.getParent()) {
-         if (n == root) {
-            return true;
-         }
+         if (n == root) return true;
       }
       return false;
    }
@@ -100,9 +99,7 @@ final class PromptCard implements View {
 
    /// A click on one of several fields has already moved the keyboard there.
    private void focusUnlessInside() {
-      if (!holds(root.getScene().getFocusOwner())) {
-         focus();
-      }
+      if (!holds(root.getScene().getFocusOwner())) focus();
    }
 
    void focus() {
@@ -121,7 +118,31 @@ final class PromptCard implements View {
       options.getChildren().add(button);
    }
 
+   /// Goes round the controls of the card, unless there are too few to choose from.
+   private boolean moveFocus(boolean back) {
+      List<Node> controls = new ArrayList<>();
+      collectControls(content, controls);
+      if (controls.size() < 2) return false;
+      int now = controls.indexOf(root.getScene().getFocusOwner());
+      int next = now < 0 ? 0 : Math.floorMod(now + (back ? -1 : 1), controls.size());
+      controls.get(next).requestFocus();
+      return true;
+   }
+
+   private static void collectControls(Node node, List<Node> controls) {
+      if (!node.isVisible() || node.isDisabled()) return;
+      if (node.isFocusTraversable()) {
+         controls.add(node);
+      } else if (node instanceof Parent parent) {
+         parent.getChildrenUnmodifiable().forEach(child -> collectControls(child, controls));
+      }
+   }
+
    private void pressed(KeyEvent event) {
+      if (event.getCode() == KeyCode.TAB && moveFocus(event.isShiftDown())) {
+         event.consume();
+         return;
+      }
       ButtonBase button = keys.get(event.getCode());
       if (button != null && !event.isShortcutDown() && !event.isAltDown()) {
          event.consume();

@@ -15,6 +15,8 @@ import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.IconSet;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
@@ -81,7 +83,7 @@ public final class MainView implements View {
       work.getStyleClass().add("work-area");
       PaletteView search = new PaletteView(palette, registry, icons, this::focusActive, toolbar::refresh);
       BorderPane window = new BorderPane();
-      window.setTop(new TopBar(search.node(), settings.node()).node());
+      window.setTop(new TopBar(search.node(), connectButton(icons), settings.node()).node());
       window.setCenter(work);
       window.setBottom(new StatusBar(registry, operations.node()).node());
       root.getChildren().addAll(window, settings.layer(), search.results());
@@ -106,9 +108,7 @@ public final class MainView implements View {
    }
 
    private void focus(Side side) {
-      if (!prompts.focus(side)) {
-         panels.get(side).focus();
-      }
+      if (!prompts.focus(side)) panels.get(side).focus();
    }
 
    public double treeWidth(Side side) {
@@ -117,6 +117,16 @@ public final class MainView implements View {
 
    public void setTreeWidth(Side side, double width) {
       ((Region) trees.get(side).node()).setPrefWidth(width);
+   }
+
+   private Node connectButton(IconSet icons) {
+      Command command = registry.find(DefaultCommands.CONNECT).orElseThrow();
+      Button button = new Button(null, icons.icon("server", 18));
+      button.getStyleClass().setAll("connect-button");
+      button.setFocusTraversable(false);
+      button.setTooltip(new Tooltip(command.tooltip()));
+      button.setOnAction(e -> registry.find(DefaultCommands.CONNECT).ifPresent(c -> c.run(workspace)));
+      return button;
    }
 
    private Node resizeHandle(Side side) {
@@ -138,9 +148,7 @@ public final class MainView implements View {
    /// The back and forward buttons that some mice have. They act on the side under the pointer.
    private void sideButton(MouseEvent event) {
       boolean back = event.getButton() == MouseButton.BACK;
-      if (!back && event.getButton() != MouseButton.FORWARD) {
-         return;
-      }
+      if (!back && event.getButton() != MouseButton.FORWARD) return;
       // Otherwise whatever is under the pointer may take it for an ordinary click.
       event.consume();
       if (event.getEventType() == MouseEvent.MOUSE_PRESSED && !KeyRouter.keepsKeys(event.getTarget())) {
@@ -165,16 +173,12 @@ public final class MainView implements View {
    }
 
    private void panelChanged(PanelModel panel, Change change) {
-      if (change != Change.ENTRIES) {
-         toolbar.refresh();
-      }
+      if (change != Change.ENTRIES) toolbar.refresh();
    }
 
    /// Keyboard focus follows the active side, unless it is already on that side (its tree, for instance).
    private void activeChanged(Side side) {
       Node focused = root.getScene() == null ? null : root.getScene().getFocusOwner();
-      if (!panels.get(side).contains(focused) && !trees.get(side).contains(focused)) {
-         focus(side);
-      }
+      if (!panels.get(side).contains(focused) && !trees.get(side).contains(focused)) focus(side);
    }
 }

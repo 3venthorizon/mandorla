@@ -18,6 +18,10 @@
          <groupId>com.devlambda.mandorla</groupId>
          <artifactId>mandorla-ui</artifactId>
       </dependency>
+      <dependency>
+         <groupId>com.devlambda.mandorla</groupId>
+         <artifactId>mandorla-sftp</artifactId>
+      </dependency>
    </dependencies>
 
    <build>

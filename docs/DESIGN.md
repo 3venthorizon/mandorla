@@ -37,6 +37,16 @@ Mandorla is released under the MIT License, see `LICENSE`.
   - It does not look into folders. Changing the owner normally needs an administrator.
 - **Compare** marks in both panels what is missing or older on the other side. It does not look into folders.
 
+### Servers
+Linux and Unix machines open in a panel over SFTP, the file service of SSH, and then work like a drive: list, copy and move both ways and between two servers, view, rename, delete, undo, compare, and permissions.
+- **Connect to server** asks for `user@host`, or `user@host:port`, and remembers it. Tab goes through the servers used before. Servers are also in the command palette. The connected ones stand below the drives in the trees. The panel opens the user's own folder there.
+- **The first time**, a server shows its fingerprint and has to be accepted. This is remembered in `~/.ssh/known_hosts`, which `ssh` uses too. A server that later shows another key is refused.
+- **Signing in** uses the key files in `~/.ssh`, then a password. After a password, Mandorla offers to set up a key file of its own, `id_ed25519_mandorla`, so that the password is not needed again. It may be protected with a passphrase.
+- Passwords and passphrases are kept in memory until the app closes, and are never written to disk.
+- **Disconnect** returns the panels that show the server to this computer. A connection that was lost is made again at the next action or refresh.
+- Deleting on a server is always permanent, as there is no trash. Open, Edit, Terminal and favourites are for this computer only.
+- Changing the owner or group runs `chown` or `chgrp` on the server. The rest needs SFTP only.
+
 ### Looking and opening
 - **Open** does what the operating system does by default: it runs a program or script, in its own folder, and opens anything else in the app for its type.
 - **View** shows text, pictures and how many items a folder holds in the opposite panel, and follows the cursor. Its button stays selected while it is open.
@@ -50,7 +60,7 @@ A card below the button at the top right. Every choice takes effect at once:
 - **Hidden files:** shown or not, in both panels.
 
 ### Remembered between runs
-Both folders, sorting, hidden files, tree widths, the window, favourites, recent folders and commands, and the settings. These are in `%APPDATA%\Mandorla\settings.properties` on Windows and in `~/.config/mandorla/settings.properties` on Linux.
+Both folders, sorting, hidden files, tree widths, the window, favourites, recent folders and commands, servers, and the settings. Of a panel that shows a server, the last folder on this computer is remembered. These are in `%APPDATA%\Mandorla\settings.properties` on Windows and in `~/.config/mandorla/settings.properties` on Linux.
 
 ## Keys
 
@@ -77,19 +87,21 @@ Both folders, sorting, hidden files, tree widths, the window, favourites, recent
 | Mod+D | Add or remove favourite |
 | Mod+. | Show hidden files |
 | Mod+R | Refresh |
+| Mod+K | Connect to server |
 | Mod+U, Alt+O | Swap panels, same folder in both |
 | Mod+Shift+P | Command palette |
 | Mod+, | Settings |
 
-Compare and Terminal have no key; they are in the toolbar and the palette.
+Compare and Terminal have no key; they are in the toolbar and the palette. Disconnect is in the palette.
 
 ## Next
 
-Ideas, not decided: tabs, changing keys, arranging favourites, more kinds of preview, a filter while typing, dragging files, synchronizing folders, searching below a folder, looking into archives.
+Ideas, not decided: tabs, changing keys, arranging favourites, more kinds of preview, a filter while typing, dragging files, synchronizing folders, searching below a folder, looking into archives, opening and editing files on servers.
 
 ## Known limits
 
 - Panels refresh after Mandorla's own work. Changes made by other programs show after a refresh (Mod+R).
+- On servers: `~/.ssh/config`, SSH agents, jump hosts and codes from a phone are not supported. Key files with a passphrase are skipped, except Mandorla's own.
 - Upgrading or uninstalling clears the whole installation folder, so it must not hold anything else.
 - On Linux it was tried on Ubuntu, Debian and Fedora without a desktop, so its window frame there is unchecked. The `.tar.gz` needs GTK 3 to be installed; the packages bring it in.
 - On a Mac it is untested, and there is no installer.

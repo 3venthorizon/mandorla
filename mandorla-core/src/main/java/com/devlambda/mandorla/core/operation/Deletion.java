@@ -34,9 +34,7 @@ final class Deletion {
          for (Path child : isRealFolder(path) ? children(path) : List.<Path>of()) {
             empty &= delete(child);
          }
-         if (empty) {
-            remove(path);
-         }
+         if (empty) remove(path);
          return empty;
       } catch (IOException e) {
          job.fail(path, e);
@@ -71,9 +69,7 @@ final class Deletion {
       } catch (AccessDeniedException e) {
          // Windows refuses to delete read-only files; Explorer does it all the same.
          DosFileAttributeView dos = Files.getFileAttributeView(path, DosFileAttributeView.class);
-         if (dos == null || !dos.readAttributes().isReadOnly()) {
-            throw e;
-         }
+         if (dos == null || !dos.readAttributes().isReadOnly()) throw e;
          dos.setReadOnly(false);
          Files.delete(path);
       }

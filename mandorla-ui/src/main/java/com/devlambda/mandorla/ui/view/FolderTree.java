@@ -21,6 +21,7 @@ import javafx.scene.layout.Region;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +53,7 @@ public final class FolderTree implements View {
       this.ui = ui;
       TreeItem<Path> root = new TreeItem<>();
       panel.source().roots().forEach(r -> root.getChildren().add(new FolderItem(r)));
+      panel.source().onRootsChanged(this::updateRoots);
       tree.setRoot(root);
       tree.setShowRoot(false);
       tree.getStyleClass().add("folder-tree");
@@ -73,17 +75,25 @@ public final class FolderTree implements View {
 
    public boolean contains(Node node) {
       for (Node n = node; n != null; n = n.getParent()) {
-         if (n == tree) {
-            return true;
-         }
+         if (n == tree) return true;
       }
       return false;
    }
 
+   /// The other roots keep what is expanded below them.
+   private void updateRoots() {
+      Map<Path, TreeItem<Path>> known = new HashMap<>();
+      tree.getRoot().getChildren().forEach(r -> known.put(r.getValue(), r));
+      revealing = true;
+      tree.getRoot().getChildren().setAll(panel.source().roots().stream()
+            .map(r -> known.getOrDefault(r, new FolderItem(r)))
+            .toList());
+      revealing = false;
+      if (panel.location() != null) reveal(panel.location());
+   }
+
    private void changed(PanelModel source, Change change) {
-      if (change == Change.LOCATION && panel.location() != null) {
-         reveal(panel.location());
-      }
+      if (change == Change.LOCATION && panel.location() != null) reveal(panel.location());
    }
 
    /// Whatever either panel lists anew may have gained or lost folders.
@@ -113,16 +123,12 @@ public final class FolderTree implements View {
    }
 
    private void focused(boolean focused) {
-      if (focused) {
-         workspace.activate(side);
-      }
+      if (focused) workspace.activate(side);
    }
 
    private void updateActive() {
       tree.getStyleClass().remove("active");
-      if (workspace.activeSide() == side) {
-         tree.getStyleClass().add("active");
-      }
+      if (workspace.activeSide() == side) tree.getStyleClass().add("active");
    }
 
    private void reveal(Path target) {
@@ -134,9 +140,7 @@ public final class FolderTree implements View {
    }
 
    private void step(FolderItem item, Path target, long ticket) {
-      if (ticket != revealTicket) {
-         return;
-      }
+      if (ticket != revealTicket) return;
       if (item.getValue().equals(target)) {
          item.setExpanded(true);
          select(item);
@@ -200,7 +204,7 @@ public final class FolderTree implements View {
                .map(FileEntry::path)
                .sorted(Comparator.comparing(p -> p.getFileName().toString(), String.CASE_INSENSITIVE_ORDER))
                .toList();
-      } catch (IOException | SecurityException e) {
+      } catch (IOException | RuntimeException e) {
          return List.of();
       }
    }
@@ -247,28 +251,20 @@ public final class FolderTree implements View {
          Map<String, TreeItem<Path>> known = new LinkedHashMap<>();
          getChildren().forEach(c -> known.put(c.getValue().toString(), c));
          List<String> names = folders.stream().map(Path::toString).toList();
-         if (ticket != reloadTicket || names.equals(List.copyOf(known.keySet()))) {
-            return;
-         }
+         if (ticket != reloadTicket || names.equals(List.copyOf(known.keySet()))) return;
          TreeItem<Path> selected = tree.getSelectionModel().getSelectedItem();
          revealing = true;
          getChildren().setAll(folders.stream()
                .map(f -> known.getOrDefault(f.toString(), new FolderItem(f)))
                .toList());
          boolean kept = selected != null && tree.getRow(selected) >= 0;
-         if (kept) {
-            tree.getSelectionModel().select(selected);
-         }
+         if (kept) tree.getSelectionModel().select(selected);
          revealing = false;
-         if (!kept && panel.location() != null) {
-            reveal(panel.location());
-         }
+         if (!kept && panel.location() != null) reveal(panel.location());
       }
 
       private void expanded(boolean expanded) {
-         if (expanded) {
-            load();
-         }
+         if (expanded) load();
       }
 
       private void listed(List<Path> folders) {
@@ -299,15 +295,11 @@ public final class FolderTree implements View {
             return;
          }
          boolean root = path.getParent() == null;
-         label.setText(root ? rootName(path) : path.getFileName().toString());
-         HBox box = new HBox(icons.icon(root ? "drive" : "folder", 16), label);
+         label.setText(root ? panel.source().rootName(path) : path.getFileName().toString());
+         String icon = !root ? "folder" : panel.source().remote(path) ? "server" : "drive";
+         HBox box = new HBox(icons.icon(icon, 16), label);
          box.getStyleClass().add("tree-row");
          setGraphic(box);
-      }
-
-      private static String rootName(Path path) {
-         String name = path.toString();
-         return name.length() > 1 ? name.substring(0, name.length() - 1) : name;
       }
    }
 }

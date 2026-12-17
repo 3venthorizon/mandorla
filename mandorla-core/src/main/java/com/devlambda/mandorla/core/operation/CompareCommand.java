@@ -9,6 +9,7 @@ import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 
 import java.nio.file.FileSystem;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -52,14 +53,10 @@ public final class CompareCommand {
    private void panelChanged(PanelModel panel, Change change) {
       PanelModel left = workspace.panel(Side.LEFT);
       PanelModel right = workspace.panel(Side.RIGHT);
-      if (waiting == null || change != Change.MARKS || left.loading() || right.loading()) {
-         return;
-      }
+      if (waiting == null || change != Change.MARKS || left.loading() || right.loading()) return;
       boolean sameFolders = waiting.equals(folders());
       waiting = null;
-      if (sameFolders && comparable(left, right)) {
-         compare(left, right);
-      }
+      if (sameFolders && comparable(left, right)) compare(left, right);
    }
 
    private void compare(PanelModel left, PanelModel right) {
@@ -82,19 +79,24 @@ public final class CompareCommand {
       Map<Path, FileEntry> others = to.allEntries().stream()
             .collect(Collectors.toMap(e -> target.getPath(e.name()), Function.identity(), (a, b) -> a));
       return from.allEntries().stream()
-            .filter(e -> isWorthCopying(e, others.get(target.getPath(e.name()))))
+            .filter(e -> isWorthCopying(e, find(e.name(), target, others)))
             .map(FileEntry::path)
             .toList();
    }
 
+   /// Null also for a name that the other side does not allow.
+   private static FileEntry find(String name, FileSystem target, Map<Path, FileEntry> entries) {
+      try {
+         return entries.get(target.getPath(name));
+      } catch (InvalidPathException e) {
+         return null;
+      }
+   }
+
    /// Files of the same age but different size count on both sides: there is no telling which is the right one.
    private static boolean isWorthCopying(FileEntry entry, FileEntry other) {
-      if (other == null || entry.directory() != other.directory()) {
-         return true;
-      }
-      if (entry.directory()) {
-         return false;
-      }
+      if (other == null || entry.directory() != other.directory()) return true;
+      if (entry.directory()) return false;
       Instant time = entry.modified();
       Instant otherTime = other.modified();
       boolean sameTime = Duration.between(time, otherTime).abs().compareTo(SAME_TIME) <= 0;

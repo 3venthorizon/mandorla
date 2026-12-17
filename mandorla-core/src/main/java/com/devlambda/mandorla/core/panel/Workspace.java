@@ -59,8 +59,6 @@ public final class Workspace {
 
    /// Shows the active panel's folder in the inactive panel too.
    public void mirror() {
-      if (active().location() != null) {
-         inactive().navigate(active().location());
-      }
+      if (active().location() != null) inactive().navigate(active().location());
    }
 }

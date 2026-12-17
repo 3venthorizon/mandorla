@@ -119,9 +119,7 @@ public final class PreviewView {
    }
 
    private void panelChanged(PanelModel panel, Change change) {
-      if (open.get() && panel == workspace.active() && (change == Change.CURSOR || change == Change.ENTRIES)) {
-         load();
-      }
+      if (open.get() && panel == workspace.active() && (change == Change.CURSOR || change == Change.ENTRIES)) load();
    }
 
    private FileEntry wanted() {
@@ -131,9 +129,7 @@ public final class PreviewView {
    /// Loads one entry at a time, so that moving quickly past large photos does not decode them all at once.
    private void load() {
       FileEntry entry = wanted();
-      if (loading || Objects.equals(entry, shown)) {
-         return;
-      }
+      if (loading || Objects.equals(entry, shown)) return;
       if (entry == null) {
          show(null, null);
          return;
@@ -166,9 +162,7 @@ public final class PreviewView {
    }
 
    private void loaded(FileEntry entry, Loaded result, int ticket) {
-      if (ticket != opening) {
-         return;
-      }
+      if (ticket != opening) return;
       loading = false;
       if (entry.equals(wanted())) {
          show(entry, result);
@@ -183,9 +177,7 @@ public final class PreviewView {
       content.getChildren().clear();
       name.setText(entry == null ? "" : entry.name());
       details.setText("");
-      if (entry == null) {
-         return;
-      }
+      if (entry == null) return;
       String icon = entry.directory() ? "folder" : "file";
       symbol.getChildren().add(icons.icon(icon, 18));
       String size = Formats.size(entry.size());
@@ -219,9 +211,7 @@ public final class PreviewView {
       lines.getStyleClass().add("preview-text");
       lines.setFocusTraversable(false);
       lines.getItems().setAll(text.lines());
-      if (!text.complete()) {
-         lines.getItems().add("…");
-      }
+      if (!text.complete()) lines.getItems().add("…");
       lines.addEventFilter(MouseEvent.MOUSE_PRESSED, PreviewView::keepFocus);
       return lines;
    }
@@ -229,9 +219,7 @@ public final class PreviewView {
    /// A list takes the keyboard when clicked, but the keys belong to the panel with the cursor.
    private static void keepFocus(MouseEvent event) {
       for (Node n = event.getTarget() instanceof Node node ? node : null; n != null; n = n.getParent()) {
-         if (n instanceof ScrollBar) {
-            return;
-         }
+         if (n instanceof ScrollBar) return;
       }
       event.consume();
    }

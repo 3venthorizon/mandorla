@@ -34,9 +34,7 @@ public record Command(String id, String label, String icon, List<KeyChord> keys,
 
    /// Runs the action if the command is enabled; returns whether it ran.
    public boolean run(Workspace workspace) {
-      if (!isEnabled(workspace)) {
-         return false;
-      }
+      if (!isEnabled(workspace)) return false;
       action.accept(workspace);
       return true;
    }

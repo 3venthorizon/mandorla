@@ -75,9 +75,7 @@ public final class OperationCommands {
    }
 
    private void startRename(Side side, FileEntry entry, String name) {
-      if (!name.equals(entry.name())) {
-         service.start(Job.rename(side, entry.path(), name));
-      }
+      if (!name.equals(entry.name())) service.start(Job.rename(side, entry.path(), name));
    }
 
    private void permissions(Workspace w) {
@@ -116,9 +114,7 @@ public final class OperationCommands {
    }
 
    private void startDelete(Side side, List<Path> recyclable, List<Path> permanent) {
-      if (!recyclable.isEmpty()) {
-         service.start(Job.trash(side, recyclable));
-      }
+      if (!recyclable.isEmpty()) service.start(Job.trash(side, recyclable));
       service.start(Job.delete(side, permanent));
    }
 
@@ -130,9 +126,7 @@ public final class OperationCommands {
       PanelModel origin = workspace.panel(job.side());
       PanelModel opposite = workspace.panel(job.side().opposite());
       boolean undo = job.kind() == Job.Kind.UNDO;
-      if (job.succeeded() && !undo) {
-         origin.unmark(job.sources());
-      }
+      if (job.succeeded() && !undo) origin.unmark(job.sources());
       refresh(origin, job, true);
       refresh(opposite, job, undo);
    }

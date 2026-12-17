@@ -42,18 +42,15 @@ public final class FavouriteStar implements View {
    }
 
    private void toggle() {
-      if (panel.location() != null) {
-         places.toggleFavourite(panel.location());
-      }
+      if (panel.location() != null) places.toggleFavourite(panel.location());
    }
 
    private void panelChanged(PanelModel source, Change change) {
-      if (change == Change.LOCATION) {
-         update();
-      }
+      if (change == Change.LOCATION) update();
    }
 
    private void update() {
+      button.setVisible(!panel.remote());
       button.pseudoClassStateChanged(FAVOURITE, places.isFavourite(panel.location()));
    }
 }

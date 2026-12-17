@@ -106,9 +106,7 @@ public final class SettingsView implements View {
 
    /// To be told of every press in the window: one outside the card closes it, and still does what it does.
    void pressedAnywhere(MouseEvent event) {
-      if (layer.isVisible() && !within(event.getTarget(), card) && !within(event.getTarget(), opener)) {
-         close();
-      }
+      if (layer.isVisible() && !within(event.getTarget(), card) && !within(event.getTarget(), opener)) close();
    }
 
    private Node header() {
@@ -217,9 +215,7 @@ public final class SettingsView implements View {
             .or(() -> Optional.ofNullable(System.getenv("ProgramFiles")).map(File::new))
             .filter(File::isDirectory).ifPresent(chooser::setInitialDirectory);
       File chosen = chooser.showOpenDialog(card.getScene().getWindow());
-      if (chosen != null) {
-         chooseEditor(Optional.of(chosen.toPath()));
-      }
+      if (chosen != null) chooseEditor(Optional.of(chosen.toPath()));
    }
 
    private void switchHidden() {
@@ -228,9 +224,7 @@ public final class SettingsView implements View {
    }
 
    private void update() {
-      if (!layer.isVisible()) {
-         return;
-      }
+      if (!layer.isVisible()) return;
       themes.forEach((theme, choice) -> choice.setSelected(theme == preferences.theme()));
       hidden.setSelected(workspace.active().showHidden());
       Optional<Path> editor = preferences.editor();
@@ -251,9 +245,7 @@ public final class SettingsView implements View {
    }
 
    private void showAutomaticEditor(String name) {
-      if (preferences.editor().isEmpty()) {
-         editorName.setText(name);
-      }
+      if (preferences.editor().isEmpty()) editorName.setText(name);
    }
 
    private static String nameOf(Path program) {
@@ -276,23 +268,17 @@ public final class SettingsView implements View {
    }
 
    private void watchFocus(Scene scene) {
-      if (scene != null) {
-         scene.focusOwnerProperty().addListener((o, was, now) -> focusMoved(now));
-      }
+      if (scene != null) scene.focusOwnerProperty().addListener((o, was, now) -> focusMoved(now));
    }
 
    /// Focus that moved elsewhere in the window, to a question for instance, closes the card.
    private void focusMoved(Node owner) {
-      if (owner != null && layer.isVisible() && !within(owner, card)) {
-         layer.setVisible(false);
-      }
+      if (owner != null && layer.isVisible() && !within(owner, card)) layer.setVisible(false);
    }
 
    private static boolean within(Object target, Node parent) {
       for (Node n = target instanceof Node node ? node : null; n != null; n = n.getParent()) {
-         if (n == parent) {
-            return true;
-         }
+         if (n == parent) return true;
       }
       return false;
    }

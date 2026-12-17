@@ -5,6 +5,7 @@ import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Places;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
+import com.devlambda.mandorla.core.server.ServerCommands;
 import com.devlambda.mandorla.core.settings.Preferences;
 import com.devlambda.mandorla.core.settings.Settings;
 import com.devlambda.mandorla.core.settings.SettingsStore;
@@ -39,6 +40,7 @@ final class Session {
    private final CommandItems commands;
    private final Places places;
    private final Preferences preferences;
+   private final ServerCommands servers;
    private final Stage stage;
    private final Executor io;
    private final Executor ui;
@@ -47,13 +49,14 @@ final class Session {
    private Optional<Settings.Window> window;
 
    Session(SettingsStore store, Workspace workspace, MainView view, CommandItems commands, Places places,
-         Preferences preferences, Stage stage, Executor io, Executor ui) {
+         Preferences preferences, ServerCommands servers, Stage stage, Executor io, Executor ui) {
       this.store = store;
       this.workspace = workspace;
       this.view = view;
       this.commands = commands;
       this.places = places;
       this.preferences = preferences;
+      this.servers = servers;
       this.stage = stage;
       this.io = io;
       this.ui = ui;
@@ -63,6 +66,7 @@ final class Session {
       places.setRecent(saved.recentFolders());
       preferences.setTheme(saved.theme());
       preferences.setEditor(saved.editor());
+      servers.setKnown(saved.servers());
       window = saved.window().filter(Session::reachable);
    }
 
@@ -115,16 +119,12 @@ final class Session {
    }
 
    private static void navigateUnlessMoved(PanelModel model, Path folder) {
-      if (model.location() == null) {
-         model.navigate(folder);
-      }
+      if (model.location() == null) model.navigate(folder);
    }
 
    private static Path existing(Path folder, Path home) {
       for (Path p = folder; p != null; p = p.getParent()) {
-         if (Files.isDirectory(p)) {
-            return p;
-         }
+         if (Files.isDirectory(p)) return p;
       }
       return home;
    }
@@ -157,12 +157,15 @@ final class Session {
       Optional<Settings.Window> bounds = window.map(w -> new Settings.Window(w.x(), w.y(), w.width(), w.height(),
             stage.isMaximized()));
       return new Settings(capture(Side.LEFT), capture(Side.RIGHT), workspace.activeSide(), bounds,
-            commands.recent(), places.favourites(), places.recent(), preferences.editor(), preferences.theme());
+            commands.recent(), places.favourites(), places.recent(), preferences.editor(), preferences.theme(),
+            servers.known());
    }
 
    private Settings.Panel capture(Side side) {
       PanelModel model = workspace.panel(side);
-      Optional<Path> folder = Optional.ofNullable(model.location()).or(() -> saved.panel(side).folder());
+      // A folder on a server is not one here, even if it has the same path.
+      Optional<Path> folder = Optional.ofNullable(model.remote() ? null : model.location())
+            .or(() -> saved.panel(side).folder());
       return new Settings.Panel(folder, model.sort(), model.showHidden(), view.treeWidth(side));
    }
 

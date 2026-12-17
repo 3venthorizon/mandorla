@@ -21,6 +21,7 @@ final class BuildInstaller {
    private static final Path DIST = Path.of("dist");
    private static final Path LICENSE = Path.of("LICENSE");
    private static final Path JAVAFX_LEGAL = Path.of("packaging/legal/javafx");
+   private static final Path DESCRIPTORS = Path.of("packaging/modules");
    private static final Path LINUX = Path.of("packaging/linux");
    private static final Path LINUX_ICON =
          Path.of("mandorla-app/src/main/resources/com/devlambda/mandorla/app/icon/256.png");
@@ -115,7 +116,7 @@ final class BuildInstaller {
    }
 
    private static List<String> common(String name, String version, Path icon) {
-      return List.of(Path.of(System.getProperty("java.home"), "bin", "jpackage").toString(),
+      return List.of(tool("jpackage"),
             "--name", name, "--app-version", version, "--vendor", "Devlambda",
             "--description", NAME + " file manager", "--icon", icon.toString(), "--dest", DIST.toString());
    }
@@ -126,11 +127,15 @@ final class BuildInstaller {
       delete(image);
       delete(MODULES);
       collectModules();
+      describeModule("org.apache.sshd.osgi", "sshd-osgi-");
+      describeModule("org.apache.sshd.sftp", "sshd-sftp-");
       run(with(common, "--type", "app-image", "--module-path", MODULES.toString(),
             "--module", "com.devlambda.mandorla.app/com.devlambda.mandorla.app.Launcher",
             "--java-options", "--enable-native-access=javafx.graphics,com.devlambda.mandorla.app",
             "--jlink-options",
-            "--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress zip-6"));
+            "--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress zip-6"
+                  // Bouncy Castle is signed, which a Java runtime cannot keep.
+                  + " --ignore-signing-information"));
       return image;
    }
 
@@ -151,6 +156,44 @@ final class BuildInstaller {
             Files.copy(file, target.resolve(file.getFileName()));
          }
       }
+      for (Path jar : modules("")) {
+         String name = jar.getFileName().toString();
+         if (!name.startsWith("javafx-") && !name.startsWith("mandorla-")) {
+            copyLicense(jar, app.resolve("legal", name.replace(".jar", "")));
+         }
+      }
+   }
+
+   private static void copyLicense(Path jar, Path target) throws IOException {
+      try (FileSystem files = FileSystems.newFileSystem(jar);
+            Stream<Path> found = Files.list(files.getPath("META-INF"))) {
+         for (Path file : found.filter(f -> f.getFileName().toString().matches("(LICENSE|NOTICE).*")).toList()) {
+            Files.createDirectories(target);
+            Files.copy(file, target.resolve(file.getFileName().toString()));
+         }
+      }
+      if (!Files.exists(target)) throw new IllegalStateException(jar + " has no license");
+   }
+
+   private static List<Path> modules(String start) throws IOException {
+      try (Stream<Path> jars = Files.list(MODULES)) {
+         return jars.filter(j -> j.getFileName().toString().startsWith(start)).toList();
+      }
+   }
+
+   /// Adds our descriptor to a jar that comes without one, which a Java runtime cannot be made from.
+   private static void describeModule(String module, String jarName) throws Exception {
+      Path jar = modules(jarName).getFirst();
+      Path compiled = Files.createDirectories(RESOURCES.resolve(module));
+      run(List.of(tool("javac"), "--module-path", MODULES.toString(), "--patch-module", module + "=" + jar,
+            "-Xlint:-module", "-d", compiled.toString(),
+            DESCRIPTORS.resolve(module, "module-info.java").toString()));
+      run(List.of(tool("jar"), "--update", "--file", jar.toString(), "-C", compiled.toString(),
+            "module-info.class"));
+   }
+
+   private static String tool(String name) {
+      return Path.of(System.getProperty("java.home"), "bin", name).toString();
    }
 
    private static void collectModules() throws Exception {
@@ -164,13 +207,8 @@ final class BuildInstaller {
       }
       // JavaFX also comes as jars without content, which only stand for the ones per operating system.
       String system = WINDOWS ? "-win.jar" : "-linux.jar";
-      try (Stream<Path> jars = Files.list(MODULES)) {
-         for (Path jar : jars.toList()) {
-            String name = jar.getFileName().toString();
-            if (name.startsWith("javafx-") && !name.endsWith(system)) {
-               Files.delete(jar);
-            }
-         }
+      for (Path jar : modules("javafx-")) {
+         if (!jar.toString().endsWith(system)) Files.delete(jar);
       }
    }
 
@@ -180,17 +218,13 @@ final class BuildInstaller {
       String release = pom.substring(pom.indexOf("<version>") + 9).split("\\.\\d+(-SNAPSHOT)?</version>", 2)[0];
       Process git = new ProcessBuilder("git", "rev-list", "--count", "HEAD").start();
       String commits = new String(git.getInputStream().readAllBytes()).strip();
-      if (commits.isEmpty()) {
-         throw new IllegalStateException("Git does not tell the number of commits");
-      }
+      if (commits.isEmpty()) throw new IllegalStateException("Git does not tell the number of commits");
       return release + "." + commits;
    }
 
    /// WiX is what jpackage makes Windows installers with.
    private static void fetchWix() throws Exception {
-      if (Files.exists(WIX_FOLDER.resolve("candle.exe"))) {
-         return;
-      }
+      if (Files.exists(WIX_FOLDER.resolve("candle.exe"))) return;
       byte[] zip;
       try (HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()) {
          HttpRequest request = HttpRequest.newBuilder(URI.create(WIX)).build();
@@ -247,9 +281,7 @@ final class BuildInstaller {
                .forEach(e -> e.setValue(WIX_FOLDER + File.pathSeparator + e.getValue()));
       }
       int exit = builder.start().waitFor();
-      if (exit != 0) {
-         throw new IllegalStateException(command.getFirst() + " failed with exit code " + exit);
-      }
+      if (exit != 0) throw new IllegalStateException(command.getFirst() + " failed with exit code " + exit);
    }
 
    private static List<Path> results(String type) throws IOException {
@@ -271,9 +303,7 @@ final class BuildInstaller {
    }
 
    private static void delete(Path path) throws IOException {
-      if (!Files.exists(path)) {
-         return;
-      }
+      if (!Files.exists(path)) return;
       try (Stream<Path> files = Files.walk(path)) {
          for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
             // jpackage makes its launcher and installer read-only, which Windows does not delete.

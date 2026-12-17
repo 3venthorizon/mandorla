@@ -18,6 +18,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
 import java.util.ArrayDeque;
@@ -70,9 +71,7 @@ public final class InlinePrompts implements Prompts {
    @Override
    public void name(Side side, String title, String initial, Function<String, Optional<String>> problem,
          Consumer<String> accepted) {
-      if (focus(side)) {
-         return;
-      }
+      if (focus(side)) return;
       PromptCard card = new PromptCard(icons, initial.isEmpty() ? "folderPlus" : "rename", title);
       TextField field = new TextField(initial);
       Label error = new Label();
@@ -90,9 +89,7 @@ public final class InlinePrompts implements Prompts {
 
    @Override
    public void confirm(Side side, String question, String detail, String action, Runnable accepted) {
-      if (focus(side)) {
-         return;
-      }
+      if (focus(side)) return;
       PromptCard card = new PromptCard(icons, "trash", question);
       card.add(new Label(detail));
       card.option("check", action, KeyCode.ENTER, () -> closeThen(side, card, accepted))
@@ -103,9 +100,7 @@ public final class InlinePrompts implements Prompts {
 
    @Override
    public void confirmPermanent(Side side, String question, String detail, String action, Runnable accepted) {
-      if (focus(side)) {
-         return;
-      }
+      if (focus(side)) return;
       PromptCard card = new PromptCard(icons, "warning", question);
       card.node().getStyleClass().add("danger");
       card.add(new Label(detail));
@@ -118,9 +113,7 @@ public final class InlinePrompts implements Prompts {
    @Override
    public void permissions(Side side, String title, List<UnixAttributes> current,
          Consumer<AttributeChange> accepted) {
-      if (focus(side)) {
-         return;
-      }
+      if (focus(side)) return;
       PromptCard card = new PromptCard(icons, "lock", title);
       PermissionsForm form = new PermissionsForm(current);
       Label error = new Label();
@@ -136,13 +129,9 @@ public final class InlinePrompts implements Prompts {
    private void acceptPermissions(Side side, PromptCard card, PermissionsForm form, Label error,
          Consumer<AttributeChange> accepted) {
       error.setText(form.problem().orElse(""));
-      if (form.problem().isPresent()) {
-         return;
-      }
+      if (form.problem().isPresent()) return;
       close(side, card);
-      if (!form.change().isEmpty()) {
-         accepted.accept(form.change());
-      }
+      if (!form.change().isEmpty()) accepted.accept(form.change());
    }
 
    @Override
@@ -158,7 +147,7 @@ public final class InlinePrompts implements Prompts {
    /// Unlike a question it does not give way to an open card, but waits behind it.
    private void inform(Side side, String icon, String title, String detail) {
       PromptCard card = new PromptCard(icons, icon, title);
-      card.add(new Label(detail));
+      card.add(text(detail));
       card.option("close", "Close", KeyCode.ESCAPE, () -> close(side, card)).getStyleClass().add("primary");
       open(side, card);
    }
@@ -173,9 +162,7 @@ public final class InlinePrompts implements Prompts {
       card.add(versions);
       card.option("copy", "Keep both", KeyCode.K, () -> decide(card, answer, Choice.KEEP_BOTH))
             .getStyleClass().add("primary");
-      if (conflict.replaceable()) {
-         card.option("swap", "Replace", KeyCode.R, () -> decide(card, answer, Choice.REPLACE));
-      }
+      if (conflict.replaceable()) card.option("swap", "Replace", KeyCode.R, () -> decide(card, answer, Choice.REPLACE));
       card.option("arrowRight", "Skip", KeyCode.S, () -> decide(card, answer, Choice.SKIP));
       card.option("close", "Stop", KeyCode.ESCAPE, () -> answer.complete(Decision.CANCEL));
       card.toggle("Same for all", KeyCode.A);
@@ -190,9 +177,7 @@ public final class InlinePrompts implements Prompts {
    private static void version(GridPane grid, int row, String title, FileEntry entry, FileEntry compared) {
       Label size = new Label(entry.directory() ? "Folder" : Formats.size(entry.size()));
       Label date = new Label(Formats.dateTime(entry.modified()));
-      if (entry.modified().isAfter(compared.modified())) {
-         date.getStyleClass().add("newer");
-      }
+      if (entry.modified().isAfter(compared.modified())) date.getStyleClass().add("newer");
       grid.addRow(row, new Label(title), size, date);
    }
 
@@ -211,22 +196,25 @@ public final class InlinePrompts implements Prompts {
       action.run();
    }
 
+   static Label text(String text) {
+      Label label = new Label(text);
+      label.setWrapText(true);
+      label.setMinHeight(Region.USE_PREF_SIZE);
+      return label;
+   }
+
    private Optional<PromptCard> open(Side side) {
       return Optional.ofNullable(waiting.get(side).peek());
    }
 
-   private void open(Side side, PromptCard card) {
+   void open(Side side, PromptCard card) {
       waiting.get(side).add(card);
-      if (open(side).orElseThrow() == card) {
-         reveal(side, card);
-      }
+      if (open(side).orElseThrow() == card) reveal(side, card);
    }
 
    private void reveal(Side side, PromptCard card) {
       slots.get(side).getChildren().setAll(card.node());
-      if (!answering(side.opposite()) && !typingElsewhere(side)) {
-         card.focus();
-      }
+      if (!answering(side.opposite()) && !typingElsewhere(side)) card.focus();
    }
 
    /// Whether the user is busy with the card on this side: a conflict that comes up must not catch those keys.
@@ -246,7 +234,7 @@ public final class InlinePrompts implements Prompts {
       return scene == null ? null : scene.getFocusOwner();
    }
 
-   private void close(Side side, PromptCard card) {
+   void close(Side side, PromptCard card) {
       boolean shown = open(side).filter(c -> c == card).isPresent();
       waiting.get(side).remove(card);
       if (shown) {
@@ -256,8 +244,6 @@ public final class InlinePrompts implements Prompts {
    }
 
    private void closedLast(Side side) {
-      if (!typingElsewhere(side) && !focus(side.opposite())) {
-         onClosed.run();
-      }
+      if (!typingElsewhere(side) && !focus(side.opposite())) onClosed.run();
    }
 }

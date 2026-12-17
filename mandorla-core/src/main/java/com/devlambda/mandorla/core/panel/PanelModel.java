@@ -2,9 +2,11 @@ package com.devlambda.mandorla.core.panel;
 
 import com.devlambda.mandorla.core.fs.FileEntry;
 import com.devlambda.mandorla.core.fs.FileSource;
+import com.devlambda.mandorla.core.fs.FileSource.Space;
 import com.devlambda.mandorla.core.panel.PanelListener.Change;
 
 import java.io.IOException;
+import java.nio.file.FileSystem;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -43,6 +45,7 @@ public final class PanelModel {
    private boolean showHidden;
    private boolean loading;
    private String error;
+   private Optional<Space> space = Optional.empty();
 
    public PanelModel(FileSource source, Executor io, Executor ui) {
       this.source = source;
@@ -68,6 +71,16 @@ public final class PanelModel {
 
    public List<FileEntry> entries() {
       return entries;
+   }
+
+   /// Of the drive with the folder; that of the previous folder while loading.
+   public Optional<Space> space() {
+      return space;
+   }
+
+   /// Whether the folder is on another computer.
+   public boolean remote() {
+      return location != null && source.remote(location);
    }
 
    /// Including the hidden ones, even while they are not shown.
@@ -136,15 +149,21 @@ public final class PanelModel {
       }
    }
 
+   /// Forgets all folders of a file system that is going away. If it is shown, the latest other folder is opened,
+   /// or else `home`.
+   public void leave(FileSystem gone, Path home) {
+      back.removeIf(p -> p.getFileSystem() == gone);
+      forward.removeIf(p -> p.getFileSystem() == gone);
+      if (location != null && location.getFileSystem() == gone) go(back.isEmpty() ? home : back.pop(), null);
+   }
+
    public void refresh() {
       refresh(cursorEntry().map(FileEntry::name).orElse(null));
    }
 
    /// Lists the folder again and puts the cursor on the entry with this name, if there is one.
    public void refresh(String focusName) {
-      if (location != null) {
-         load(location, focusName, false);
-      }
+      if (location != null) load(location, focusName, false);
    }
 
    public void setCursor(int index) {
@@ -200,9 +219,7 @@ public final class PanelModel {
    /// Moves the cursor to `index` and marks everything from where the cursor was. Further calls move the end of the
    /// same range, so going back unmarks again, but never what was marked before.
    public void extendMarks(int index) {
-      if (entries.isEmpty()) {
-         return;
-      }
+      if (entries.isEmpty()) return;
       if (markedBeforeRange == null) {
          markedBeforeRange = Set.copyOf(marked);
          rangeStart = cursor;
@@ -231,9 +248,7 @@ public final class PanelModel {
 
    public void unmark(Collection<Path> paths) {
       markedBeforeRange = null;
-      if (marked.removeAll(Set.copyOf(paths))) {
-         fire(Change.MARKS);
-      }
+      if (marked.removeAll(Set.copyOf(paths))) fire(Change.MARKS);
    }
 
    public void clearMarks() {
@@ -267,9 +282,7 @@ public final class PanelModel {
    private void go(Path directory, String focusName) {
       boolean moved = !directory.equals(location);
       location = directory;
-      if (moved) {
-         marked.clear();
-      }
+      if (moved) marked.clear();
       load(directory, focusName, moved);
    }
 
@@ -288,22 +301,22 @@ public final class PanelModel {
          listed = source.list(directory);
       } catch (NoSuchFileException e) {
          if (!moved && directory.getParent() != null) {
-            ui.execute(() -> leave(ticket, directory.getParent()));
+            ui.execute(() -> showParent(ticket, directory.getParent()));
             return;
          }
          listed = List.of();
          failure = describe(e);
-      } catch (IOException | SecurityException e) {
+      } catch (IOException | RuntimeException e) {
+         // Also runtime exceptions, such as those of a listing that breaks off, or it would go on loading forever.
          listed = List.of();
          failure = describe(e);
       }
-      List<FileEntry> result = listed;
-      String message = failure;
-      ui.execute(() -> applyLoad(ticket, result, message, focusName, moved));
+      Listing result = new Listing(listed, failure, failure == null ? source.space(directory) : Optional.empty());
+      ui.execute(() -> applyLoad(ticket, result, focusName, moved));
    }
 
    /// The folder being shown was deleted or moved away: show the nearest parent that still exists.
-   private void leave(long ticket, Path parent) {
+   private void showParent(long ticket, Path parent) {
       if (ticket == generation.get()) {
          location = parent;
          marked.clear();
@@ -311,18 +324,15 @@ public final class PanelModel {
       }
    }
 
-   private void applyLoad(long ticket, List<FileEntry> listed, String message, String focusName, boolean moved) {
-      if (ticket != generation.get()) {
-         return;
-      }
+   private void applyLoad(long ticket, Listing listing, String focusName, boolean moved) {
+      if (ticket != generation.get()) return;
       loading = false;
-      error = message;
-      all = listed;
-      if (moved) {
-         cursor = -1;
-      }
+      error = listing.failure();
+      all = listing.entries();
+      space = listing.space();
+      if (moved) cursor = -1;
       Set<Path> present = new HashSet<>();
-      listed.forEach(e -> present.add(e.path()));
+      all.forEach(e -> present.add(e.path()));
       marked.retainAll(present);
       fire(Change.LOCATION);
       applyEntries(focusName);
@@ -344,13 +354,9 @@ public final class PanelModel {
    }
 
    private int indexOf(String name) {
-      if (name == null) {
-         return -1;
-      }
+      if (name == null) return -1;
       for (int i = 0; i < entries.size(); i++) {
-         if (entries.get(i).name().equals(name)) {
-            return i;
-         }
+         if (entries.get(i).name().equals(name)) return i;
       }
       return -1;
    }
@@ -361,9 +367,7 @@ public final class PanelModel {
    }
 
    private void flipMark(FileEntry entry) {
-      if (!marked.remove(entry.path())) {
-         marked.add(entry.path());
-      }
+      if (!marked.remove(entry.path())) marked.add(entry.path());
       fire(Change.MARKS);
    }
 
@@ -375,6 +379,10 @@ public final class PanelModel {
 
    private static String describe(Exception e) {
       String detail = e.getMessage();
+      if (detail != null && e.getClass() == IOException.class) return detail;
       return e.getClass().getSimpleName() + (detail == null ? "" : ": " + detail);
+   }
+
+   private record Listing(List<FileEntry> entries, String failure, Optional<Space> space) {
    }
 }

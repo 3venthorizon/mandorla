@@ -17,9 +17,7 @@ public final class Palette {
    }
 
    public List<PaletteItem> search(String query) {
-      if (query.isBlank()) {
-         return sources.stream().flatMap(s -> s.suggestions().stream()).toList();
-      }
+      if (query.isBlank()) return sources.stream().flatMap(s -> s.suggestions().stream()).toList();
       Map<Match, List<PaletteItem>> found = new EnumMap<>(Match.class);
       for (Match match : Match.values()) {
          found.put(match, new ArrayList<>());
@@ -32,9 +30,7 @@ public final class Palette {
    /// Words of the hint count too, which tells folders of the same name apart, but less than any match of the label.
    private static Match match(String query, PaletteItem item) {
       Match label = Match.of(query, item.label());
-      if (label != Match.NONE) {
-         return label;
-      }
+      if (label != Match.NONE) return label;
       boolean hinted = Match.of(query, item.hint() + " " + item.label()).compareTo(Match.WORD_START) <= 0;
       return hinted ? Match.SCATTERED : Match.NONE;
    }
