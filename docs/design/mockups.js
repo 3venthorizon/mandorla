@@ -151,7 +151,7 @@ const UNIX_TREE = [
    [3, 'folder', 'shared', 'none'], [1, 'folder', 'usr', 'closed'], [1, 'folder', 'var', 'closed'],
 ];
 // The same folder on a server.
-const SERVER = { ...UNIX, crumbs: ['web01', 'srv'], icon: 'server' };
+const SERVER = { ...UNIX, crumbs: ['web01', 'srv'], icon: 'server', remote: true };
 const SERVER_TREE = [
    [0, 'drive', 'C:', 'closed'], [0, 'drive', 'D:', 'closed'], [0, 'drive', 'E:', 'closed'],
    ...UNIX_TREE.map((node, i) => i === 0 ? [0, 'server', 'web01', 'open'] : node),
@@ -330,7 +330,8 @@ function tree(T, items, activeSide, x) {
       props: { fill: 'none' }, children: kids };
 }
 
-function toolbar(T, leftActive, x, viewing) {
+// `remote`: the active panel shows a server, where files cannot be edited and no terminal opens.
+function toolbar(T, leftActive, x, viewing, remote) {
    const dir = leftActive ? 'arrowRight' : 'arrowLeft';
    const btn = (name, ico, o = {}) => {
       const size = o.tall ? 56 : 40;
@@ -342,7 +343,7 @@ function toolbar(T, leftActive, x, viewing) {
          ch.push(icon(ico, 20, o.fg || T.text2, 10, 10));
       }
       return { type: 'frame', name: 'btn/' + name, width: 40, height: size,
-         props: { fill: o.bg || 'none', cornerRadius: Math.min(T.radius, 12) }, children: ch };
+         props: { fill: o.bg || 'none', cornerRadius: Math.min(T.radius, 12), opacity: o.off ? 0.4 : 1 }, children: ch };
    };
    const sep = () => ({ type: 'rectangle', name: 'sep', width: 24, height: 1, props: { fill: T.border } });
    const kids = [
@@ -354,7 +355,8 @@ function toolbar(T, leftActive, x, viewing) {
       sep(),
       btn('swap', 'swap'), btn('mirror', 'mirror'), btn('compare', 'compare'),
       sep(),
-      btn('view', 'eye', viewing ? { bg: T.accent, fg: T.onAccent } : {}), btn('edit', 'edit'), btn('terminal', 'terminal'),
+      btn('view', 'eye', viewing ? { bg: T.accent, fg: T.onAccent } : {}), 
+      btn('edit', 'edit', { off: remote }), btn('terminal', 'terminal', { off: remote }),
    ];
    return {
       type: 'frame', name: 'center toolbar', x: x, y: WORK_Y, width: BAR_W, height: WORK_H,
@@ -471,11 +473,11 @@ function permissions(T) {
 // The servers used before, the latest first, and a field for another one.
 function connect(T) {
    const width = PANEL_W - 2 * FRAME - 52;
-   const row = (name, i) => ({ type: 'frame', name: 'server/' + name, x: 16, y: 46 + i * 34, width: width, height: 31,
-      props: { fill: T.chrome, cornerRadius: 8 }, children: [icon('server', 16, T.text2, 10, 7),
-         text(name, 34, 6, T), icon('close', 12, T.text3, width - 24, 9)] });
-   return card(T, 'left', { icon: 'server', title: 'Connect to server', height: 224, content: [
-      row('dewald@web01', 0), row('root@nas:2222', 1), entry(T, 'user@host', 118, T.text3)],
+   const row = (name, i) => ({ type: 'frame', name: 'server/' + name, x: 16, y: 48 + i * 41, width: width, height: 37,
+      props: { fill: T.chrome, cornerRadius: 8 }, children: [icon('server', 16, T.text2, 11, 10),
+         text(name, 36, 9, T), icon('close', 12, T.text3, width - 24, 12)] });
+   return card(T, 'left', { icon: 'server', title: 'Connect to server', height: 248, content: [
+      row('dewald@web01', 0), row('root@nas:2222', 1), entry(T, 'user@host', 134, T.text3)],
       options: [option(T, 'Connect', 'check', { fill: T.accent }), option(T, 'Cancel', 'close')] });
 }
 
@@ -542,7 +544,7 @@ function windowFrame(T, name, px, py, o = {}) {
       children: [
          topbar(T, o.searching), tree(T, o.leftTree || LEFT_TREE, left, GAP),
          panel(T, { ...LEFT, ...o.left }, left, PANEL_LEFT_X),
-         toolbar(T, left, barX, Boolean(o.preview)),
+         toolbar(T, left, barX, Boolean(o.preview), Boolean(o.left && o.left.remote)),
          panel(T, { ...RIGHT, ...o.right }, !left, PANEL_RIGHT_X, o.preview),
          tree(T, RIGHT_TREE, !left, PANEL_RIGHT_X + PANEL_W + GAP),
          statusbar(T, o), ...(o.overlay || []),
@@ -556,7 +558,7 @@ const cancel = option(T, 'Cancel', 'close');
 
 const STATES = [
    ['Command palette', { searching: true, overlay: [palette(T, [
-      ['star', 'Projects', 'C:\\Users\\dewald'], ['star', '2026', 'D:\\Backup'],
+      ['star', 'Projects', 'C:\\Users\\dewald'], ['star', '2026', 'D:\\Backup'], ['server', 'dewald@web01', 'Server'],
       ['copy', 'Copy to other panel', 'F5'], ['compare', 'Compare folders', ''], ['undo', 'Undo', 'Ctrl+Z'],
       ['swap', 'Switch panel', 'Tab'], ['folder', 'Open', 'Enter'], ['clock', 'photos', 'D:\\Backup\\2026'],
       ['file', 'notes.md', ''],
@@ -585,18 +587,29 @@ const STATES = [
       options: [option(T, 'Close', 'close', { fill: T.accent })] })] }],
    ['Permissions, on Linux', { left: UNIX, leftTree: UNIX_TREE, overlay: [permissions(T)] }],
    ['Connect to server', { overlay: [connect(T)] }],
-   ['Server not known yet', { overlay: [card(T, 'left', { icon: 'server', title: 'Is this the right server?', height: 171,
+   ['Connecting', { overlay: [card(T, 'left', { icon: 'server', title: 'Connecting to web01…', height: 106,
+      content: [], options: [cancel] })] }],
+   ['No connection', { overlay: [card(T, 'left', { icon: 'warning', iconColor: T.danger, title: 'No connection to web01',
+      height: 125, content: [label('There is no computer with this name', 47)],
+      options: [option(T, 'Close', 'close', { fill: T.accent })] })] }],
+   ['Server not known yet', { overlay: [card(T, 'left', { icon: 'server', title: 'Is this the right server?', height: 163,
       content: [label('web01 is new here. Its fingerprint is', 47),
-         text('SHA256:PE2qJl3Z4KdNjvRm0jDBx9o9LX26yd9H9aUhMkvDU4w', 16, 70, T, { font: 'Consolas', size: 12 }),
-         label('Compare it if you can.', 92)],
+         text('SHA256:PE2qJl3Z4KdNjvRm0jDBx9o9LX26yd9H9aUhMkvDU4w', 16, 66, T, { color: T.text2 }),
+         label('Compare it if you can.', 85)],
       options: [option(T, 'Trust it', 'check', { fill: T.accent, key: 'T' }), cancel] })] }],
-   ['Signing in', { overlay: [card(T, 'left', { icon: 'lock', title: 'Password of dewald on web01', height: 163,
+   ['Signing in', { overlay: [card(T, 'left', { icon: 'lock', title: 'Password of dewald on web01', height: 139,
       content: [entry(T, '••••••••', 48)], options: [option(T, 'OK', 'check', { fill: T.accent }), cancel] })] }],
+   ['Password not accepted', { overlay: [card(T, 'left', { icon: 'lock', title: 'Password of dewald on web01', height: 164,
+      content: [label('That was not accepted. Try again.', 47), entry(T, '', 73)],
+      options: [option(T, 'OK', 'check', { fill: T.accent }), cancel] })] }],
    ['A server, and the offer of a key', { left: SERVER, leftTree: SERVER_TREE, overlay: [card(T, 'left', { icon: 'lock',
-      title: 'Sign in without a password from now on?', height: 211,
+      title: 'Sign in without a password from now on?', height: 164,
       content: [label('Makes a key file on this computer that opens web01.', 47),
-         entry(T, 'Passphrase for the key file, or leave empty', 76, T.text3)],
+         entry(T, 'Passphrase for the key file, or leave empty', 73, T.text3)],
       options: [option(T, 'Set up', 'check', { fill: T.accent }), option(T, 'Not now', 'close')] })] }],
+   ['The key is set up, dark', { left: SERVER, leftTree: SERVER_TREE, overlay: [card(T, 'left', { icon: 'check',
+      title: 'Done', height: 125, content: [label('web01 no longer needs the password', 47)],
+      options: [option(T, 'Close', 'close', { fill: T.accent })] })] }, true],
    ['Settings, light', { overlay: [settings(T)] }],
    ['Settings, dark', { overlay: [settings(T)] }, true],
 ];
