@@ -1,50 +1,137 @@
 import module java.base;
 import module java.net.http;
 
-/// Builds `dist/Mandorla Commander-<version>.exe`, a Windows installer that brings its own Java. To be run from the
-/// project folder: `java packaging/BuildInstaller.java`.
+/// Builds the installers, each of which brings its own Java, into `dist`. To be run from the project folder:
+///
+/// - `java packaging/BuildInstaller.java`: for the operating system it runs on. Windows gets an `.exe`, Linux a
+///   `.deb`, an `.rpm` and a `.tar.gz`.
+/// - `java packaging/BuildInstaller.java linux`: the ones for Linux from any system, in a Podman container.
 final class BuildInstaller {
 
    private static final String NAME = "Mandorla Commander";
+   /// Of the command, the package and its folder in `/opt`.
+   private static final String LINUX_NAME = "mandorla";
    private static final String WIX =
          "https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314-binaries.zip";
    private static final String WIX_SHA256 = "6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31";
    /// Must never change: by it Windows recognizes the app as the same one when a newer version is installed.
    private static final String UPGRADE_ID = "c0d3f6a2-5b0e-4b7c-9a38-7d1f2e64b915";
 
+   private static final boolean WINDOWS = System.getProperty("os.name").startsWith("Windows");
    private static final Path DIST = Path.of("dist");
    private static final Path LICENSE = Path.of("LICENSE");
    private static final Path JAVAFX_LEGAL = Path.of("packaging/legal/javafx");
+   private static final Path LINUX = Path.of("packaging/linux");
+   private static final Path LINUX_ICON =
+         Path.of("mandorla-app/src/main/resources/com/devlambda/mandorla/app/icon/256.png");
    private static final Path MODULES = Path.of("mandorla-app/target/installer-modules");
    private static final Path RESOURCES = Path.of("mandorla-app/target/installer-resources");
    private static final Path WIX_FOLDER = Path.of(".tools/wix314").toAbsolutePath();
 
-   void main() throws Exception {
+   void main(String[] arguments) throws Exception {
       if (!Files.exists(Path.of("packaging/BuildInstaller.java"))) {
          throw new IllegalStateException("Run this from the project folder");
       }
+      if (arguments.length > 0 && !arguments[0].equals("linux")) {
+         throw new IllegalArgumentException("Unknown target: " + arguments[0]);
+      }
       checkJavaFxNotice();
-      delete(DIST);
+      Files.createDirectories(DIST);
+      if (arguments.length > 0 && !isLinux()) {
+         buildInContainer();
+      } else if (WINDOWS) {
+         buildForWindows();
+      } else if (isLinux()) {
+         buildForLinux();
+      } else {
+         throw new IllegalStateException("There is no installer for this operating system");
+      }
+   }
+
+   private static boolean isLinux() {
+      return System.getProperty("os.name").equals("Linux");
+   }
+
+   private static void buildForWindows() throws Exception {
+      deleteResults(".exe");
+      String version = version();
+      List<String> common = common(NAME, version, Path.of("packaging/mandorla.ico"));
+      Path image = buildImage(common, NAME);
+      addLicenses(image.resolve("app"));
+      fetchWix();
+      describeInstaller();
+      run(with(common, "--type", "exe", "--app-image", image.toString(),
+            "--win-per-user-install", "--win-dir-chooser", "--win-menu", "--win-shortcut-prompt",
+            "--win-upgrade-uuid", UPGRADE_ID, "--resource-dir", RESOURCES.toString(),
+            "--license-file", LICENSE.toString()));
+      report(".exe");
+   }
+
+   private static void buildForLinux() throws Exception {
+      for (String type : List.of(".deb", ".rpm", ".tar.gz")) {
+         deleteResults(type);
+      }
+      String version = version();
+      List<String> common = common(LINUX_NAME, version, LINUX_ICON);
+      Path image = buildImage(common, LINUX_NAME);
+      addLicenses(image.resolve("lib", "app"));
+      describeLinuxPackages();
+      // JavaFX unpacks its libraries when it starts, so jpackage does not see what they need.
+      linuxPackage(common, image, "deb", "libgtk-3-0, libgl1, libxtst6, libxxf86vm1, libglib2.0-bin, xdg-utils");
+      linuxPackage(common, image, "rpm", "gtk3, libglvnd-glx, libXtst, libXxf86vm, glib2, xdg-utils",
+            "--linux-rpm-license-type", "MIT");
+      run(List.of("tar", "-C", DIST.toString(), "--owner=0", "--group=0", "-czf",
+            DIST.resolve(LINUX_NAME + "-" + version + "-linux-x64.tar.gz").toString(), LINUX_NAME));
+      for (String type : List.of(".deb", ".rpm", ".tar.gz")) {
+         report(type);
+      }
+   }
+
+   private static void linuxPackage(List<String> common, Path image, String type, String needs, String... more)
+         throws Exception {
+      run(with(with(common, "--type", type, "--app-image", image.toString(), "--linux-package-name", LINUX_NAME,
+            "--linux-shortcut", "--linux-menu-group", "System;FileTools;FileManager;",
+            "--linux-package-deps", needs, "--resource-dir", RESOURCES.toString(),
+            "--license-file", LICENSE.toString()), more));
+   }
+
+   /// Debian's setup fails where no program with a menu entry was ever installed, such as on WSL.
+   private static void describeLinuxPackages() throws IOException {
+      String setup = jpackageResource("template.postinst");
+      Files.createDirectories(RESOURCES);
+      Files.writeString(RESOURCES.resolve("postinst"),
+            insertBefore(setup, "DESKTOP_COMMANDS_INSTALL",
+                  "mkdir -p /usr/share/applications /usr/share/desktop-directories\n"));
+      Files.copy(LINUX.resolve("mandorla.desktop"), RESOURCES.resolve("mandorla.desktop"),
+            StandardCopyOption.REPLACE_EXISTING);
+   }
+
+   /// The container works on a copy, so that its build leaves the one of this system alone.
+   private static void buildInContainer() throws Exception {
+      run(List.of("podman", "build", "--tag", "mandorla-linux-build", LINUX.toString()));
+      run(List.of("podman", "run", "--rm", "--volume", Path.of("").toAbsolutePath() + ":/source:ro",
+            "--volume", DIST.toAbsolutePath() + ":/dist", "--volume", "mandorla-maven:/root/.m2",
+            "mandorla-linux-build"));
+   }
+
+   private static List<String> common(String name, String version, Path icon) {
+      return List.of(Path.of(System.getProperty("java.home"), "bin", "jpackage").toString(),
+            "--name", name, "--app-version", version, "--vendor", "Devlambda",
+            "--description", NAME + " file manager", "--icon", icon.toString(), "--dest", DIST.toString());
+   }
+
+   /// The app with its own Java, ready to run.
+   private static Path buildImage(List<String> common, String name) throws Exception {
+      Path image = DIST.resolve(name);
+      delete(image);
       delete(MODULES);
       collectModules();
-      String version = version();
-      List<String> common = List.of(Path.of(System.getProperty("java.home"), "bin", "jpackage").toString(),
-            "--name", NAME, "--app-version", version, "--vendor", "Devlambda",
-            "--description", NAME + " file manager", "--icon", "packaging/mandorla.ico", "--dest", DIST.toString());
       run(with(common, "--type", "app-image", "--module-path", MODULES.toString(),
             "--module", "com.devlambda.mandorla.app/com.devlambda.mandorla.app.Launcher",
             "--java-options", "--enable-native-access=javafx.graphics,com.devlambda.mandorla.app",
             "--jlink-options",
             "--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress zip-6"));
-      addLicenses(DIST.resolve(NAME, "app"));
-      fetchWix();
-      describeInstaller();
-      run(with(common, "--type", "exe", "--app-image", DIST.resolve(NAME).toString(),
-            "--win-per-user-install", "--win-dir-chooser", "--win-menu", "--win-shortcut-prompt",
-            "--win-upgrade-uuid", UPGRADE_ID, "--resource-dir", RESOURCES.toString(),
-            "--license-file", LICENSE.toString()));
-      Path installer = DIST.resolve(NAME + "-" + version + ".exe");
-      IO.println(installer.toAbsolutePath() + "  " + Files.size(installer) / 1024 / 1024 + " MB");
+      return image;
    }
 
    /// The JavaFX jars come without their license, unlike the Java runtime.
@@ -55,7 +142,7 @@ final class BuildInstaller {
       }
    }
 
-   /// They go into `app` because the installer clears that folder on upgrade.
+   /// They go into `app` because the Windows installer clears that folder on upgrade.
    private static void addLicenses(Path app) throws IOException {
       Files.copy(LICENSE, app.resolve("LICENSE"));
       Path target = Files.createDirectories(app.resolve("legal", "javafx"));
@@ -67,7 +154,8 @@ final class BuildInstaller {
    }
 
    private static void collectModules() throws Exception {
-      run(List.of("cmd", "/c", ".\\mvnw.cmd", "-q", "package", "dependency:copy-dependencies",
+      run(with(WINDOWS ? List.of("cmd", "/c", ".\\mvnw.cmd") : List.of("sh", "./mvnw"),
+            "-q", "package", "dependency:copy-dependencies",
             "-DincludeScope=runtime", "-DoutputDirectory=${project.build.directory}/installer-modules"));
       try (Stream<Path> jars = Files.list(Path.of("mandorla-app/target"))) {
          for (Path jar : jars.filter(j -> j.toString().endsWith(".jar")).toList()) {
@@ -75,22 +163,27 @@ final class BuildInstaller {
          }
       }
       // JavaFX also comes as jars without content, which only stand for the ones per operating system.
+      String system = WINDOWS ? "-win.jar" : "-linux.jar";
       try (Stream<Path> jars = Files.list(MODULES)) {
          for (Path jar : jars.toList()) {
             String name = jar.getFileName().toString();
-            if (name.startsWith("javafx-") && !name.endsWith("-win.jar")) {
+            if (name.startsWith("javafx-") && !name.endsWith(system)) {
                Files.delete(jar);
             }
          }
       }
    }
 
-   /// Windows only replaces an installed version by a higher one, so every commit counts as one.
+   /// An installed version is only replaced by a higher one, so every commit counts as one.
    private static String version() throws Exception {
       String pom = Files.readString(Path.of("pom.xml"));
       String release = pom.substring(pom.indexOf("<version>") + 9).split("\\.\\d+(-SNAPSHOT)?</version>", 2)[0];
       Process git = new ProcessBuilder("git", "rev-list", "--count", "HEAD").start();
-      return release + "." + new String(git.getInputStream().readAllBytes()).strip();
+      String commits = new String(git.getInputStream().readAllBytes()).strip();
+      if (commits.isEmpty()) {
+         throw new IllegalStateException("Git does not tell the number of commits");
+      }
+      return release + "." + commits;
    }
 
    /// WiX is what jpackage makes Windows installers with.
@@ -120,14 +213,17 @@ final class BuildInstaller {
 
    /// Adds our own part to the installer description of the jpackage in use, so that the rest stays up to date.
    private static void describeInstaller() throws IOException {
-      String original = Files.readString(
-            Path.of(URI.create("jrt:/jdk.jpackage/jdk/jpackage/internal/resources/main.wxs")));
+      String original = jpackageResource("main.wxs");
       String part = Files.readString(Path.of("packaging/installer.wxi"));
       String changed = insertBefore(original, "    <UIRef Id=\"JpUI\"/>", part);
       changed = insertBefore(changed, "      <ComponentGroupRef Id=\"FragmentOsCondition\"/>",
             "      <ComponentRef Id=\"InstallFolder\"/>\n");
       Files.createDirectories(RESOURCES);
       Files.writeString(RESOURCES.resolve("main.wxs"), changed);
+   }
+
+   private static String jpackageResource(String name) throws IOException {
+      return Files.readString(Path.of(URI.create("jrt:/jdk.jpackage/jdk/jpackage/internal/resources/" + name)));
    }
 
    private static String insertBefore(String text, String place, String addition) {
@@ -144,23 +240,43 @@ final class BuildInstaller {
 
    private static void run(List<String> command) throws Exception {
       ProcessBuilder builder = new ProcessBuilder(command).inheritIO();
-      // Called `Path` by Windows but `PATH` by Git Bash, and a second one would hide the first.
-      builder.environment().entrySet().stream()
-            .filter(e -> e.getKey().equalsIgnoreCase("Path"))
-            .forEach(e -> e.setValue(WIX_FOLDER + File.pathSeparator + e.getValue()));
+      if (WINDOWS) {
+         // Called `Path` by Windows but `PATH` by Git Bash, and a second one would hide the first.
+         builder.environment().entrySet().stream()
+               .filter(e -> e.getKey().equalsIgnoreCase("Path"))
+               .forEach(e -> e.setValue(WIX_FOLDER + File.pathSeparator + e.getValue()));
+      }
       int exit = builder.start().waitFor();
       if (exit != 0) {
          throw new IllegalStateException(command.getFirst() + " failed with exit code " + exit);
       }
    }
 
-   private static void delete(Path folder) throws IOException {
-      if (!Files.exists(folder)) {
+   private static List<Path> results(String type) throws IOException {
+      try (Stream<Path> files = Files.list(DIST)) {
+         return files.filter(f -> f.toString().endsWith(type)).toList();
+      }
+   }
+
+   private static void deleteResults(String type) throws IOException {
+      for (Path file : results(type)) {
+         delete(file);
+      }
+   }
+
+   private static void report(String type) throws IOException {
+      for (Path file : results(type)) {
+         IO.println(file.toAbsolutePath() + "  " + Files.size(file) / 1024 / 1024 + " MB");
+      }
+   }
+
+   private static void delete(Path path) throws IOException {
+      if (!Files.exists(path)) {
          return;
       }
-      try (Stream<Path> files = Files.walk(folder)) {
+      try (Stream<Path> files = Files.walk(path)) {
          for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
-            // jpackage makes its launcher read-only, which Windows does not delete.
+            // jpackage makes its launcher and installer read-only, which Windows does not delete.
             file.toFile().setWritable(true);
             Files.delete(file);
          }

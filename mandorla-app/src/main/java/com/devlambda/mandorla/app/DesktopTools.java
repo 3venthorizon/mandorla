@@ -23,6 +23,13 @@ final class DesktopTools implements Tools {
    private static final boolean WINDOWS = OS.startsWith("Windows");
    private static final boolean MAC = OS.startsWith("Mac");
 
+   /// There is no common way to ask a Linux desktop for its editor or terminal, so the usual ones are tried.
+   private static final List<List<String>> LINUX_EDITORS = List.of(List.of("gnome-text-editor"), List.of("gedit"),
+         List.of("kate"), List.of("mousepad"), List.of("xed"));
+   private static final List<List<String>> LINUX_TERMINALS = List.of(List.of("x-terminal-emulator"),
+         List.of("gnome-terminal"), List.of("ptyxis", "--new-window"), List.of("konsole"), List.of("xfce4-terminal"),
+         List.of("xterm"));
+
    private final Supplier<Optional<Path>> editor;
 
    DesktopTools(Supplier<Optional<Path>> editor) {
@@ -50,7 +57,7 @@ final class DesktopTools implements Tools {
             start(folder, List.of("notepad.exe"), List.of(name));
          }
       } else {
-         start(folder, MAC ? List.of("open", "-t") : List.of("gnome-text-editor"), names);
+         startFirst(folder, MAC ? List.of(List.of("open", "-t")) : LINUX_EDITORS, names);
       }
    }
 
@@ -72,17 +79,19 @@ final class DesktopTools implements Tools {
       if (MAC) {
          start(folder, List.of("open", "-a", "Terminal"), List.of("."));
       } else if (WINDOWS) {
-         startFirst(folder, List.of(List.of("wt.exe", "-d", "."), List.of("cmd.exe", "/c", "start", "powershell.exe")));
+         startFirst(folder, List.of(List.of("wt.exe", "-d", "."), List.of("cmd.exe", "/c", "start", "powershell.exe")),
+               List.of());
       } else {
-         startFirst(folder, List.of(List.of("x-terminal-emulator"), List.of("gnome-terminal"), List.of("konsole")));
+         startFirst(folder, LINUX_TERMINALS, List.of());
       }
    }
 
-   private static void startFirst(Path folder, List<List<String>> candidates) throws IOException {
+   private static void startFirst(Path folder, List<List<String>> candidates, List<String> arguments)
+         throws IOException {
       IOException failure = null;
       for (List<String> command : candidates) {
          try {
-            start(folder, command, List.of());
+            start(folder, command, arguments);
             return;
          } catch (IOException e) {
             failure = e;

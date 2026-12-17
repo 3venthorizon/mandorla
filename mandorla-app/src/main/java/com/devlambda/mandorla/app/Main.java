@@ -7,6 +7,7 @@ import com.devlambda.mandorla.core.fs.NioFileSource;
 import com.devlambda.mandorla.core.operation.CompareCommand;
 import com.devlambda.mandorla.core.operation.OperationCommands;
 import com.devlambda.mandorla.core.operation.OperationService;
+import com.devlambda.mandorla.core.operation.Trash;
 import com.devlambda.mandorla.core.palette.CommandItems;
 import com.devlambda.mandorla.core.palette.FileItems;
 import com.devlambda.mandorla.core.palette.FolderItems;
@@ -73,7 +74,7 @@ public final class Main extends Application {
       DesktopTools tools = new DesktopTools(preferences::editor);
       CommandRegistry registry = DefaultCommands.create(
             ToolCommands.opener(workspace, tools, prompts, io, this::onUiThread));
-      OperationService operations = new OperationService(io, this::onUiThread, new DesktopTrash(), prompts);
+      OperationService operations = new OperationService(io, this::onUiThread, trash(), prompts);
       OperationCommands.install(registry, operations, prompts, workspace);
       CompareCommand.install(registry, workspace, prompts);
       ToolCommands.install(registry, tools, prompts, io, this::onUiThread);
@@ -153,6 +154,10 @@ public final class Main extends Application {
       }
       boolean scripted = options.containsKey("snapshot") || options.containsKey("keys");
       return scripted ? SettingsStore.NONE : new PropertiesStore(settingsFolder().resolve("settings.properties"));
+   }
+
+   private static Trash trash() {
+      return System.getProperty("os.name").equals("Linux") ? new GioTrash() : new DesktopTrash();
    }
 
    private static Path settingsFolder() {

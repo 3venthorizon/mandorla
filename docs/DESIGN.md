@@ -10,7 +10,7 @@ Mandorla is released under the MIT License, see `LICENSE`.
 
 1. **Two panels, always.** One is active; the other is the target. Nobody is asked where to copy to.
 2. **Recognize, don't read.** Icons, colour and position carry the meaning. Text is for names, sizes and questions.
-3. **Nothing is lost by accident.** Nothing is overwritten without an answer, deleting goes to the Recycle Bin, and where it cannot, that is a separate question with its own key.
+3. **Nothing is lost by accident.** Nothing is overwritten without an answer, deleting goes to the Recycle Bin (on Linux, the trash), and where it cannot, that is a separate question with its own key.
 4. **Never block the window.** Files are listed, copied and opened in the background.
 5. **Everything is a command.** Keys, toolbar and palette all come from one registry.
 
@@ -36,7 +36,7 @@ Mandorla is released under the MIT License, see `LICENSE`.
 ### Looking and opening
 - **Open** does what the operating system does by default: it runs a program or script, in its own folder, and opens anything else in the app for its type.
 - **View** shows text, pictures and how many items a folder holds in the opposite panel, and follows the cursor. Its button stays selected while it is open.
-- **Edit** uses the editor chosen in the settings, or else VS Code, or else Notepad. It never runs a file.
+- **Edit** uses the editor chosen in the settings, or else VS Code, or else Notepad (on Linux, the text editor of the desktop). It never runs a file.
 - **Terminal** opens in the active folder.
 
 ### Settings
@@ -46,7 +46,7 @@ A card below the button at the top right. Every choice takes effect at once:
 - **Hidden files:** shown or not, in both panels.
 
 ### Remembered between runs
-Both folders, sorting, hidden files, tree widths, the window, favourites, recent folders and commands, and the settings. On Windows these are in `%APPDATA%\Mandorla\settings.properties`.
+Both folders, sorting, hidden files, tree widths, the window, favourites, recent folders and commands, and the settings. These are in `%APPDATA%\Mandorla\settings.properties` on Windows and in `~/.config/mandorla/settings.properties` on Linux.
 
 ## Keys
 
@@ -86,4 +86,5 @@ Ideas, not decided: tabs, changing keys, arranging favourites, more kinds of pre
 
 - Panels refresh after Mandorla's own work. Changes made by other programs show after a refresh (Mod+R).
 - Upgrading or uninstalling clears the whole installation folder, so it must not hold anything else.
-- Only Windows has been tried. On a Mac or Linux it uses the system's own commands, untested.
+- On Linux it was tried on Ubuntu, Debian and Fedora without a desktop, so its window frame there is unchecked. The `.tar.gz` needs GTK 3 to be installed; the packages bring it in.
+- On a Mac it is untested, and there is no installer.

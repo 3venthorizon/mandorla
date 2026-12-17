@@ -86,14 +86,14 @@ public final class OperationCommands {
 
    private void confirmDelete(Side side, List<Path> paths, Map<Path, String> objections) {
       if (objections.isEmpty()) {
-         prompts.confirm(side, "Delete " + describe(paths) + "?", "Goes to the Recycle Bin", "Delete",
+         prompts.confirm(side, "Delete " + describe(paths) + "?", "Goes to the " + service.trashName(), "Delete",
                () -> service.start(Job.trash(side, paths)));
          return;
       }
       List<Path> permanent = List.copyOf(objections.keySet());
       List<Path> recyclable = paths.stream().filter(p -> !objections.containsKey(p)).toList();
       String rest = recyclable.isEmpty() ? ""
-            : "\nGoes to the Recycle Bin: " + describe(recyclable);
+            : "\nGoes to the " + service.trashName() + ": " + describe(recyclable);
       prompts.confirmPermanent(side, "Delete " + describe(permanent) + " permanently?",
             String.join("\n", new LinkedHashSet<>(objections.values())) + rest, "Delete permanently",
             () -> startDelete(side, recyclable, permanent));

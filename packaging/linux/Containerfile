@@ -1,0 +1,18 @@
+# Builds the Linux packages; started by `java packaging/BuildInstaller.java linux`.
+# An older Ubuntu on purpose: its package names are understood by newer versions too, but not the other way round.
+FROM docker.io/library/eclipse-temurin:25-jdk-jammy
+
+# GTK, Xvfb and a font are for the tests of the UI.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      git binutils fakeroot rpm xvfb xauth libgtk-3-0 libgl1 libxtst6 libxxf86vm1 fonts-dejavu-core libglib2.0-bin \
+ && rm -rf /var/lib/apt/lists/* \
+ && git config --system --add safe.directory '*'
+
+ENV LANG=C.UTF-8
+WORKDIR /work
+
+CMD tar -C /source --exclude=target --exclude=./dist --exclude=./.tools -c . | tar -x \
+ && xvfb-run -a java packaging/BuildInstaller.java \
+ && rm -f /dist/*.deb /dist/*.rpm /dist/*.tar.gz \
+ && cp dist/*.deb dist/*.rpm dist/*.tar.gz /dist/

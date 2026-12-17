@@ -20,7 +20,7 @@ Dependencies point one way: `app → ui → core`. Core is tested without a tool
 |---|---|---|---|
 | Where entries come from | `core.fs.FileSource` | `NioFileSource` (any NIO `FileSystem`) | archive, remote or test source |
 | Opening a file | `core.fs.FileOpener` | `ToolCommands.opener`, which uses `core.tools.Tools` and reports failures | "open with" |
-| Default program, editor and terminal | `core.tools.Tools` | `app.DesktopTools` (`app.WindowsShell` opens like Explorer; the one chosen in the settings, else VS Code, else Notepad; Windows Terminal) | an internal editor |
+| Default program, editor and terminal | `core.tools.Tools` | `app.DesktopTools` (`app.WindowsShell` opens like Explorer; the one chosen in the settings, else VS Code, else Notepad; Windows Terminal; on Linux the first usual editor and terminal found) | an internal editor |
 | Preview of a file | `core.preview.Previewer` → `Preview` (text, picture, folder, none) | `FilePreviewer`; shown by `ui.view.PreviewView` | more kinds, such as PDF |
 | Background work and UI-thread hand-off | `java.util.concurrent.Executor` ×2, injected | virtual threads, `Platform::runLater` | direct executors in tests |
 | Order of entries | `core.panel.Sort` → `Comparator<FileEntry>` | name (natural), size, modified; folders first | user-defined orders |
@@ -29,7 +29,7 @@ Dependencies point one way: `app → ui → core`. Core is tested without a tool
 | Copy, move, delete, rename | `core.operation.Job` run by `OperationService` | `Transfer` (NIO) | another engine, more job kinds |
 | Undo | `core.operation.Step`: each job records what it really did, in order | `UndoCommand` keeps the last 50 jobs until the app closes; `MoveBack` takes moves back, `CopiesToRemove` picks the copies that may go (unchanged, original still there) | redo, undo after a restart |
 | Questions to the user | `core.operation.Prompts` | `ui.view.InlinePrompts` (a card over the panel) | fixed answers in tests |
-| Trash | `core.operation.Trash`; must fail rather than delete permanently, and says beforehand what it cannot take (that is offered as permanent deletion) | `app.DesktopTrash`, guarded on Windows by `app.RecycleBin` | another OS trash |
+| Trash | `core.operation.Trash`; must fail rather than delete permanently, and says beforehand what it cannot take (that is offered as permanent deletion) | `app.DesktopTrash`, guarded on Windows by `app.RecycleBin`; on Linux `app.GioTrash`, which uses the `gio` command | another OS trash |
 | Remembered state | `core.settings.Settings` (records) in a `SettingsStore` | `PropertiesStore`; `app.Session` restores and saves | JSON, registry |
 | Keys | `core.command.KeyChord` (toolkit-free) | parsed from `"Mod+Shift+P"` | keymap file |
 | Icons | `ui.icon.IconSet` | `LineIcons` (stroke icons from the mockup) | another icon set |
@@ -56,4 +56,8 @@ Listing a folder runs on the injected I/O executor (virtual threads). Results ar
 
 ## Installer
 
-`java packaging/BuildInstaller.java`, run from the project folder, builds `dist/Mandorla Commander-<version>.exe` for Windows with jpackage and WiX 3 (downloaded into `.tools/` the first time). It shows the license, installs for the current user and brings its own Java. The last part of the version is the number of commits, so a newer build replaces an installed one. The icon is drawn by `packaging/DrawIcon.java`. `packaging/legal/javafx` holds the license notices of JavaFX, which its jars lack; the build stops when they are for another version than the one in `pom.xml`. `packaging/installer.wxi` is what we add to the description that jpackage uses: it offers the folder of the installed version again, and removes the old files before Windows Installer does, which reports an error for each file on some drives.
+jpackage only builds for the system it runs on. The last part of the version is the number of commits, so a newer build replaces an installed one.
+
+**Windows:** `java packaging/BuildInstaller.java`, run from the project folder, builds `dist/Mandorla Commander-<version>.exe` with jpackage and WiX 3 (downloaded into `.tools/` the first time). It shows the license, installs for the current user and brings its own Java. The icon is drawn by `packaging/DrawIcon.java`. `packaging/legal/javafx` holds the license notices of JavaFX, which its jars lack; the build stops when they are for another version than the one in `pom.xml`. `packaging/installer.wxi` is what we add to the description that jpackage uses: it offers the folder of the installed version again, and removes the old files before Windows Installer does, which reports an error for each file on some drives.
+
+**Linux:** `java packaging/BuildInstaller.java linux` builds a `.deb`, an `.rpm` and a `.tar.gz` (x64) into `dist`, in a Podman container described by `packaging/linux/Containerfile`. It works on a copy of the project and runs all tests there too. On Linux itself, the command without `linux` does the same without a container, but needs `fakeroot`, `rpm` and a display. The app goes into `/opt/mandorla`. The container is an older Ubuntu on purpose, because newer systems understand its package names but not the other way round. JavaFX needs GTK 3, which jpackage cannot see, so `BuildInstaller` lists what the packages depend on.

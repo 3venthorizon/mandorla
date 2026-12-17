@@ -60,6 +60,10 @@ public final class OperationService {
       }
    }
 
+   String trashName() {
+      return trash.name();
+   }
+
    /// Finds out which of the paths the trash cannot take, and why.
    public void checkTrash(List<Path> paths, Consumer<Map<Path, String>> result) {
       io.execute(() -> findObjections(paths, result));

@@ -15,4 +15,9 @@ public interface Trash {
    default Optional<String> objection(Path path) {
       return Optional.empty();
    }
+
+   /// What the user knows it as.
+   default String name() {
+      return "Recycle Bin";
+   }
 }
