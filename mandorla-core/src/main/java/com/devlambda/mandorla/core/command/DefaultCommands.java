@@ -120,11 +120,8 @@ public final class DefaultCommands {
    }
 
    private static void openEntry(PanelModel panel, FileEntry entry, FileOpener opener) {
-      if (entry.directory()) {
-         panel.navigate(entry.path());
-      } else {
-         opener.open(entry.path());
-      }
+      if (entry.directory()) panel.navigate(entry.path());
+      else opener.open(entry.path());
    }
 
    private static void toggleHidden(Workspace workspace) {

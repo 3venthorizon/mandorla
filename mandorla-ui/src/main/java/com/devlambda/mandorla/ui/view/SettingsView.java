@@ -232,11 +232,8 @@ public final class SettingsView implements View {
       automatic.setManaged(editor.isEmpty());
       reset.setDisable(editor.isEmpty());
       editorName.setTooltip(editor.map(e -> new Tooltip(e.toString())).orElse(null));
-      if (editor.isPresent()) {
-         editorName.setText(nameOf(editor.get()));
-      } else {
-         io.execute(this::findAutomaticEditor);
-      }
+      if (editor.isPresent()) editorName.setText(nameOf(editor.get()));
+      else io.execute(this::findAutomaticEditor);
    }
 
    private void findAutomaticEditor() {
@@ -255,15 +252,10 @@ public final class SettingsView implements View {
 
    private void pressed(KeyEvent event) {
       KeyChord chord = KeyRouter.chord(event);
-      if (event.getCode() == KeyCode.ESCAPE || chord.equals(shortcut)) {
-         close();
-      } else if (toggleHidden.keys().contains(chord)) {
-         switchHidden();
-      } else if (event.getCode() == KeyCode.ENTER && event.getTarget() instanceof ButtonBase button) {
-         button.fire();
-      } else {
-         return;
-      }
+      if (event.getCode() == KeyCode.ESCAPE || chord.equals(shortcut)) close();
+      else if (toggleHidden.keys().contains(chord)) switchHidden();
+      else if (event.getCode() == KeyCode.ENTER && event.getTarget() instanceof ButtonBase button) button.fire();
+      else return;
       event.consume();
    }
 

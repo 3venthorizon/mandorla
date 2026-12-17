@@ -97,11 +97,8 @@ public final class BreadcrumbBar implements View {
    private static Button crumb(String text, boolean current) {
       Button button = new Button(text);
       button.getStyleClass().add("crumb");
-      if (current) {
-         button.getStyleClass().add("current");
-      } else {
-         button.setMinWidth(Region.USE_PREF_SIZE);
-      }
+      if (current) button.getStyleClass().add("current");
+      else button.setMinWidth(Region.USE_PREF_SIZE);
       button.setFocusTraversable(false);
       return button;
    }

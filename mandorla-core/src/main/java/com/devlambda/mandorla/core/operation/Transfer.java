@@ -171,11 +171,8 @@ final class Transfer {
          }
       }
       if (attributes.isDirectory()) return placeFolder(source, attributes, slot);
-      if (attributes.isSymbolicLink()) {
-         copyLink(source, slot);
-      } else {
-         copyFile(source, attributes, slot);
-      }
+      if (attributes.isSymbolicLink()) copyLink(source, slot);
+      else copyFile(source, attributes, slot);
       if (moving) {
          Deletion.remove(source);
          job.steps().add(new Moved(source, slot.path(), attributes.size(), slot.occupied()));

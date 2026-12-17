@@ -38,11 +38,8 @@ final class DesktopTools implements Tools {
 
    @Override
    public void open(Path file) throws IOException {
-      if (WINDOWS) {
-         WindowsShell.open(file);
-      } else {
-         start(file.getParent(), List.of(MAC ? "open" : "xdg-open"), List.of(file.toString()));
-      }
+      if (WINDOWS) WindowsShell.open(file);
+      else start(file.getParent(), List.of(MAC ? "open" : "xdg-open"), List.of(file.toString()));
    }
 
    @Override

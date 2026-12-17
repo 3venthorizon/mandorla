@@ -67,11 +67,8 @@ public final class Places {
       boolean arrived = !location.equals(shown.put(panel, location));
       if (panel.remote()) return;
       List<Path> changed = new ArrayList<>(recent);
-      if (panel.error().isPresent()) {
-         changed.remove(location);
-      } else if (arrived) {
-         changed.addFirst(location);
-      }
+      if (panel.error().isPresent()) changed.remove(location);
+      else if (arrived) changed.addFirst(location);
       setRecent(changed);
    }
 }

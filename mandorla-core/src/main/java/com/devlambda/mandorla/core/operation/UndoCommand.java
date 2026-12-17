@@ -86,11 +86,8 @@ final class UndoCommand {
    }
 
    private void undone(Job undo) {
-      if (undo.cancelled()) {
-         remember(undo.original());
-      } else if (undo.succeeded() && !shown(undo.target())) {
-         prompts.success(undo.side(), "Undone", "In " + undo.target());
-      }
+      if (undo.cancelled()) remember(undo.original());
+      else if (undo.succeeded() && !shown(undo.target())) prompts.success(undo.side(), "Undone", "In " + undo.target());
    }
 
    private void remember(Job job) {

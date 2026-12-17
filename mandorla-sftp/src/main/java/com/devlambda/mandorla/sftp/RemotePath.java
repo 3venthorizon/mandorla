@@ -93,11 +93,8 @@ final class RemotePath implements Path {
       List<String> kept = new ArrayList<>();
       for (String name : names()) {
          boolean up = "..".equals(name);
-         if (up && !kept.isEmpty() && !"..".equals(kept.getLast())) {
-            kept.removeLast();
-         } else if (!".".equals(name) && !(up && isAbsolute())) {
-            kept.add(name);
-         }
+         if (up && !kept.isEmpty() && !"..".equals(kept.getLast())) kept.removeLast();
+         else if (!".".equals(name) && !(up && isAbsolute())) kept.add(name);
       }
       return at((isAbsolute() ? "/" : "") + String.join("/", kept));
    }

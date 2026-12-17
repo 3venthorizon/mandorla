@@ -164,11 +164,8 @@ public final class PreviewView {
    private void loaded(FileEntry entry, Loaded result, int ticket) {
       if (ticket != opening) return;
       loading = false;
-      if (entry.equals(wanted())) {
-         show(entry, result);
-      } else {
-         load();
-      }
+      if (entry.equals(wanted())) show(entry, result);
+      else load();
    }
 
    private void show(FileEntry entry, Loaded loaded) {

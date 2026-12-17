@@ -10,7 +10,7 @@ This project uses **Checkstyle** to enforce Java conventions. The configuration 
 - **Null-safe comparisons**: Use `EqualsAvoidNull` pattern for equals checks
 - **Modifier order**: Follow standard Java conventions (public/private, static, final, etc.)
 - **Braces**: Required for loops (but single-line statements allowed)
-- **One-line `if`**: an `if` without `else` whose block is a single one-line statement goes on one line without braces (`if (done) return;`), provided it fits in 120 characters
+- **One-line `if`**: an `if` without `else` whose block is a single one-line statement goes on one line without braces (`if (done) return;`), provided it fits in 120 characters. The same goes for `if`/`else`, one line per branch, if every branch is such a statement; otherwise all branches keep their braces
 - **Array type style**: Use `int[]` not `int []`
 - **Lambda expressions**: Block-bodied lambdas should not be used as direct method/constructor arguments—extract to a variable or use expression lambdas instead
 

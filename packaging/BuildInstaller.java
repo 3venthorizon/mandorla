@@ -38,15 +38,10 @@ final class BuildInstaller {
       }
       checkJavaFxNotice();
       Files.createDirectories(DIST);
-      if (arguments.length > 0 && !isLinux()) {
-         buildInContainer();
-      } else if (WINDOWS) {
-         buildForWindows();
-      } else if (isLinux()) {
-         buildForLinux();
-      } else {
-         throw new IllegalStateException("There is no installer for this operating system");
-      }
+      if (arguments.length > 0 && !isLinux()) buildInContainer();
+      else if (WINDOWS) buildForWindows();
+      else if (isLinux()) buildForLinux();
+      else throw new IllegalStateException("There is no installer for this operating system");
    }
 
    private static boolean isLinux() {

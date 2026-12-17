@@ -184,11 +184,8 @@ public final class InlinePrompts implements Prompts {
    private void acceptName(Side side, PromptCard card, String name, Function<String, Optional<String>> problem,
          Label error, Consumer<String> accepted) {
       Optional<String> wrong = problem.apply(name);
-      if (wrong.isPresent()) {
-         error.setText(wrong.get());
-      } else {
-         closeThen(side, card, () -> accepted.accept(name));
-      }
+      if (wrong.isPresent()) error.setText(wrong.get());
+      else closeThen(side, card, () -> accepted.accept(name));
    }
 
    private void closeThen(Side side, PromptCard card, Runnable action) {

@@ -219,11 +219,8 @@ public final class ServerCommands {
 
       private <T> void show(Consumer<CompletableFuture<T>> question, CompletableFuture<T> answer) {
          hideBusy();
-         if (cancelled) {
-            answer.cancel(false);
-         } else {
-            question.accept(answer);
-         }
+         if (cancelled) answer.cancel(false);
+         else question.accept(answer);
       }
 
       void showBusy() {

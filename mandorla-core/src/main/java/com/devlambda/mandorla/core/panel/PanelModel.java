@@ -343,11 +343,8 @@ public final class PanelModel {
       entries = all.stream().filter(e -> showHidden || !e.hidden()).sorted(sort.comparator()).toList();
       marked.removeIf(p -> entries.stream().noneMatch(e -> e.path().equals(p)));
       int focus = indexOf(focusName);
-      if (focus >= 0) {
-         cursor = focus;
-      } else {
-         cursor = entries.isEmpty() ? -1 : Math.clamp(cursor, 0, entries.size() - 1);
-      }
+      if (focus >= 0) cursor = focus;
+      else cursor = entries.isEmpty() ? -1 : Math.clamp(cursor, 0, entries.size() - 1);
       fire(Change.ENTRIES);
       fire(Change.CURSOR);
       fire(Change.MARKS);

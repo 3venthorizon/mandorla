@@ -65,11 +65,8 @@ public final class ServerCards implements ServerPrompts {
    /// Enter presses the server reached with Tab, if any.
    private static void pressFocused(VBox rows, Runnable otherwise) {
       Node focused = rows.getScene() == null ? null : rows.getScene().getFocusOwner();
-      if (focused instanceof Button button && rows.getChildren().contains(button.getParent())) {
-         button.fire();
-      } else {
-         otherwise.run();
-      }
+      if (focused instanceof Button button && rows.getChildren().contains(button.getParent())) button.fire();
+      else otherwise.run();
    }
 
    private Node row(Server server, Runnable choose, Consumer<Server> forgotten) {

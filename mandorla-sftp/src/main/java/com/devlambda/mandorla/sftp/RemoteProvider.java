@@ -142,11 +142,8 @@ final class RemoteProvider extends FileSystemProvider {
 
    @Override
    public void delete(Path path) throws IOException {
-      if (read(path, false).isDirectory()) {
-         run(path, sftp -> sftp.rmdir(path.toString()));
-      } else {
-         run(path, sftp -> sftp.remove(path.toString()));
-      }
+      if (read(path, false).isDirectory()) run(path, sftp -> sftp.rmdir(path.toString()));
+      else run(path, sftp -> sftp.remove(path.toString()));
    }
 
    /// Links only: the contents of files are copied by `Transfer`, which shows the progress.

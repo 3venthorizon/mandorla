@@ -241,11 +241,8 @@ public final class PanelView implements View {
    }
 
    private void location() {
-      if (panel.loading()) {
-         placeholder.setText("");
-      } else {
-         placeholder.setText(panel.error().orElse("This folder is empty"));
-      }
+      if (panel.loading()) placeholder.setText("");
+      else placeholder.setText(panel.error().orElse("This folder is empty"));
       Optional<Space> space = panel.space();
       free.setText(space.map(s -> Formats.size(s.free()) + " free").orElse(""));
       diskUsed.setMaxWidth(space.map(s -> 80 * s.usedFraction()).orElse(0.0));
