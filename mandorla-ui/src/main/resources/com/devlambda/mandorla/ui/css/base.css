@@ -177,10 +177,88 @@
    -fx-max-height: 30;
 }
 
+.logo-button {
+   -fx-padding: 0;
+   -fx-background-color: transparent;
+   -fx-cursor: hand;
+}
+
+/* ---------- about ---------- */
+
+.about-card {
+   -fx-pref-width: 420;
+}
+
+.about-header {
+   -fx-spacing: 12;
+   -fx-alignment: center-left;
+}
+
+.about-header .logo {
+   -fx-min-width: 30;
+}
+
+.about-card .about-header .about-name {
+   -fx-font-size: 14px;
+   -fx-font-weight: bold;
+   -fx-text-fill: -mnd-text;
+}
+
+.about-card .about-header .about-version {
+   -fx-font-size: 12px;
+   -fx-text-fill: -mnd-text3;
+}
+
+.about-links,
+.about-support {
+   -fx-spacing: 6;
+}
+
+.about-link {
+   -fx-padding: 6 10 6 10;
+   -fx-graphic-text-gap: 6;
+   -fx-text-fill: -mnd-text;
+   -fx-background-color: -mnd-chrome;
+   -fx-background-radius: 8;
+   -fx-border-color: transparent;
+   -fx-border-radius: 8;
+   -fx-border-width: 1.5;
+   -fx-cursor: hand;
+}
+
+.about-link:hover {
+   -fx-background-color: -mnd-border;
+}
+
+.about-link:focus-visible {
+   -fx-border-color: -mnd-text;
+}
+
+.about-link .icon,
+.about-coin .icon {
+   -fx-stroke: -mnd-text2;
+}
+
+.about-coin {
+   -fx-padding: 5 8 5 10;
+   -fx-spacing: 12;
+   -fx-alignment: center-left;
+   -fx-background-color: -mnd-win;
+   -fx-background-radius: 8;
+}
+
+.about-card .about-coin .about-address {
+   -fx-text-fill: -mnd-text;
+}
+
 /* ---------- settings ---------- */
 
 .settings-card {
    -fx-pref-width: 340;
+}
+
+.about-card,
+.settings-card {
    -fx-padding: 14 16 18 16;
    -fx-spacing: 14;
    -fx-background-color: -mnd-card;
@@ -191,6 +269,7 @@
    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.28), 18, 0, 0, 4);
 }
 
+.about-card .label,
 .settings-card .label {
    -fx-text-fill: -mnd-text2;
 }

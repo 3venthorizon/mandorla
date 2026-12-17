@@ -30,6 +30,7 @@ import com.devlambda.mandorla.ui.Theme;
 import com.devlambda.mandorla.ui.WindowFrame;
 import com.devlambda.mandorla.ui.icon.IconSet;
 import com.devlambda.mandorla.ui.icon.LineIcons;
+import com.devlambda.mandorla.ui.view.AboutView;
 import com.devlambda.mandorla.ui.view.InlinePrompts;
 import com.devlambda.mandorla.ui.view.MainView;
 import com.devlambda.mandorla.ui.view.OperationsView;
@@ -100,8 +101,12 @@ public final class Main extends Application {
             FolderItems.recent(places, workspace), new FileItems(workspace)));
       SettingsView settings = new SettingsView(registry, workspace, preferences, tools::automaticEditor, icons, io,
             this::onUiThread);
+      // Set by the installed app's launcher.
+      String version = System.getProperty("jpackage.app-version");
+      AboutView about = new AboutView(registry, version == null ? "Built from source" : "Version " + version,
+            getHostServices()::showDocument, icons);
       MainView view = new MainView(workspace, registry, icons, palette, places, new FilePreviewer(source), prompts,
-            new OperationsView(operations, icons), settings, io, this::onUiThread);
+            new OperationsView(operations, icons), settings, about, io, this::onUiThread);
 
       Scene scene = new Scene((Parent) view.node(), 1440, 900);
       session = new Session(store(options), workspace, view, commands, places, preferences, serverCommands,

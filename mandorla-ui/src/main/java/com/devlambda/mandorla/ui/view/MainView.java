@@ -52,7 +52,7 @@ public final class MainView implements View {
 
    public MainView(Workspace workspace, CommandRegistry registry, IconSet icons, Palette palette,
          Places places, Previewer previewer, InlinePrompts prompts, View operations, SettingsView settings,
-         Executor io, Executor ui) {
+         AboutView about, Executor io, Executor ui) {
       this.workspace = workspace;
       this.registry = registry;
       this.prompts = prompts;
@@ -83,12 +83,16 @@ public final class MainView implements View {
       work.getStyleClass().add("work-area");
       PaletteView search = new PaletteView(palette, registry, icons, this::focusActive, toolbar::refresh);
       BorderPane window = new BorderPane();
-      window.setTop(new TopBar(search.node(), connectButton(icons), settings.node()).node());
+      window.setTop(new TopBar(about.node(), search.node(), connectButton(icons), settings.node()).node());
       window.setCenter(work);
       window.setBottom(new StatusBar(registry, operations.node()).node());
-      root.getChildren().addAll(window, settings.layer(), search.results());
-      settings.setReturnFocus(this::focusActive);
-      root.addEventFilter(MouseEvent.MOUSE_PRESSED, settings::pressedAnywhere);
+      root.getChildren().add(window);
+      for (Popover popover : List.of(about.popover(), settings.popover())) {
+         root.getChildren().add(popover.layer());
+         popover.setReturnFocus(this::focusActive);
+         root.addEventFilter(MouseEvent.MOUSE_PRESSED, popover::pressedAnywhere);
+      }
+      root.getChildren().add(search.results());
       root.addEventFilter(MouseEvent.MOUSE_PRESSED, search::pressedAnywhere);
       root.addEventFilter(MouseEvent.ANY, this::sideButton);
       workspace.onActiveChanged(this::activeChanged);

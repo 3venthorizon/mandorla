@@ -536,6 +536,32 @@ function settings(T) {
 
 const PANEL_LEFT_X = GAP + TREE_W + GAP, PANEL_RIGHT_X = PANEL_LEFT_X + PANEL_W + GAP + BAR_W + GAP;
 
+// Opens from the logo. The address is shortened, but copied whole.
+function about(T) {
+   const width = 420, inner = width - 32;
+   const lines = ['Mandorla is Italian for almond. It is the shape you get where', 'two circles overlap. In old church art it frames holy figures,',
+      'and many see in it the place where heaven and earth meet.', 'Here the two circles are two folders, side by side, and the', 'work happens in between: you copy, move and compare from',
+      'one to the other.', '', 'Dewald Pretorius, DevLambda'];
+   const ring = (x) => ({ type: 'ellipse', name: 'ring', x: x, y: 17, width: 26, height: 26,
+      props: { fill: 'none', stroke: T.accent, strokeWeight: 2 } });
+   const link = (label, ico, x, w) => ({ type: 'frame', name: 'link/' + label, x: x, y: 226, width: w, height: 31,
+      props: { fill: T.chrome, cornerRadius: 8 }, children: [icon(ico, 14, T.text2, 10, 8), text(label, 30, 6, T)] });
+   const address = (coin, value, y) => ({ type: 'frame', name: 'donate/' + coin, x: 16, y: y, width: inner, height: 33,
+      props: { fill: T.win, cornerRadius: 8 }, children: [text(coin, 10, 7, T, { color: T.text2 }),
+         text(value, 84, 8, T, { font: 'Consolas', size: 12 }), icon('copy', 14, T.text2, inner - 26, 9)] });
+   return {
+      type: 'frame', name: 'about card', x: 12, y: TOP + 2, width: width, height: 347,
+      props: { fill: T.card, cornerRadius: T.radius, stroke: T.accent, strokeWeight: 1.5, strokeAlign: 'inside',
+         effects: SHADOW },
+      children: [ring(16), ring(29), text('Mandorla Commander', 68, 13, T, { size: 14, weight: 600 }),
+         text('Version 1.0.0', 68, 33, T, { size: 12, color: T.text3 }), icon('close', 14, T.text3, width - 30, 17),
+         ...lines.map((line, i) => text(line || ' ', 16, 62 + i * 19, T, { color: T.text2 })),
+         link('Project', 'folder', 16, 86), link('What is new', 'clock', 108, 114),
+         text('It is free. A donation helps me to keep going.', 16, 275, T, { color: T.text2 }),
+         address('Bitcoin', 'bc1qp729g02c…y3dw6eevex', 298)],
+   };
+}
+
 function windowFrame(T, name, px, py, o = {}) {
    const left = !o.rightActive;
    const barX = PANEL_LEFT_X + PANEL_W + GAP;
@@ -610,6 +636,7 @@ const STATES = [
    ['The key is set up, dark', { left: SERVER, leftTree: SERVER_TREE, overlay: [card(T, 'left', { icon: 'check',
       title: 'Done', height: 125, content: [label('web01 no longer needs the password', 47)],
       options: [option(T, 'Close', 'close', { fill: T.accent })] })] }, true],
+   ['About', { overlay: [about(T)] }],
    ['Settings, light', { overlay: [settings(T)] }],
    ['Settings, dark', { overlay: [settings(T)] }, true],
 ];

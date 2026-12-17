@@ -59,6 +59,9 @@ A card below the button at the top right. Every choice takes effect at once:
 - **Editor:** a program of the user's choice, or the one Mandorla finds.
 - **Hidden files:** shown or not, in both panels.
 
+### About
+A card below the logo: the version, the story of the app, links to the project and to what is new, and a Bitcoin address for donations, which its button copies. The same story is in `README.md`. Also in the palette.
+
 ### Remembered between runs
 Both folders, sorting, hidden files, tree widths, the window, favourites, recent folders and commands, servers, and the settings. Of a panel that shows a server, the last folder on this computer is remembered. These are in `%APPDATA%\Mandorla\settings.properties` on Windows and in `~/.config/mandorla/settings.properties` on Linux.
 
@@ -92,7 +95,7 @@ Both folders, sorting, hidden files, tree widths, the window, favourites, recent
 | Mod+Shift+P | Command palette |
 | Mod+, | Settings |
 
-Compare and Terminal have no key; they are in the toolbar and the palette. Disconnect is in the palette.
+Compare and Terminal have no key; they are in the toolbar and the palette. Disconnect and About are in the palette.
 
 ## Next
 

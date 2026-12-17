@@ -11,7 +11,6 @@ import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.IconSet;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
@@ -19,9 +18,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -36,12 +33,8 @@ import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.function.Supplier;
 
-/// The settings button, and the card that opens below it. The card is in a layer of its own, to be put over the
-/// whole window, so that opening it moves nothing. Every choice takes effect at once.
+/// The settings button, and the card that opens below it. Every choice takes effect at once.
 public final class SettingsView implements View {
-
-   private static final double MARGIN = 12;
-   private static final double GAP = 2;
 
    private final Workspace workspace;
    private final Preferences preferences;
@@ -53,13 +46,12 @@ public final class SettingsView implements View {
    private final Command toggleHidden;
    private final Button opener;
    private final VBox card = new VBox();
-   private final Layer layer = new Layer();
+   private final Popover popover;
    private final Map<Settings.Theme, ToggleButton> themes = new EnumMap<>(Settings.Theme.class);
    private final Label editorName = new Label();
    private final Label automatic = new Label("automatic");
    private final Button reset;
    private final ToggleButton hidden = new ToggleButton();
-   private Runnable returnFocus = () -> { };
 
    /// `automaticEditor` names the editor used when none is chosen. It is asked on `io`.
    public SettingsView(CommandRegistry registry, Workspace workspace, Preferences preferences,
@@ -80,14 +72,11 @@ public final class SettingsView implements View {
       // Not reachable with Tab, which switches panels.
       opener.setFocusTraversable(false);
       reset = button("undo", 16, "Choose automatically", () -> chooseEditor(Optional.empty()));
+      popover = new Popover(card, opener, true, this::update);
 
       card.getStyleClass().add("settings-card");
-      card.setFocusTraversable(true);
       card.getChildren().addAll(header(), themeRow(), editorRows(), hiddenRow());
-      KeyRouter.keepKeys(card);
       card.addEventFilter(KeyEvent.KEY_PRESSED, this::pressed);
-      layer.setVisible(false);
-      layer.sceneProperty().addListener((o, was, now) -> watchFocus(now));
       preferences.onChanged(this::update);
    }
 
@@ -96,17 +85,8 @@ public final class SettingsView implements View {
       return opener;
    }
 
-   Node layer() {
-      return layer;
-   }
-
-   void setReturnFocus(Runnable returnFocus) {
-      this.returnFocus = returnFocus;
-   }
-
-   /// To be told of every press in the window: one outside the card closes it, and still does what it does.
-   void pressedAnywhere(MouseEvent event) {
-      if (layer.isVisible() && !within(event.getTarget(), card) && !within(event.getTarget(), opener)) close();
+   Popover popover() {
+      return popover;
    }
 
    private Node header() {
@@ -179,18 +159,11 @@ public final class SettingsView implements View {
    }
 
    private void toggle() {
-      if (layer.isVisible()) {
-         close();
-      } else {
-         layer.setVisible(true);
-         update();
-         card.requestFocus();
-      }
+      popover.toggle();
    }
 
    private void close() {
-      layer.setVisible(false);
-      returnFocus.run();
+      popover.close();
    }
 
    private void chooseTheme(Settings.Theme theme) {
@@ -224,7 +197,7 @@ public final class SettingsView implements View {
    }
 
    private void update() {
-      if (!layer.isVisible()) return;
+      if (!popover.isOpen()) return;
       themes.forEach((theme, choice) -> choice.setSelected(theme == preferences.theme()));
       hidden.setSelected(workspace.active().showHidden());
       Optional<Path> editor = preferences.editor();
@@ -257,36 +230,5 @@ public final class SettingsView implements View {
       else if (event.getCode() == KeyCode.ENTER && event.getTarget() instanceof ButtonBase button) button.fire();
       else return;
       event.consume();
-   }
-
-   private void watchFocus(Scene scene) {
-      if (scene != null) scene.focusOwnerProperty().addListener((o, was, now) -> focusMoved(now));
-   }
-
-   /// Focus that moved elsewhere in the window, to a question for instance, closes the card.
-   private void focusMoved(Node owner) {
-      if (owner != null && layer.isVisible() && !within(owner, card)) layer.setVisible(false);
-   }
-
-   private static boolean within(Object target, Node parent) {
-      for (Node n = target instanceof Node node ? node : null; n != null; n = n.getParent()) {
-         if (n == parent) return true;
-      }
-      return false;
-   }
-
-   private final class Layer extends Pane {
-
-      Layer() {
-         setPickOnBounds(false);
-         setMinSize(0, 0);
-         getChildren().add(card);
-      }
-
-      @Override
-      protected void layoutChildren() {
-         double width = card.prefWidth(-1);
-         card.resizeRelocate(getWidth() - width - MARGIN, TopBar.HEIGHT + GAP, width, card.prefHeight(width));
-      }
    }
 }

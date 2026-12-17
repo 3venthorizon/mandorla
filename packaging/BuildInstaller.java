@@ -112,7 +112,7 @@ final class BuildInstaller {
 
    private static List<String> common(String name, String version, Path icon) {
       return List.of(tool("jpackage"),
-            "--name", name, "--app-version", version, "--vendor", "Devlambda",
+            "--name", name, "--app-version", version, "--vendor", "DevLambda",
             "--description", NAME + " file manager", "--icon", icon.toString(), "--dest", DIST.toString());
    }
 

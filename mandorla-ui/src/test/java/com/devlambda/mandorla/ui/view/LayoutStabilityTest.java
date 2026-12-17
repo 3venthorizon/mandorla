@@ -76,6 +76,7 @@ class LayoutStabilityTest {
 
    private static final List<String> REGIONS = List.of(".panel-view", ".folder-tree", ".center-toolbar",
          ".breadcrumb", ".columns", ".file-row", ".panel-footer", ".tool-button");
+   private static final List<String> OPENED = new ArrayList<>();
    private static final String DEEP = "a-rather-long-folder-name/".repeat(10) + "end";
    private static final Executor DIRECT = Runnable::run;
 
@@ -184,6 +185,11 @@ class LayoutStabilityTest {
       press(root, KeyCode.ENTER);
       assertEquals(List.of("root@nas:2222", "eve@x"), chosen);
       return true;
+   }
+
+   @Test
+   void aboutOpensFromTheLogoAndMovesNothing() throws Exception {
+      onFxThread(LayoutStabilityTest::checkAbout);
    }
 
    @Test
@@ -523,6 +529,27 @@ class LayoutStabilityTest {
       onFxThread(LayoutStabilityTest::checkSideButtons);
    }
 
+   private static Boolean checkAbout() {
+      Region root = show(workspace());
+      root.lookup(".file-list").requestFocus();
+      Map<String, Bounds> before = bounds(root);
+      Button logo = (Button) root.lookup(".logo-button");
+      logo.fire();
+      assertEquals(before, bounds(root));
+      Node card = root.lookup(".about-card");
+      assertEquals(12, boundsOf(card).getMinX(), 1);
+      assertTrue(boundsOf(card).getMaxY() < 600, "cut off in a small window");
+      ((Button) root.lookup(".about-link")).fire();
+      assertEquals(List.of("https://github.com/3venthorizon/mandorla"), OPENED);
+      ((Button) root.lookup(".settings-button")).fire();
+      assertFalse(card.getParent().isVisible(), "open together with the settings");
+      logo.fire();
+      assertFalse(root.lookup(".settings-card").getParent().isVisible());
+      press(root, KeyCode.ESCAPE);
+      assertFalse(card.getParent().isVisible());
+      return true;
+   }
+
    private static Boolean checkSideButtons() {
       Workspace workspace = workspace();
       Region root = show(workspace);
@@ -682,7 +709,8 @@ class LayoutStabilityTest {
       SettingsView settings = new SettingsView(registry, workspace, preferences, () -> "Found", new LineIcons(),
             DIRECT, DIRECT);
       MainView view = new MainView(workspace, registry, new LineIcons(), palette, new Places(workspace),
-            new FilePreviewer(workspace.active().source()), prompts, noOperations, settings, DIRECT, DIRECT);
+            new FilePreviewer(workspace.active().source()), prompts, noOperations, settings,
+            new AboutView(registry, "Version 1", OPENED::add, new LineIcons()), DIRECT, DIRECT);
       Region root = (Region) view.node();
       Scene scene = new Scene(root, 1440, 900);
       Theme.follow(preferences, scene);

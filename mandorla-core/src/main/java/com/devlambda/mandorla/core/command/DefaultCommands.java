@@ -45,6 +45,7 @@ public final class DefaultCommands {
    public static final String DISCONNECT = "server.disconnect";
    public static final String PALETTE = "app.palette";
    public static final String SETTINGS = "app.settings";
+   public static final String ABOUT = "app.about";
 
    private static final Predicate<Workspace> ALWAYS = w -> true;
 
@@ -92,6 +93,7 @@ public final class DefaultCommands {
       registry.register(Command.planned(DISCONNECT, "Disconnect", "close", List.of()));
       registry.register(Command.planned(PALETTE, "Command palette", "search", keys("Mod+Shift+P")));
       registry.register(Command.planned(SETTINGS, "Settings", "sliders", keys("Mod+COMMA")));
+      registry.register(Command.planned(ABOUT, "About Mandorla Commander", "info", List.of()));
       return registry;
    }
 

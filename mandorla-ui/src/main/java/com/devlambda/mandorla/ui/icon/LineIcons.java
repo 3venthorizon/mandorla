@@ -43,6 +43,8 @@ public final class LineIcons implements IconSet {
          Map.entry("chevDown", "M6 9 L12 15 L18 9"),
          Map.entry("folder", "M3 5 L9 5 L11 7 L21 7 L21 19 L3 19 Z"),
          Map.entry("file", "M6 3 L14 3 L19 8 L19 21 L6 21 Z M14 3 L14 8 L19 8"),
+         Map.entry("info", "M12 4 C16.4 4 20 7.6 20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 C4 7.6 7.6 4 12 4 Z "
+               + "M12 11 L12 16 M12 8 L12 8.2"),
          Map.entry("drive", "M3 14 L21 14 L21 19 L3 19 Z M5 14 L8 5 L16 5 L19 14"),
          Map.entry("server", "M4 4 L20 4 L20 11 L4 11 Z M4 13 L20 13 L20 20 L4 20 Z M7.5 7.5 L8 7.5 M7.5 16.5 L8 16.5"),
          Map.entry("sliders", "M4 6 L20 6 M4 12 L20 12 M4 18 L20 18 M8 4 L8 8 M15 10 L15 14 M10 16 L10 20"),
