@@ -38,7 +38,7 @@ final class BuildInstaller {
       }
       checkJavaFxNotice();
       Files.createDirectories(DIST);
-      if (arguments.length > 0 && !isLinux()) buildInContainer();
+      if (arguments.length > 0) buildInContainer();
       else if (WINDOWS) buildForWindows();
       else if (isLinux()) buildForLinux();
       else throw new IllegalStateException("There is no installer for this operating system");
@@ -207,14 +207,23 @@ final class BuildInstaller {
       }
    }
 
-   /// An installed version is only replaced by a higher one, so every commit counts as one.
+   /// A tag such as `v1.0.0` on the commit makes it that release. Otherwise every commit counts as a version, because
+   /// an installed one is only replaced by a higher one.
    private static String version() throws Exception {
+      Optional<String> tag = git("tag", "--points-at", "HEAD").lines()
+            .filter(t -> t.matches("v\\d+\\.\\d+\\.\\d+")).findFirst();
+      if (tag.isPresent()) return tag.get().substring(1);
       String pom = Files.readString(Path.of("pom.xml"));
       String release = pom.substring(pom.indexOf("<version>") + 9).split("\\.\\d+(-SNAPSHOT)?</version>", 2)[0];
-      Process git = new ProcessBuilder("git", "rev-list", "--count", "HEAD").start();
-      String commits = new String(git.getInputStream().readAllBytes()).strip();
-      if (commits.isEmpty()) throw new IllegalStateException("Git does not tell the number of commits");
-      return release + "." + commits;
+      return release + "." + git("rev-list", "--count", "HEAD");
+   }
+
+   private static String git(String... arguments) throws Exception {
+      Process git = new ProcessBuilder(with(List.of("git"), arguments))
+            .redirectError(ProcessBuilder.Redirect.INHERIT).start();
+      String answer = new String(git.getInputStream().readAllBytes()).strip();
+      if (git.waitFor() != 0) throw new IllegalStateException("Git does not tell the version");
+      return answer;
    }
 
    /// WiX is what jpackage makes Windows installers with.
