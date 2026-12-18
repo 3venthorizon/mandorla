@@ -88,6 +88,14 @@ class PanelMouseTest {
       click(1, ON_NAME, false, false, 2);
       assertEquals(1, opened);
       assertEquals(1, panel.cursor());
+
+      panel.clearMarks();
+      click(3, ON_NAME, MouseButton.SECONDARY, false, false, 1);
+      click(0, ON_NAME, MouseButton.SECONDARY, false, false, 1);
+      assertEquals(List.of("a", "d"), marks());
+      click(3, ON_NAME, MouseButton.SECONDARY, false, false, 1);
+      assertEquals(List.of("a"), marks());
+      assertEquals(1, opened);
    }
 
    private void show() {
@@ -114,6 +122,10 @@ class PanelMouseTest {
    }
 
    private void click(int index, double x, boolean shift, boolean ctrl, int count) {
+      click(index, x, MouseButton.PRIMARY, shift, ctrl, count);
+   }
+
+   private void click(int index, double x, MouseButton button, boolean shift, boolean ctrl, int count) {
       root.applyCss();
       root.layout();
       Node cell = root.lookupAll(".file-cell").stream()
@@ -127,7 +139,8 @@ class PanelMouseTest {
          double sceneX = bounds.getMinX() + x;
          double sceneY = bounds.getCenterY();
          Event.fireEvent(target, new MouseEvent(null, target, type, sceneX, sceneY, sceneX, sceneY,
-               MouseButton.PRIMARY, count, shift, ctrl, false, false, true, false, false, true, false, true,
+               button, count, shift, ctrl, false, false, button == MouseButton.PRIMARY, false,
+               button == MouseButton.SECONDARY, true, false, true,
                new PickResult(target, sceneX, sceneY)));
       }
    }

@@ -122,7 +122,14 @@ public final class PanelView implements View {
    }
 
    private void pressed(FileCell cell, MouseEvent event) {
-      if (event.getButton() != MouseButton.PRIMARY || cell.isEmpty()) return;
+      if (cell.isEmpty()) return;
+      if (event.getButton() == MouseButton.SECONDARY) {
+         event.consume();
+         focus();
+         panel.toggleMark(cell.getIndex());
+         return;
+      }
+      if (event.getButton() != MouseButton.PRIMARY) return;
       if (isMarking(cell, event)) {
          // The list would handle these clicks as its own selection.
          event.consume();
