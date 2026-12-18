@@ -2,6 +2,15 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
+## 1.1.0
+
+- **Properties** with F9, in the other panel like the preview: size, times, owner, permissions or attributes, and what a folder holds. Several marked files get a summary. Attributes and the modified time can be changed there, and undone.
+- **Terminal** in the folder of the active panel with F10.
+- **Copy the path** of the marked files with Ctrl+Shift+C, or of a panel's folder with the button beside its path.
+- **Full screen** with F11, or with the button beside the window buttons.
+- A **right-click** marks a file or takes the mark away.
+- **About** opens with F1.
+
 ## 1.0.0
 
 The first public release.
