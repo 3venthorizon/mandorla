@@ -531,6 +531,32 @@
    -fx-background-color: -mnd-chrome;
 }
 
+.path-end {
+   -fx-spacing: 2;
+   -fx-alignment: center;
+}
+
+.copy-path {
+   -fx-padding: 5;
+   -fx-background-color: transparent;
+   -fx-background-radius: 6;
+   -fx-cursor: hand;
+   -fx-opacity: 0;
+}
+
+.breadcrumb:hover .copy-path,
+.copy-path:copied {
+   -fx-opacity: 1;
+}
+
+.copy-path:hover {
+   -fx-background-color: -mnd-chrome;
+}
+
+.copy-path:copied .icon {
+   -fx-stroke: -mnd-accent;
+}
+
 .favourite-star:favourite .icon {
    -fx-fill: -mnd-folder;
    -fx-stroke: -mnd-folder;

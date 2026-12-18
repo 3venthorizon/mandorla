@@ -47,6 +47,8 @@ public final class DefaultCommands {
    public static final String SETTINGS = "app.settings";
    public static final String ABOUT = "app.about";
    public static final String FULL_SCREEN = "app.fullscreen";
+   public static final String COPY_PATH = "file.copyPath";
+   public static final String COPY_FOLDER_PATH = "panel.copyPath";
 
    private static final Predicate<Workspace> ALWAYS = w -> true;
 
@@ -85,6 +87,8 @@ public final class DefaultCommands {
       registry.register(Command.planned(RENAME, "Rename", "rename", keys("F2", "Shift+F6")));
       registry.register(Command.planned(DELETE, "Delete", "trash", keys("F8", "Delete")));
       registry.register(Command.planned(PERMISSIONS, "Permissions", "lock", keys("Alt+ENTER")));
+      registry.register(Command.planned(COPY_PATH, "Copy path", "copy", keys("Mod+Shift+C")));
+      registry.register(Command.planned(COPY_FOLDER_PATH, "Copy folder path", "copy", List.of()));
       registry.register(Command.planned(UNDO, "Undo", "undo", keys("Mod+Z")));
       registry.register(Command.planned(VIEW, "View", "view", keys("F3")));
       registry.register(Command.planned(EDIT, "Edit", "edit", keys("F4")));

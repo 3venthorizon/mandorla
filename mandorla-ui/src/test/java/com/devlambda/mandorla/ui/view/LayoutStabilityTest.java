@@ -24,6 +24,7 @@ import com.devlambda.mandorla.core.server.Server;
 import com.devlambda.mandorla.core.server.ServerPrompts;
 import com.devlambda.mandorla.core.settings.Preferences;
 import com.devlambda.mandorla.core.settings.Settings;
+import com.devlambda.mandorla.ui.SystemClipboard;
 import com.devlambda.mandorla.ui.Theme;
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.LineIcons;
@@ -710,7 +711,8 @@ class LayoutStabilityTest {
             DIRECT, DIRECT);
       MainView view = new MainView(workspace, registry, new LineIcons(), palette, new Places(workspace),
             new FilePreviewer(workspace.active().source()), prompts, noOperations, settings,
-            new AboutView(registry, "Version 1", OPENED::add, new LineIcons()), DIRECT, DIRECT);
+            new AboutView(registry, "Version 1", OPENED::add, new LineIcons()), new SystemClipboard(), DIRECT,
+            DIRECT);
       Region root = (Region) view.node();
       Scene scene = new Scene(root, 1440, 900);
       Theme.follow(preferences, scene);

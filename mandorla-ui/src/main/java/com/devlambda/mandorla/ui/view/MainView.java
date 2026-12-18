@@ -11,6 +11,7 @@ import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.preview.Previewer;
 import com.devlambda.mandorla.core.settings.Settings;
+import com.devlambda.mandorla.ui.SystemClipboard;
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.WindowFrame;
 import com.devlambda.mandorla.ui.icon.IconSet;
@@ -53,20 +54,23 @@ public final class MainView implements View {
 
    public MainView(Workspace workspace, CommandRegistry registry, IconSet icons, Palette palette,
          Places places, Previewer previewer, InlinePrompts prompts, View operations, SettingsView settings,
-         AboutView about, Executor io, Executor ui) {
+         AboutView about, SystemClipboard clipboard, Executor io, Executor ui) {
       this.workspace = workspace;
       this.registry = registry;
       this.prompts = prompts;
       prompts.setOnClosed(this::focusActive);
       root.getStyleClass().add("main-view");
       String favouriteHint = registry.find(DefaultCommands.FAVOURITE).map(Command::tooltip).orElse("");
+      String copyHint = registry.find(DefaultCommands.COPY_FOLDER_PATH).map(Command::tooltip).orElse("");
       preview = new PreviewView(workspace, registry, previewer, icons, io, ui);
       for (Side side : Side.values()) {
          PanelModel panel = workspace.panel(side);
          Node star = new FavouriteStar(panel, places, icons, favouriteHint).node();
+         HBox pathEnd = new HBox(new CopyPathButton(side, panel, clipboard, icons, copyHint).node(), star);
+         pathEnd.getStyleClass().add("path-end");
          StackPane overlay = new StackPane(preview.slot(side), prompts.slot(side));
          overlay.setPickOnBounds(false);
-         panels.put(side, new PanelView(panel, side, workspace, icons, star, overlay, this::open));
+         panels.put(side, new PanelView(panel, side, workspace, icons, pathEnd, overlay, this::open));
          trees.put(side, new FolderTree(panel, side, workspace, icons, io, ui));
          panel.addListener(this::panelChanged);
       }

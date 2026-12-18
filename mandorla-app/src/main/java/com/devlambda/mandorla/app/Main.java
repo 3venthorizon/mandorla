@@ -25,8 +25,10 @@ import com.devlambda.mandorla.core.server.ServerCommands;
 import com.devlambda.mandorla.core.settings.Preferences;
 import com.devlambda.mandorla.core.settings.PropertiesStore;
 import com.devlambda.mandorla.core.settings.SettingsStore;
+import com.devlambda.mandorla.core.tools.PathCommands;
 import com.devlambda.mandorla.core.tools.ToolCommands;
 import com.devlambda.mandorla.sftp.SftpServers;
+import com.devlambda.mandorla.ui.SystemClipboard;
 import com.devlambda.mandorla.ui.Theme;
 import com.devlambda.mandorla.ui.WindowFrame;
 import com.devlambda.mandorla.ui.icon.IconSet;
@@ -90,6 +92,8 @@ public final class Main extends Application {
       OperationCommands.install(registry, operations, prompts, workspace);
       CompareCommand.install(registry, workspace, prompts);
       ToolCommands.install(registry, tools, prompts, io, this::onUiThread);
+      SystemClipboard clipboard = new SystemClipboard();
+      PathCommands.install(registry, clipboard);
       Path home = Path.of(System.getProperty("user.home"));
       servers = new SftpServers(Path.of(options.getOrDefault("ssh", home.resolve(".ssh").toString())));
       ServerCommands serverCommands = new ServerCommands(servers, source, workspace, new ServerCards(prompts, icons),
@@ -108,7 +112,7 @@ public final class Main extends Application {
       AboutView about = new AboutView(registry, version == null ? "Built from source" : "Version " + version,
             getHostServices()::showDocument, icons);
       MainView view = new MainView(workspace, registry, icons, palette, places, new FilePreviewer(source), prompts,
-            new OperationsView(operations, icons), settings, about, io, this::onUiThread);
+            new OperationsView(operations, icons), settings, about, clipboard, io, this::onUiThread);
 
       Scene scene = new Scene((Parent) view.node(), 1440, 900);
       session = new Session(store(options), workspace, view, commands, places, preferences, serverCommands,
