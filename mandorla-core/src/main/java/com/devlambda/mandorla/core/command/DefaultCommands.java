@@ -93,7 +93,7 @@ public final class DefaultCommands {
       registry.register(Command.planned(DISCONNECT, "Disconnect", "close", List.of()));
       registry.register(Command.planned(PALETTE, "Command palette", "search", keys("Mod+Shift+P")));
       registry.register(Command.planned(SETTINGS, "Settings", "sliders", keys("Mod+COMMA")));
-      registry.register(Command.planned(ABOUT, "About Mandorla Commander", "info", List.of()));
+      registry.register(Command.planned(ABOUT, "About Mandorla Commander", "info", keys("F1")));
       return registry;
    }
 
