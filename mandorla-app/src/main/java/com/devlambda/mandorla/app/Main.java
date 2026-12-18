@@ -21,6 +21,7 @@ import com.devlambda.mandorla.core.panel.Places;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.preview.FilePreviewer;
+import com.devlambda.mandorla.core.properties.NioPropertyReader;
 import com.devlambda.mandorla.core.server.ServerCommands;
 import com.devlambda.mandorla.core.settings.Preferences;
 import com.devlambda.mandorla.core.settings.PropertiesStore;
@@ -111,8 +112,9 @@ public final class Main extends Application {
       String version = System.getProperty("jpackage.app-version");
       AboutView about = new AboutView(registry, version == null ? "Built from source" : "Version " + version,
             getHostServices()::showDocument, icons);
-      MainView view = new MainView(workspace, registry, icons, palette, places, new FilePreviewer(source), prompts,
-            new OperationsView(operations, icons), settings, about, clipboard, io, this::onUiThread);
+      MainView view = new MainView(workspace, registry, icons, palette, places, new FilePreviewer(source),
+            new NioPropertyReader(), operations::start, prompts, new OperationsView(operations, icons), settings,
+            about, clipboard, io, this::onUiThread);
 
       Scene scene = new Scene((Parent) view.node(), 1440, 900);
       session = new Session(store(options), workspace, view, commands, places, preferences, serverCommands,

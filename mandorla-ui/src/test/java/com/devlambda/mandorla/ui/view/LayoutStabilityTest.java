@@ -11,6 +11,7 @@ import com.devlambda.mandorla.core.operation.AttributeChange;
 import com.devlambda.mandorla.core.operation.Conflict;
 import com.devlambda.mandorla.core.operation.Decision;
 import com.devlambda.mandorla.core.operation.Decision.Choice;
+import com.devlambda.mandorla.core.operation.Job;
 import com.devlambda.mandorla.core.palette.CommandItems;
 import com.devlambda.mandorla.core.palette.FileItems;
 import com.devlambda.mandorla.core.palette.Palette;
@@ -20,6 +21,7 @@ import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Sort;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.preview.FilePreviewer;
+import com.devlambda.mandorla.core.properties.NioPropertyReader;
 import com.devlambda.mandorla.core.server.Server;
 import com.devlambda.mandorla.core.server.ServerPrompts;
 import com.devlambda.mandorla.core.settings.Preferences;
@@ -78,6 +80,7 @@ class LayoutStabilityTest {
    private static final List<String> REGIONS = List.of(".panel-view", ".folder-tree", ".center-toolbar",
          ".breadcrumb", ".columns", ".file-row", ".panel-footer", ".tool-button");
    private static final List<String> OPENED = new ArrayList<>();
+   private static final List<Job> JOBS = new ArrayList<>();
    private static final String DEEP = "a-rather-long-folder-name/".repeat(10) + "end";
    private static final Executor DIRECT = Runnable::run;
 
@@ -466,6 +469,64 @@ class LayoutStabilityTest {
    }
 
    @Test
+   void thePropertiesTakeThePlaceOfThePreviewAndMoveNothing() throws Exception {
+      onFxThread(LayoutStabilityTest::checkProperties);
+   }
+
+   private static Boolean checkProperties() {
+      Workspace workspace = workspace();
+      InlinePrompts prompts = new InlinePrompts(new LineIcons());
+      Region root = show(workspace, prompts);
+      PanelModel left = workspace.panel(Side.LEFT);
+      left.setCursor(left.entries().size() - 1);
+      root.lookup(".file-list").requestFocus();
+      Map<String, Bounds> before = bounds(root);
+      press(root, KeyCode.F9);
+      assertEquals(before, bounds(root));
+      assertEquals("file.txt", ((Label) root.lookup(".properties-name")).getText());
+      assertTrue(before.get(".panel-view#1").contains(boundsOf(root.lookup(".properties"))));
+      assertTrue(values(root).contains("10 bytes"), values(root).toString());
+      assertEquals(1, root.lookupAll(".tool-button:selected").size());
+
+      press(root, KeyCode.F3);
+      assertTrue(root.lookupAll(".properties").isEmpty());
+      assertEquals(1, root.lookupAll(".preview").size());
+      assertEquals(1, root.lookupAll(".tool-button:selected").size());
+      press(root, KeyCode.F9);
+      assertTrue(root.lookupAll(".preview").isEmpty());
+
+      left.setCursor(0);
+      assertEquals(left.entries().getFirst().name(), ((Label) root.lookup(".properties-name")).getText());
+      left.markAll();
+      bounds(root);
+      assertEquals(left.entries().size() + " items", ((Label) root.lookup(".properties-name")).getText());
+
+      // The modified time is asked for in a card, and changed by a job.
+      int jobs = JOBS.size();
+      root.lookupAll(".property-button").stream().map(Button.class::cast)
+            .filter(b -> b.getText().contains(",")).findFirst().orElseThrow().fire();
+      TextField field = (TextField) root.lookup(".prompt-slot .text-field");
+      field.setText("not a time");
+      press(root, KeyCode.ENTER);
+      assertEquals(jobs, JOBS.size());
+      field.setText("2026-12-12 14:37");
+      press(root, KeyCode.ENTER);
+      assertEquals(jobs + 1, JOBS.size());
+      assertEquals(left.entries().size(), JOBS.getLast().sources().size());
+
+      press(root, KeyCode.TAB);
+      assertTrue(before.get(".panel-view#0").contains(boundsOf(root.lookup(".properties"))));
+      press(root, KeyCode.F9);
+      assertTrue(root.lookupAll(".properties").isEmpty());
+      assertEquals(0, root.lookupAll(".tool-button:selected").size());
+      return true;
+   }
+
+   private static List<String> values(Region root) {
+      return root.lookupAll(".property-value").stream().map(n -> ((Label) n).getText()).toList();
+   }
+
+   @Test
    void settingsTakeEffectAtOnceAndMoveNothing() throws Exception {
       onFxThread(LayoutStabilityTest::checkSettings);
    }
@@ -710,7 +771,8 @@ class LayoutStabilityTest {
       SettingsView settings = new SettingsView(registry, workspace, preferences, () -> "Found", new LineIcons(),
             DIRECT, DIRECT);
       MainView view = new MainView(workspace, registry, new LineIcons(), palette, new Places(workspace),
-            new FilePreviewer(workspace.active().source()), prompts, noOperations, settings,
+            new FilePreviewer(workspace.active().source()), new NioPropertyReader(), JOBS::add, prompts,
+            noOperations, settings,
             new AboutView(registry, "Version 1", OPENED::add, new LineIcons()), new SystemClipboard(), DIRECT,
             DIRECT);
       Region root = (Region) view.node();

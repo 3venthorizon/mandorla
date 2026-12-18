@@ -21,6 +21,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
+import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumMap;
@@ -124,6 +125,31 @@ public final class InlinePrompts implements Prompts {
             .getStyleClass().add("primary");
       card.option("close", "Cancel", KeyCode.ESCAPE, () -> close(side, card));
       open(side, card);
+   }
+
+   @Override
+   public void modified(Side side, String title, Instant current, Consumer<Instant> accepted) {
+      if (focus(side)) return;
+      PromptCard card = new PromptCard(icons, "clock", title);
+      String initial = Formats.editableDateTime(current);
+      TextField field = new TextField(initial);
+      field.setPromptText(Formats.EDITABLE_DATE_TIME);
+      Label error = new Label();
+      error.getStyleClass().add("prompt-error");
+      card.add(field, error);
+      card.setFocusTarget(field);
+      field.textProperty().addListener((o, was, now) -> error.setText(""));
+      Runnable accept = () -> acceptTime(side, card, field.getText(), error, accepted);
+      card.option("check", "OK", KeyCode.ENTER, accept).getStyleClass().add("primary");
+      card.option("close", "Cancel", KeyCode.ESCAPE, () -> close(side, card));
+      open(side, card);
+      field.selectAll();
+   }
+
+   private void acceptTime(Side side, PromptCard card, String text, Label error, Consumer<Instant> accepted) {
+      Optional<Instant> time = Formats.parseDateTime(text);
+      if (time.isEmpty()) error.setText("Write it as " + Formats.EDITABLE_DATE_TIME);
+      else closeThen(side, card, () -> accepted.accept(time.get()));
    }
 
    private void acceptPermissions(Side side, PromptCard card, PermissionsForm form, Label error,

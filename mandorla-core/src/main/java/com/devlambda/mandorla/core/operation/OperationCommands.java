@@ -126,7 +126,8 @@ public final class OperationCommands {
       PanelModel origin = workspace.panel(job.side());
       PanelModel opposite = workspace.panel(job.side().opposite());
       boolean undo = job.kind() == Job.Kind.UNDO;
-      if (job.succeeded() && !undo) origin.unmark(job.sources());
+      // The Properties pane shows the marked files, and goes on showing them after a change.
+      if (job.succeeded() && !undo && job.kind() != Job.Kind.PROPERTIES) origin.unmark(job.sources());
       refresh(origin, job, true);
       refresh(opposite, job, undo);
    }

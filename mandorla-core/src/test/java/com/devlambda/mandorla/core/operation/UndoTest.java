@@ -19,6 +19,7 @@ import java.nio.file.FileSystem;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -381,6 +382,11 @@ class UndoTest {
       @Override
       public void permissions(Side side, String title, List<UnixAttributes> current,
             Consumer<AttributeChange> accepted) {
+         throw new AssertionError(title);
+      }
+
+      @Override
+      public void modified(Side side, String title, Instant current, Consumer<Instant> accepted) {
          throw new AssertionError(title);
       }
 

@@ -774,7 +774,8 @@
    -fx-border-insets: 0 12 0 12;
 }
 
-.preview-name {
+.preview-name,
+.properties-name {
    -fx-font-weight: bold;
 }
 
@@ -820,6 +821,92 @@
    -fx-text-fill: -mnd-text;
    -fx-font-family: "Consolas", "Menlo", "monospace";
    -fx-font-size: 13px;
+}
+
+/* ---------- properties ---------- */
+
+.properties {
+   -fx-background-color: -mnd-card;
+}
+
+.properties-scroll,
+.properties-scroll > .viewport {
+   -fx-background-color: transparent;
+   -fx-background-insets: 0;
+   -fx-padding: 0;
+}
+
+.properties-body {
+   -fx-padding: 14 17 14 17;
+   -fx-hgap: 12;
+   -fx-vgap: 5;
+}
+
+.property-section {
+   -fx-padding: 12 0 2 0;
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 11px;
+   -fx-font-weight: bold;
+}
+
+.property-label {
+   -fx-text-fill: -mnd-text2;
+   -fx-min-height: 26;
+}
+
+.property-value {
+   -fx-min-height: 26;
+}
+
+.property-value.dim {
+   -fx-text-fill: -mnd-text3;
+}
+
+.property-value.mono,
+.property-button.mono {
+   -fx-font-family: "Consolas", "Menlo", "monospace";
+}
+
+.property-flags {
+   -fx-spacing: 6;
+}
+
+/* Like the buttons of the Permissions card: filled where set, tinted where the files differ. */
+.property-button {
+   -fx-min-height: 26;
+   -fx-pref-height: 26;
+   -fx-padding: 0 9 0 9;
+   -fx-graphic-text-gap: 6;
+   -fx-font-size: 12px;
+   -fx-text-fill: -mnd-text;
+   -fx-background-color: -mnd-chrome;
+   -fx-background-insets: 0;
+   -fx-background-radius: 8;
+   -fx-cursor: hand;
+}
+
+.property-flags .property-button {
+   -fx-text-fill: -mnd-text3;
+}
+
+.property-button:hover {
+   -fx-background-color: -mnd-border;
+}
+
+.property-button:selected,
+.property-flags .property-button:selected {
+   -fx-text-fill: -mnd-on-accent;
+   -fx-background-color: -mnd-accent;
+}
+
+.property-button:mixed,
+.property-flags .property-button:mixed {
+   -fx-text-fill: -mnd-accent;
+   -fx-background-color: -mnd-accent-soft;
+}
+
+.property-button .icon {
+   -fx-stroke: -mnd-text2;
 }
 
 /* ---------- panel footer ---------- */

@@ -3,6 +3,7 @@ package com.devlambda.mandorla.ui.view;
 import com.devlambda.mandorla.core.command.Command;
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
+import com.devlambda.mandorla.core.operation.Job;
 import com.devlambda.mandorla.core.palette.Palette;
 import com.devlambda.mandorla.core.panel.PanelListener.Change;
 import com.devlambda.mandorla.core.panel.PanelModel;
@@ -10,6 +11,7 @@ import com.devlambda.mandorla.core.panel.Places;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.preview.Previewer;
+import com.devlambda.mandorla.core.properties.PropertyReader;
 import com.devlambda.mandorla.core.settings.Settings;
 import com.devlambda.mandorla.ui.SystemClipboard;
 import com.devlambda.mandorla.ui.View;
@@ -31,6 +33,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 /// The window: `left tree | left panel | centre toolbar | right panel | right tree`, top bar, status bar.
 public final class MainView implements View {
@@ -40,7 +43,7 @@ public final class MainView implements View {
          List.of(DefaultCommands.NEW_FOLDER, DefaultCommands.RENAME, DefaultCommands.DELETE,
                DefaultCommands.UNDO),
          List.of(DefaultCommands.SWAP, DefaultCommands.MIRROR, DefaultCommands.COMPARE),
-         List.of(DefaultCommands.VIEW, DefaultCommands.EDIT, DefaultCommands.TERMINAL));
+         List.of(DefaultCommands.VIEW, DefaultCommands.PROPERTIES, DefaultCommands.EDIT, DefaultCommands.TERMINAL));
    public static final List<String> DIRECTIONAL = List.of(DefaultCommands.COPY, DefaultCommands.MOVE);
 
    private final Workspace workspace;
@@ -50,11 +53,11 @@ public final class MainView implements View {
    private final Map<Side, FolderTree> trees = new EnumMap<>(Side.class);
    private final CenterToolbar toolbar;
    private final InlinePrompts prompts;
-   private final PreviewView preview;
+   private final OppositePane opposite;
 
    public MainView(Workspace workspace, CommandRegistry registry, IconSet icons, Palette palette,
-         Places places, Previewer previewer, InlinePrompts prompts, View operations, SettingsView settings,
-         AboutView about, SystemClipboard clipboard, Executor io, Executor ui) {
+         Places places, Previewer previewer, PropertyReader properties, Consumer<Job> jobs, InlinePrompts prompts,
+         View operations, SettingsView settings, AboutView about, SystemClipboard clipboard, Executor io, Executor ui) {
       this.workspace = workspace;
       this.registry = registry;
       this.prompts = prompts;
@@ -62,13 +65,16 @@ public final class MainView implements View {
       root.getStyleClass().add("main-view");
       String favouriteHint = registry.find(DefaultCommands.FAVOURITE).map(Command::tooltip).orElse("");
       String copyHint = registry.find(DefaultCommands.COPY_FOLDER_PATH).map(Command::tooltip).orElse("");
-      preview = new PreviewView(workspace, registry, previewer, icons, io, ui);
+      opposite = new OppositePane(workspace);
+      PreviewView preview = new PreviewView(workspace, registry, opposite, previewer, icons, io, ui);
+      PropertiesView sheet = new PropertiesView(workspace, registry, opposite, properties, prompts, jobs, icons, io,
+            ui);
       for (Side side : Side.values()) {
          PanelModel panel = workspace.panel(side);
          Node star = new FavouriteStar(panel, places, icons, favouriteHint).node();
          HBox pathEnd = new HBox(new CopyPathButton(side, panel, clipboard, icons, copyHint).node(), star);
          pathEnd.getStyleClass().add("path-end");
-         StackPane overlay = new StackPane(preview.slot(side), prompts.slot(side));
+         StackPane overlay = new StackPane(opposite.slot(side), prompts.slot(side));
          overlay.setPickOnBounds(false);
          panels.put(side, new PanelView(panel, side, workspace, icons, pathEnd, overlay, this::open));
          trees.put(side, new FolderTree(panel, side, workspace, icons, io, ui));
@@ -76,6 +82,7 @@ public final class MainView implements View {
       }
       toolbar = new CenterToolbar(registry, workspace, icons, TOOLBAR, DIRECTIONAL, this::focusActive);
       preview.openProperty().addListener((o, was, open) -> toolbar.setSelected(DefaultCommands.VIEW, open));
+      sheet.openProperty().addListener((o, was, open) -> toolbar.setSelected(DefaultCommands.PROPERTIES, open));
       Node leftPanel = panels.get(Side.LEFT).node();
       Node rightPanel = panels.get(Side.RIGHT).node();
       HBox.setHgrow(leftPanel, Priority.ALWAYS);
@@ -182,8 +189,8 @@ public final class MainView implements View {
    private void activateAt(Object target) {
       for (Node n = target instanceof Node node ? node : null; n != null; n = n.getParent()) {
          for (Side side : Side.values()) {
-            if (n == preview.slot(side)) {
-               // It shows a file of the active side, although it lies over the other one.
+            if (opposite.contains(n)) {
+               // It shows files of the active side, although it lies over the other one.
                return;
             }
             if (n == panels.get(side).node() || n == trees.get(side).node()) {

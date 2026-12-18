@@ -4,8 +4,10 @@ import com.devlambda.mandorla.core.operation.Step.Changed;
 import com.devlambda.mandorla.core.operation.Step.Copied;
 import com.devlambda.mandorla.core.operation.Step.Created;
 import com.devlambda.mandorla.core.operation.Step.Emptying;
+import com.devlambda.mandorla.core.operation.Step.Flagged;
 import com.devlambda.mandorla.core.operation.Step.Moved;
 import com.devlambda.mandorla.core.operation.Step.Removed;
+import com.devlambda.mandorla.core.operation.Step.Retimed;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -14,8 +16,8 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.List;
 
-/// Undoes a move, a rename, a new folder or a change of attributes. Nothing that is now at an old place is
-/// replaced, and nothing that was added later is removed: both are reported instead.
+/// Undoes a move, a rename, a new folder or a change of attributes or properties. Nothing that is now at an old
+/// place is replaced, and nothing that was added later is removed: both are reported instead.
 final class MoveBack {
 
    private final Job job;
@@ -51,6 +53,8 @@ final class MoveBack {
          case Created created -> attempt(created.folder(), () -> remove(created.folder()));
          case Emptying folder -> attempt(folder.folder(), () -> restoreAttributes(folder));
          case Changed changed -> attempt(changed.path(), () -> attributes.restore(changed));
+         case Flagged flagged -> attempt(flagged.path(), () -> PropertyChanger.restore(flagged));
+         case Retimed retimed -> attempt(retimed.path(), () -> PropertyChanger.restore(retimed));
          case Removed removed -> attempt(removed.folder(), () -> restore(removed.folder()));
          case Copied copied -> throw new IllegalStateException("Not a move: " + copied);
       }

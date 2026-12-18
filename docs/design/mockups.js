@@ -73,6 +73,7 @@ const ICON = {
    star: 'M12 3.5 L14.6 9 L20.6 9.7 L16.2 13.8 L17.4 19.8 L12 16.8 L6.6 19.8 L7.8 13.8 L3.4 9.7 L9.4 9 Z',
    clock: 'M12 4 C16.4 4 20 7.6 20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 C4 7.6 7.6 4 12 4 Z M12 8 L12 12 L15 14',
    warning: 'M12 4 L21 20 L3 20 Z M12 10 L12 14.5 M12 17 L12 17.2',
+   properties: 'M9 6 L20 6 M9 12 L20 12 M9 18 L20 18 M4.5 6 L5 6 M4.5 12 L5 12 M4.5 18 L5 18',
    minimize: 'M6 12 L18 12',
    maximize: 'M6 6 L18 6 L18 18 L6 18 Z',
    fullScreen: 'M14 10 L20 4 M15 4 L20 4 L20 9 M10 10 L4 4 M9 4 L4 4 L4 9 M14 14 L20 20 M20 15 L20 20 L15 20 '
@@ -180,7 +181,7 @@ const FRAME = 3; // the active frame width, ALWAYS reserved on every panel
 const SETTINGS_X = W - 218;
 const ROW_H = 30, HEAD_H = 46, COLS_H = 28, FOOT_H = 40;
 
-function panel(T, data, active, x, preview) {
+function panel(T, data, active, x, preview, sheet) {
    const inner = PANEL_W - 2 * FRAME;
    const kids = [];
 
@@ -202,6 +203,8 @@ function panel(T, data, active, x, preview) {
    kids.push(icon('star', 16, data.favourite ? T.folder : T.text3, inner - 34, FRAME + 15, { filled: data.favourite }));
    if (preview) {
       kids.push(...previewOf(T, preview, inner));
+   } else if (sheet) {
+      kids.push(...propertiesOf(T, sheet, inner));
    } else {
       kids.push(...list(T, data, active, inner));
    }
@@ -282,6 +285,59 @@ function previewOf(T, preview, inner) {
    ];
 }
 
+// What F9 shows in place of the list in the opposite panel. A row is [label, value, options]:
+// `edit` makes the value a button, `flags` a row of toggles (filled: set, tinted: the marked files differ).
+function propertiesOf(T, sheet, inner) {
+   const y0 = FRAME + HEAD_H;
+   const symbol = { folder: [T.folder, { filled: true }], check: [T.marked, { weight: 2.2 }], file: [T.text3, {}] };
+   const kids = [
+      icon(sheet.icon, 18, symbol[sheet.icon][0], 28, y0 + 11, symbol[sheet.icon][1]),
+      text(sheet.name, 57, y0 + 10, T, { weight: 600 }),
+      text(sheet.detail, inner - 230, y0 + 11, T, { size: 12, color: T.text3, width: 170, align: 'right' }),
+      icon('close', 14, T.text3, inner - 38, y0 + 13),
+      { type: 'rectangle', name: 'rule', x: FRAME + 12, y: y0 + 39, width: inner - 24, height: 1,
+         props: { fill: T.border } },
+   ];
+   const chip = (str, x, y, o = {}) => {
+      let fill = T.chrome, fg = o.icon ? T.text : T.text3;
+      if (o.on) {
+         fill = T.accent;
+         fg = T.onAccent;
+      } else if (o.mixed) {
+         fill = T.accentSoft;
+         fg = T.text;
+      }
+      return { type: 'frame', name: 'button/' + str, x: x, y: y, height: 26,
+      props: { fill: fill, cornerRadius: 8, layout: 'horizontal',
+         gap: 6, crossAlign: 'center', padding: [0, 9, 0, 9], sizingH: 'hug' },
+      children: [...(o.icon ? [icon(o.icon, 13, T.text2, 0, 0)] : []),
+         text(str, 0, 0, T, { size: 12, font: o.mono ? 'Consolas' : T.font, color: fg })] };
+   };
+   let y = y0 + 54;
+   sheet.sections.forEach(([heading, rows]) => {
+      kids.push(text(heading, 17, y, T, { size: 11, weight: 600, color: T.text3 }));
+      y += 22;
+      rows.forEach(([name, value, o = {}]) => {
+         kids.push(text(name, 17, y + 4, T, { color: T.text2 }));
+         if (o.flags) {
+            let x = 134;
+            o.flags.forEach(([flag, state]) => {
+               kids.push(chip(flag, x, y, { on: state === true, mixed: state === 'mixed' }));
+               x += flag.length * 7 + 26;
+            });
+         } else if (o.edit) {
+            kids.push(chip(value, 134, y, { icon: o.edit, mono: o.mono }));
+         } else {
+            kids.push(text(value, 134, y + 4, T, { font: o.mono ? 'Consolas' : T.font,
+               color: o.dim ? T.text3 : T.text }));
+         }
+         y += 31;
+      });
+      y += 12;
+   });
+   return kids;
+}
+
 function footer(T, data, active, inner) {
    const kids = [];
    // footer: marked summary + free-space bar
@@ -333,7 +389,7 @@ function tree(T, items, activeSide, x) {
 }
 
 // `remote`: the active panel shows a server, where files cannot be edited and no terminal opens.
-function toolbar(T, leftActive, x, viewing, remote) {
+function toolbar(T, leftActive, x, viewing, remote, inspecting) {
    const dir = leftActive ? 'arrowRight' : 'arrowLeft';
    const btn = (name, ico, o = {}) => {
       const size = o.tall ? 56 : 40;
@@ -357,7 +413,8 @@ function toolbar(T, leftActive, x, viewing, remote) {
       sep(),
       btn('swap', 'swap'), btn('mirror', 'mirror'), btn('compare', 'compare'),
       sep(),
-      btn('view', 'eye', viewing ? { bg: T.accent, fg: T.onAccent } : {}), 
+      btn('view', 'eye', viewing ? { bg: T.accent, fg: T.onAccent } : {}),
+      btn('properties', 'properties', inspecting ? { bg: T.accent, fg: T.onAccent } : {}),
       btn('edit', 'edit', { off: remote }), btn('terminal', 'terminal', { off: remote }),
    ];
    return {
@@ -574,8 +631,8 @@ function windowFrame(T, name, px, py, o = {}) {
       children: [
          topbar(T, o.searching), tree(T, o.leftTree || LEFT_TREE, left, GAP),
          panel(T, { ...LEFT, ...o.left }, left, PANEL_LEFT_X),
-         toolbar(T, left, barX, Boolean(o.preview), Boolean(o.left && o.left.remote)),
-         panel(T, { ...RIGHT, ...o.right }, !left, PANEL_RIGHT_X, o.preview),
+         toolbar(T, left, barX, Boolean(o.preview), Boolean(o.left && o.left.remote), Boolean(o.properties)),
+         panel(T, { ...RIGHT, ...o.right }, !left, PANEL_RIGHT_X, o.preview, o.properties),
          tree(T, RIGHT_TREE, !left, PANEL_RIGHT_X + PANEL_W + GAP),
          statusbar(T, o), ...(o.overlay || []),
       ],
@@ -611,6 +668,34 @@ const STATES = [
    ['View (F3)', { left: { cursor: 8 }, preview: { name: 'notes.md', size: '4 KB',
       lines: ['# Release notes', '', '- Undo for copy, move and rename', '- Programs open in their own folder', '',
          'Next: settings'] } }],
+   ['Properties (F9), Windows', { left: { cursor: 7 }, properties: { icon: 'file', name: 'design-review.pdf',
+      detail: 'PDF document', sections: [
+         ['General', [['Folder', String.raw`C:\Users\dewald\Projects`], ['Size', '2.4 MB  ·  2,516,582 bytes'],
+            ['Type', 'application/pdf']]],
+         ['Times', [['Created', 'Nov 30, 2026  10:02'], ['Modified', 'Dec 12, 2026  14:37', { edit: 'edit' }],
+            ['Accessed', 'Dec 18, 2026  08:15']]],
+         ['Access', [['Owner', String.raw`DESKTOP-7Q\dewald`], ['Attributes', '', { flags: [['Read-only', false],
+            ['Hidden', false], ['System', false], ['Archive', true]] }]]],
+         ['Details', [['Streams', 'Zone.Identifier']]],
+      ] } }],
+   ['Properties of a folder, Linux, dark', { left: { ...UNIX, cursor: 1 }, leftTree: UNIX_TREE, properties: {
+      icon: 'folder', name: 'shared', detail: 'Folder', sections: [
+         ['General', [['Folder', '/srv/www'], ['Contains', '1,204 files, 87 folders'],
+            ['Size', '3.4 GB  ·  counting…', { dim: true }]]],
+         ['Times', [['Modified', 'Dec 10, 2026  09:41', { edit: 'edit' }], ['Accessed', 'Dec 18, 2026  07:58'],
+            ['Changed', 'Dec 10, 2026  09:41']]],
+         ['Access', [['Owner', 'deploy'], ['Group', 'www-data'],
+            ['Permissions', 'rwxrwsr-x  2775', { edit: 'lock', mono: true }]]],
+         ['Details', [['Inode', '1048593', { mono: true }], ['Device', '259,2', { mono: true }],
+            ['Hard links', '4'], ['Attributes', 'user.origin']]],
+      ] } }, true],
+   ['Properties of marked files', { left: MARKED, properties: { icon: 'check', name: '3 items', detail: '3 files',
+      sections: [
+         ['General', [['Folder', String.raw`C:\Users\dewald\Projects`], ['Size', '3.6 MB  ·  3,779,620 bytes']]],
+         ['Times', [['Modified', 'Nov 28 – Dec 14, 2026', { edit: 'edit' }]]],
+         ['Access', [['Attributes', '', { flags: [['Read-only', 'mixed'], ['Hidden', false], ['System', false],
+            ['Archive', true]] }]]],
+      ] } }],
    ['Marked, with a problem reported', { left: MARKED, problem: 'setup.exe: Access denied, or in use by another program' }],
    ['Something did not work', { left: { cursor: 10 }, overlay: [card(T, 'left', { icon: 'warning', iconColor: T.danger,
       title: 'Could not be opened', height: 125, content: [label('setup.exe no longer exists', 47)],

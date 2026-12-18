@@ -29,12 +29,15 @@ Mandorla is released under the MIT License, see `LICENSE`.
 - When a name is taken: keep both, replace, skip or stop, if wanted for all. Two folders of the same name are merged.
 - Links are copied as links and never followed.
 - **Delete** goes to the Recycle Bin. What the bin cannot take is offered as permanent deletion.
-- **Undo** takes back the latest copy, move, rename, new folder or change of permissions, then the one before it, for the last 50 until the app closes.
+- **Undo** takes back the latest copy, move, rename, new folder, change of permissions or of properties, then the one before it, for the last 50 until the app closes.
   - It overwrites nothing. A copy is removed only if it is unchanged and its original still exists.
   - A file that was replaced cannot be brought back, and neither can a deletion.
 - **Permissions** changes who may read, write and run, by button or by number (`750`), and the owner and group. Only on file systems that have these, so not on Windows drives.
   - Where the marked files differ, the card says so, and they keep what they have unless it is changed. Special bits (setuid, setgid, sticky) are kept unless a fourth digit is typed. Links are passed over.
   - It does not look into folders. Changing the owner normally needs an administrator.
+- **Properties** (F9) shows, over the other panel like the preview and in its place, what the system knows of the entry at the cursor, or a summary of the marked ones. It follows the cursor and the marks.
+  - General: folder, link target, size in bytes, type; for folders the files, folders and bytes they hold, counted in the background and stopped when the cursor moves. Times: created, modified, accessed, and on Linux changed. Access: owner, group, permissions, and on Windows the attributes Read-only, Hidden, System and Archive. Details: inode, device and hard links on Linux, extended attributes, and on Windows the alternate data streams. What a drive or server does not tell is left out.
+  - Changed in place: an attribute with a click (where the marked files differ it is tinted, and a click sets it on all). The modified time in a card. Permissions and the name open their own cards. Each change can be undone, and the marks stay.
 - **Compare** marks in both panels what is missing or older on the other side. It does not look into folders.
 
 ### Servers
@@ -82,9 +85,14 @@ Both folders, sorting, hidden files, tree widths, the window, favourites, recent
 | F6, Mod+X | Move to the other panel |
 | F7 | New folder |
 | F8, Delete | Delete |
+| F9 | Properties |
+| F10 | Terminal here |
+| F11 | Full screen |
+| F1 | About |
+| Mod+Shift+C | Copy path |
 | Alt+Enter | Permissions |
 | Mod+Z | Undo |
-| Space, Insert | Mark |
+| Space, Insert, right-click | Mark |
 | Shift+↑ ↓ Home End | Mark a range |
 | Mod+A, Mod+Shift+A, Esc | Mark all, unmark all |
 | Mod+D | Add or remove favourite |
@@ -95,7 +103,7 @@ Both folders, sorting, hidden files, tree widths, the window, favourites, recent
 | Mod+Shift+P | Command palette |
 | Mod+, | Settings |
 
-Compare and Terminal have no key; they are in the toolbar and the palette. Disconnect and About are in the palette.
+Compare has no key; it is in the toolbar and the palette. Disconnect and Copy folder path are in the palette.
 
 ## Next
 

@@ -27,20 +27,18 @@ import javafx.scene.layout.VBox;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.util.EnumMap;
-import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /// Shows the entry under the active panel's cursor, over the list of the other panel.
-public final class PreviewView {
+public final class PreviewView implements OppositePane.Sheet {
 
    private final Workspace workspace;
+   private final OppositePane pane;
    private final Previewer previewer;
    private final IconSet icons;
    private final Executor io;
    private final Executor ui;
-   private final Map<Side, StackPane> slots = new EnumMap<>(Side.class);
    private final VBox root = new VBox();
    private final StackPane symbol = new StackPane();
    private final Label name = new Label();
@@ -52,22 +50,19 @@ public final class PreviewView {
    /// Counts openings, so that a file that never finishes loading cannot block the preview for good.
    private int opening;
 
-   public PreviewView(Workspace workspace, CommandRegistry registry, Previewer previewer, IconSet icons, Executor io,
-         Executor ui) {
+   PreviewView(Workspace workspace, CommandRegistry registry, OppositePane pane, Previewer previewer, IconSet icons,
+         Executor io, Executor ui) {
       this.workspace = workspace;
+      this.pane = pane;
       this.previewer = previewer;
       this.icons = icons;
       this.io = io;
       this.ui = ui;
       for (Side side : Side.values()) {
-         StackPane slot = new StackPane();
-         slot.setPickOnBounds(false);
-         slot.setMinSize(0, 0);
-         slots.put(side, slot);
          workspace.panel(side).addListener(this::panelChanged);
       }
-      workspace.onActiveChanged(s -> place());
-      registry.register(registry.find(DefaultCommands.VIEW).orElseThrow().implemented(w -> true, w -> toggle()));
+      registry.register(registry.find(DefaultCommands.VIEW).orElseThrow()
+            .implemented(w -> true, w -> pane.toggle(this)));
 
       name.getStyleClass().add("preview-name");
       name.setMaxWidth(Double.MAX_VALUE);
@@ -78,7 +73,7 @@ public final class PreviewView {
       close.setGraphic(icons.icon("close", 14));
       close.getStyleClass().add("preview-close");
       close.setFocusTraversable(false);
-      close.setOnAction(e -> toggle());
+      close.setOnAction(e -> pane.toggle(this));
       HBox header = new HBox(symbol, name, details, close);
       header.getStyleClass().add("preview-header");
       content.getStyleClass().add("preview-content");
@@ -89,17 +84,18 @@ public final class PreviewView {
       root.getChildren().addAll(header, content);
    }
 
-   /// The layer to put over the list of the panel on this side.
-   Node slot(Side side) {
-      return slots.get(side);
-   }
-
    ReadOnlyBooleanProperty openProperty() {
       return open.getReadOnlyProperty();
    }
 
-   private void toggle() {
-      open.set(!open.get());
+   @Override
+   public Node node() {
+      return root;
+   }
+
+   @Override
+   public void setOpen(boolean open) {
+      this.open.set(open);
       opening++;
       loading = false;
       shown = null;
@@ -107,15 +103,11 @@ public final class PreviewView {
       name.setText("");
       details.setText("");
       content.getChildren().clear();
-      place();
    }
 
-   private void place() {
-      slots.values().forEach(s -> s.getChildren().clear());
-      if (open.get()) {
-         slots.get(workspace.activeSide().opposite()).getChildren().add(root);
-         load();
-      }
+   @Override
+   public void placed() {
+      load();
    }
 
    private void panelChanged(PanelModel panel, Change change) {

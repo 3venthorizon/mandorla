@@ -1,5 +1,6 @@
 package com.devlambda.mandorla.core.operation;
 
+import com.devlambda.mandorla.core.fs.DosFlag;
 import com.devlambda.mandorla.core.fs.UnixAttributes;
 
 import java.nio.file.Path;
@@ -26,6 +27,14 @@ sealed interface Step {
    }
 
    record Changed(Path path, UnixAttributes before, UnixAttributes after) implements Step {
+   }
+
+   /// `flag` was turned `on`, or off.
+   record Flagged(Path path, DosFlag flag, boolean on) implements Step {
+   }
+
+   /// `after` is what the file system kept, which may be rounded.
+   record Retimed(Path path, FileTime before, FileTime after) implements Step {
    }
 
    /// An original folder is gone because all its contents moved.

@@ -11,6 +11,7 @@ import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.fs.UnixAttributes;
 
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -59,6 +60,11 @@ final class Jobs implements Prompts {
    @Override
    public void permissions(Side side, String title, List<UnixAttributes> current,
          Consumer<AttributeChange> accepted) {
+      throw new AssertionError(title);
+   }
+
+   @Override
+   public void modified(Side side, String title, Instant current, Consumer<Instant> accepted) {
       throw new AssertionError(title);
    }
 

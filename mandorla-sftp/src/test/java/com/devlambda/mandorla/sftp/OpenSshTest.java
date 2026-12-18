@@ -6,7 +6,12 @@ import com.devlambda.mandorla.core.fs.NioAttributeEditor;
 import com.devlambda.mandorla.core.fs.UnixAttributes;
 import com.devlambda.mandorla.core.operation.Decision.Choice;
 import com.devlambda.mandorla.core.operation.Job;
+import com.devlambda.mandorla.core.operation.PropertyChange;
 import com.devlambda.mandorla.core.panel.Side;
+import com.devlambda.mandorla.core.properties.FileProperties;
+import com.devlambda.mandorla.core.properties.FolderTotals;
+import com.devlambda.mandorla.core.properties.FolderTotals.Totals;
+import com.devlambda.mandorla.core.properties.NioPropertyReader;
 import com.devlambda.mandorla.core.server.Server;
 import com.devlambda.mandorla.core.server.Servers.Connected;
 import org.junit.jupiter.api.AfterEach;
@@ -23,9 +28,11 @@ import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -77,6 +84,25 @@ class OpenSshTest {
       assertTrue(entries.get("dead").link() && !entries.get("dead").directory());
       assertEquals("shared", Files.readSymbolicLink(work.resolve("link")).toString());
       assertEquals(work.resolve("shared"), work.resolve("link").toRealPath());
+   }
+
+   @Test
+   void showsAndChangesProperties() throws IOException {
+      Files.createDirectories(work.resolve("dir/sub"));
+      write(work.resolve("dir/sub/a.txt"), "12345");
+      Path file = write(work.resolve("x.txt"), "abc");
+      FileProperties p = new NioPropertyReader().read(list(amy, work).get("x.txt"));
+      assertEquals(3, p.size());
+      assertEquals(Optional.of("amy"), p.owner());
+      assertTrue(p.flags().isEmpty());
+      assertTrue(p.details().isEmpty());
+      Consumer<Totals> ignore = t -> { };
+      Totals totals = FolderTotals.count(List.of(work.resolve("dir")), () -> false, ignore);
+      assertEquals(new Totals(1, 1, 5, 0, true), totals);
+
+      Instant time = Instant.parse("2024-05-06T07:08:09Z");
+      assertEquals(List.of(), jobs.run(Job.properties(Side.LEFT, List.of(file), new PropertyChange.Modified(time))));
+      assertEquals(time, Files.getLastModifiedTime(file).toInstant());
    }
 
    @Test

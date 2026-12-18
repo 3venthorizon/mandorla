@@ -59,7 +59,7 @@ public final class OperationService {
 
    public void start(Job job) {
       switch (job.kind()) {
-         case NEW_FOLDER, RENAME, ATTRIBUTES -> io.execute(() -> execute(job));
+         case NEW_FOLDER, RENAME, ATTRIBUTES, PROPERTIES -> io.execute(() -> execute(job));
          default -> enqueue(job);
       }
    }
@@ -127,6 +127,7 @@ public final class OperationService {
          case NEW_FOLDER -> createFolder(job);
          case RENAME -> rename(job);
          case ATTRIBUTES -> new AttributeChanger(job, attributes).run();
+         case PROPERTIES -> new PropertyChanger(job).run();
          case UNDO -> undo(job);
          default -> throw new IllegalArgumentException(job.kind().name());
       }

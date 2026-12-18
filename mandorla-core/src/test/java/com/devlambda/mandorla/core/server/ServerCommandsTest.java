@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.nio.file.FileSystem;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -234,6 +235,11 @@ class ServerCommandsTest {
       @Override
       public void permissions(Side side, String title, List<UnixAttributes> current,
             Consumer<AttributeChange> accepted) {
+         throw new AssertionError();
+      }
+
+      @Override
+      public void modified(Side side, String title, Instant current, Consumer<Instant> accepted) {
          throw new AssertionError();
       }
 

@@ -3,6 +3,7 @@ package com.devlambda.mandorla.core.operation;
 import com.devlambda.mandorla.core.fs.UnixAttributes;
 import com.devlambda.mandorla.core.panel.Side;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -23,6 +24,9 @@ public interface Prompts {
 
    /// `current` holds the attributes of each file. Called back only if something is to be changed.
    void permissions(Side side, String title, List<UnixAttributes> current, Consumer<AttributeChange> accepted);
+
+   /// Asks for a new modified time. `current` is that of the file, or of one of several.
+   void modified(Side side, String title, Instant current, Consumer<Instant> accepted);
 
    /// Tells the user that something did not work.
    void notice(Side side, String title, String detail);
