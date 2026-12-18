@@ -1,5 +1,6 @@
 package com.devlambda.mandorla.app;
 
+import com.devlambda.mandorla.core.command.Command;
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.fs.FileSources;
@@ -43,6 +44,7 @@ import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
+import javafx.scene.input.KeyCombination;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -121,6 +123,7 @@ public final class Main extends Application {
       stage.setTitle("Mandorla Commander");
       List.of(16, 32, 48, 256).forEach(size -> stage.getIcons().add(icon(size)));
       stage.setScene(scene);
+      fullScreen(registry, stage);
 
       session.showStage();
       session.restorePanel(Side.LEFT, folder(options, "left"));
@@ -155,6 +158,14 @@ public final class Main extends Application {
 
    private void runUnlessClosing(Runnable task) {
       if (!io.isShutdown()) task.run();
+   }
+
+   /// Escape is not the way out, as it already unmarks files.
+   private static void fullScreen(CommandRegistry registry, Stage stage) {
+      Command command = registry.find(DefaultCommands.FULL_SCREEN).orElseThrow();
+      registry.register(command.implemented(w -> true, w -> stage.setFullScreen(!stage.isFullScreen())));
+      stage.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+      stage.setFullScreenExitHint("Press F11 to leave full screen");
    }
 
    private static Image icon(int size) {

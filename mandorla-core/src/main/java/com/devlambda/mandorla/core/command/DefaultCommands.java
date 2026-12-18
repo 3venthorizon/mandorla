@@ -46,6 +46,7 @@ public final class DefaultCommands {
    public static final String PALETTE = "app.palette";
    public static final String SETTINGS = "app.settings";
    public static final String ABOUT = "app.about";
+   public static final String FULL_SCREEN = "app.fullscreen";
 
    private static final Predicate<Workspace> ALWAYS = w -> true;
 
@@ -94,6 +95,7 @@ public final class DefaultCommands {
       registry.register(Command.planned(PALETTE, "Command palette", "search", keys("Mod+Shift+P")));
       registry.register(Command.planned(SETTINGS, "Settings", "sliders", keys("Mod+COMMA")));
       registry.register(Command.planned(ABOUT, "About Mandorla Commander", "info", keys("F1")));
+      registry.register(Command.planned(FULL_SCREEN, "Full screen", "screen", keys("F11")));
       return registry;
    }
 
