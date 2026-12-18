@@ -3,8 +3,8 @@ import module java.net.http;
 
 /// Builds the installers, each of which brings its own Java, into `dist`. To be run from the project folder:
 ///
-/// - `java packaging/BuildInstaller.java`: for the operating system it runs on. Windows gets an `.exe`, Linux a
-///   `.deb`, an `.rpm` and a `.tar.gz`.
+/// - `java packaging/BuildInstaller.java`: for the operating system it runs on. Windows gets an `.exe` and a
+///   `.zip` that runs where it is unpacked, Linux a `.deb`, an `.rpm` and a `.tar.gz`.
 /// - `java packaging/BuildInstaller.java linux`: the ones for Linux from any system, in a Podman container.
 final class BuildInstaller {
 
@@ -50,10 +50,12 @@ final class BuildInstaller {
 
    private static void buildForWindows() throws Exception {
       deleteResults(".exe");
+      deleteResults(".zip");
       String version = version();
       List<String> common = common(NAME, version, Path.of("packaging/mandorla.ico"));
       Path image = buildImage(common, NAME);
       addLicenses(image.resolve("app"));
+      zip(image, DIST.resolve(NAME + "-" + version + "-portable.zip"));
       fetchWix();
       describeInstaller();
       run(with(common, "--type", "exe", "--app-image", image.toString(),
@@ -61,6 +63,20 @@ final class BuildInstaller {
             "--win-upgrade-uuid", UPGRADE_ID, "--resource-dir", RESOURCES.toString(),
             "--license-file", LICENSE.toString()));
       report(".exe");
+      report(".zip");
+   }
+
+   /// For those who may not or would rather not install: unpacked anywhere, the folder runs as it is.
+   private static void zip(Path folder, Path zip) throws IOException {
+      try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip));
+           Stream<Path> files = Files.walk(folder)) {
+         for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
+            String name = folder.getFileName().resolve(folder.relativize(file)).toString().replace('\\', '/');
+            out.putNextEntry(new ZipEntry(name));
+            Files.copy(file, out);
+            out.closeEntry();
+         }
+      }
    }
 
    private static void buildForLinux() throws Exception {

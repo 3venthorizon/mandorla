@@ -2,6 +2,10 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
+## 1.1.1
+
+- A **portable zip** for Windows: unpack it anywhere and run `Mandorla Commander.exe`, without installing. The settings are kept in the same place as with the installer.
+
 ## 1.1.0
 
 - **Properties** with F9, in the other panel like the preview: size, times, owner, permissions or attributes, and what a folder holds. Several marked files get a summary. Attributes and the modified time can be changed there, and undone.
