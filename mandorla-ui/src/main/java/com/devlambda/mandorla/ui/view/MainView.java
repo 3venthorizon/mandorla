@@ -12,6 +12,7 @@ import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.preview.Previewer;
 import com.devlambda.mandorla.core.settings.Settings;
 import com.devlambda.mandorla.ui.View;
+import com.devlambda.mandorla.ui.WindowFrame;
 import com.devlambda.mandorla.ui.icon.IconSet;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -83,7 +84,8 @@ public final class MainView implements View {
       work.getStyleClass().add("work-area");
       PaletteView search = new PaletteView(palette, registry, icons, this::focusActive, toolbar::refresh);
       BorderPane window = new BorderPane();
-      window.setTop(new TopBar(about.node(), search.node(), connectButton(icons), settings.node()).node());
+      window.setTop(new TopBar(about.node(), search.node(), fullScreenButton(icons), connectButton(icons),
+            settings.node()).node());
       window.setCenter(work);
       window.setBottom(new StatusBar(registry, operations.node()).node());
       root.getChildren().add(window);
@@ -130,6 +132,18 @@ public final class MainView implements View {
       button.setFocusTraversable(false);
       button.setTooltip(new Tooltip(command.tooltip()));
       button.setOnAction(e -> registry.find(DefaultCommands.CONNECT).ifPresent(c -> c.run(workspace)));
+      return button;
+   }
+
+   private Node fullScreenButton(IconSet icons) {
+      Command command = registry.find(DefaultCommands.FULL_SCREEN).orElseThrow();
+      Button button = new Button();
+      button.getStyleClass().setAll("window-button");
+      button.setFocusTraversable(false);
+      button.setTooltip(new Tooltip(command.tooltip()));
+      button.setOnAction(e -> registry.find(DefaultCommands.FULL_SCREEN).ifPresent(c -> c.run(workspace)));
+      WindowFrame.fullScreen(button)
+            .subscribe(full -> button.setGraphic(icons.icon(full ? "exitFullScreen" : "fullScreen", 16)));
       return button;
    }
 

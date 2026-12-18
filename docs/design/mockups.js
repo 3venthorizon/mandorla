@@ -75,6 +75,8 @@ const ICON = {
    warning: 'M12 4 L21 20 L3 20 Z M12 10 L12 14.5 M12 17 L12 17.2',
    minimize: 'M6 12 L18 12',
    maximize: 'M6 6 L18 6 L18 18 L6 18 Z',
+   fullScreen: 'M14 10 L20 4 M15 4 L20 4 L20 9 M10 10 L4 4 M9 4 L4 4 L4 9 M14 14 L20 20 M20 15 L20 20 L15 20 '
+      + 'M10 14 L4 20 M4 15 L4 20 L9 20',
    screen: 'M3 5 L21 5 L21 16 L3 16 Z M12 16 L12 20 M8 20 L16 20',
    sun: 'M12 8 C14.2 8 16 9.8 16 12 C16 14.2 14.2 16 12 16 C9.8 16 8 14.2 8 12 C8 9.8 9.8 8 12 8 Z M12 2.5 L12 5 '
       + 'M12 19 L12 21.5 M2.5 12 L5 12 M19 12 L21.5 12 M5.3 5.3 L7 7 M17 17 L18.7 18.7 M5.3 18.7 L7 17 M17 7 L18.7 5.3',
@@ -175,7 +177,7 @@ const TOP = 48, BOTTOM = 36, GAP = 8, TREE_W = 212, BAR_W = 56;
 const WORK_Y = TOP, WORK_H = H - TOP - BOTTOM;
 const PANEL_W = (W - 2 * TREE_W - BAR_W - 6 * GAP) / 2;
 const FRAME = 3; // the active frame width, ALWAYS reserved on every panel
-const SETTINGS_X = W - 172;
+const SETTINGS_X = W - 218;
 const ROW_H = 30, HEAD_H = 46, COLS_H = 28, FOOT_H = 40;
 
 function panel(T, data, active, x, preview) {
@@ -382,6 +384,8 @@ function topbar(T, searching) {
          ],
       },
       icon('server', 18, T.text2, SETTINGS_X - 34, 15), icon('sliders', 18, T.text2, SETTINGS_X, 15),
+      // The app's own, beside the window buttons and looking like them.
+      icon('fullScreen', 16, T.text2, W - 169, 16),
       // Drawn by the operating system, where it puts them.
       icon('minimize', 16, T.text2, W - 123, 16), icon('maximize', 16, T.text2, W - 77, 16),
       icon('close', 16, T.text2, W - 31, 16),

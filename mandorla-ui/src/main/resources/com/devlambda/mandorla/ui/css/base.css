@@ -40,8 +40,9 @@
 
 /* ---------- top bar ---------- */
 
+/* No padding on the right, where the full-screen button meets the window's own buttons. */
 .top-bar {
-   -fx-padding: 0 16 0 16;
+   -fx-padding: 0 0 0 16;
 }
 
 .logo {
@@ -175,6 +176,30 @@
    -fx-spacing: 4;
    -fx-alignment: center;
    -fx-max-height: 30;
+   -fx-padding: 0 10 0 0;
+}
+
+.top-trailing {
+   -fx-alignment: center;
+}
+
+/* Sized and drawn like the window buttons on Windows, which it stands beside. */
+.window-button {
+   -fx-alignment: center;
+   -fx-padding: 0;
+   -fx-pref-width: 46;
+   -fx-pref-height: 48;
+   -fx-background-color: transparent;
+   -fx-background-radius: 0;
+}
+
+.window-button:hover {
+   -fx-background-color: -mnd-chrome;
+}
+
+.window-button .icon {
+   -fx-stroke: -mnd-text2;
+   -fx-stroke-width: 1.2;
 }
 
 .logo-button {

@@ -60,6 +60,10 @@ public final class LineIcons implements IconSet {
          Map.entry("clock", "M12 4 C16.4 4 20 7.6 20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 "
                + "C4 7.6 7.6 4 12 4 Z M12 8 L12 12 L15 14"),
          Map.entry("close", "M6 6 L18 18 M18 6 L6 18"),
+         Map.entry("fullScreen", "M14 10 L20 4 M15 4 L20 4 L20 9 M10 10 L4 4 M9 4 L4 4 L4 9 M14 14 L20 20 "
+               + "M20 15 L20 20 L15 20 M10 14 L4 20 M4 15 L4 20 L9 20"),
+         Map.entry("exitFullScreen", "M4 4 L10 10 M10 5 L10 10 L5 10 M20 4 L14 10 M14 5 L14 10 L19 10 "
+               + "M4 20 L10 14 M5 14 L10 14 L10 19 M20 20 L14 14 M19 14 L14 14 L14 19"),
          Map.entry("check", "M5 12 L10 17 L19 7"));
 
    @Override
