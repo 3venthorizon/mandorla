@@ -93,7 +93,7 @@ public final class DefaultCommands {
       registry.register(Command.planned(VIEW, "View", "view", keys("F3")));
       registry.register(Command.planned(EDIT, "Edit", "edit", keys("F4")));
       registry.register(Command.planned(COMPARE, "Compare folders", "compare", List.of()));
-      registry.register(Command.planned(TERMINAL, "Terminal here", "terminal", List.of()));
+      registry.register(Command.planned(TERMINAL, "Terminal here", "terminal", keys("F10")));
       registry.register(Command.planned(CONNECT, "Connect to server", "server", keys("Mod+K")));
       registry.register(Command.planned(DISCONNECT, "Disconnect", "close", List.of()));
       registry.register(Command.planned(PALETTE, "Command palette", "search", keys("Mod+Shift+P")));
