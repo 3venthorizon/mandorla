@@ -520,6 +520,26 @@
    -fx-font-weight: bold;
 }
 
+.path-field {
+   -fx-padding: 5 8 5 8;
+   -fx-font-size: 13px;
+   -fx-text-fill: -mnd-text;
+   -fx-background-color: -mnd-accent, -mnd-card;
+   -fx-background-insets: 0, 1;
+   -fx-background-radius: 6, 5;
+   -fx-highlight-fill: -mnd-accent;
+   -fx-highlight-text-fill: -mnd-on-accent;
+}
+
+.path-field:error {
+   -fx-background-color: -mnd-danger, -mnd-card;
+}
+
+.path-error {
+   -fx-text-fill: -mnd-danger;
+   -fx-font-size: 12px;
+}
+
 .favourite-star {
    -fx-padding: 5;
    -fx-background-color: transparent;

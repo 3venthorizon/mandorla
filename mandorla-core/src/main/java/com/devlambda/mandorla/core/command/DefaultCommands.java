@@ -19,6 +19,7 @@ public final class DefaultCommands {
    public static final String BACK = "panel.back";
    public static final String FORWARD = "panel.forward";
    public static final String REFRESH = "panel.refresh";
+   public static final String GO_TO = "panel.goTo";
    public static final String FAVOURITE = "panel.favourite";
    public static final String TOGGLE_HIDDEN = "panel.hidden";
    public static final String MARK = "mark.toggle";
@@ -67,6 +68,7 @@ public final class DefaultCommands {
       registry.register(new Command(FORWARD, "Forward", "arrowRight", keys("Alt+RIGHT"),
             w -> w.active().canGoForward(), w -> w.active().forward()));
       registry.register(command(REFRESH, "Refresh", "refresh", w -> w.active().refresh(), "Mod+R"));
+      registry.register(Command.planned(GO_TO, "Go to folder", "folder", keys("Mod+L")));
       registry.register(Command.planned(FAVOURITE, "Add or remove favourite", "star", keys("Mod+D")));
       registry.register(command(TOGGLE_HIDDEN, "Show hidden files", "eye", DefaultCommands::toggleHidden,
             "Mod+PERIOD"));

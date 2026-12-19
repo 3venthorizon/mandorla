@@ -51,6 +51,44 @@ class PanelModelTest {
    }
 
    @Test
+   void goingToATypedPathResolvesItAgainstTheFolderShown() {
+      fx.dir("/p/a/b");
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p/a"));
+      List<String> events = new ArrayList<>();
+      panel.goTo(" \"b/../b\" ", () -> events.add("opened"), events::add);
+      assertEquals(fx.fs.getPath("/p/a/b"), panel.location());
+      assertEquals(List.of("opened"), events);
+      panel.back();
+      assertEquals(fx.fs.getPath("/p/a"), panel.location());
+   }
+
+   @Test
+   void goingToAFileOpensItsFolderWithTheCursorOnIt() {
+      fx.file("/p/a.txt", 1);
+      fx.file("/p/b.txt", 1);
+      fx.dir("/q");
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/q"));
+      List<String> events = new ArrayList<>();
+      panel.goTo("/p/b.txt", () -> events.add("opened"), events::add);
+      assertEquals(fx.fs.getPath("/p"), panel.location());
+      assertEquals("b.txt", panel.cursorEntry().orElseThrow().name());
+      assertEquals(List.of("opened"), events);
+   }
+
+   @Test
+   void goingToNothingLeavesThePanelWhereItIs() {
+      fx.dir("/p");
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p"));
+      List<String> events = new ArrayList<>();
+      panel.goTo("/missing", () -> events.add("opened"), events::add);
+      assertEquals(fx.fs.getPath("/p"), panel.location());
+      assertEquals(List.of("There is no such folder"), events);
+   }
+
+   @Test
    void markingTogglesAndAdvances() {
       fx.file("/p/a.txt", 10);
       fx.file("/p/b.txt", 20);

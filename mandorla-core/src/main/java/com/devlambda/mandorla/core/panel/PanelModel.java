@@ -7,6 +7,8 @@ import com.devlambda.mandorla.core.panel.PanelListener.Change;
 
 import java.io.IOException;
 import java.nio.file.FileSystem;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -19,6 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 
 /// One panel's state. Listing runs on `io`; results and all notifications are delivered on `ui`.
 /// Every method other than the listener callbacks must be called on the `ui` thread.
@@ -127,6 +130,19 @@ public final class PanelModel {
 
    public void navigate(Path directory) {
       navigateTo(directory, null);
+   }
+
+   /// Opens what the user typed: a folder, absolute or relative to the one shown, or a file, whose folder opens with
+   /// the cursor on it. Otherwise the panel stays where it is and `failed` gets the reason.
+   public void goTo(String typed, Runnable opened, Consumer<String> failed) {
+      Path target;
+      try {
+         target = resolve(typed);
+      } catch (InvalidPathException _) {
+         failed.accept("That is not a path");
+         return;
+      }
+      io.execute(() -> find(target, opened, failed));
    }
 
    public void up() {
@@ -277,6 +293,39 @@ public final class PanelModel {
          forward.clear();
       }
       go(directory, focusName);
+   }
+
+   private Path resolve(String typed) {
+      String text = typed.strip();
+      // As Windows copies paths.
+      boolean quoted = text.length() > 1 && text.startsWith("\"") && text.endsWith("\"");
+      if (quoted) text = text.substring(1, text.length() - 1);
+      boolean home = "~".equals(text) || text.startsWith("~/") || text.startsWith("~\\");
+      if (home && !remote()) text = System.getProperty("user.home") + text.substring(1);
+      // `D:` alone is relative to the folder last used on that drive.
+      return location.resolve(text).toAbsolutePath().normalize();
+   }
+
+   private void find(Path target, Runnable opened, Consumer<String> failed) {
+      Runnable result;
+      try {
+         if (Files.isDirectory(target)) {
+            result = () -> show(target, null, opened);
+         } else if (Files.exists(target) && target.getParent() != null) {
+            result = () -> show(target.getParent(), target.getFileName().toString(), opened);
+         } else {
+            result = () -> failed.accept("There is no such folder");
+         }
+      } catch (RuntimeException e) {
+         String reason = describe(e);
+         result = () -> failed.accept(reason);
+      }
+      ui.execute(result);
+   }
+
+   private void show(Path folder, String focusName, Runnable opened) {
+      navigateTo(folder, focusName);
+      opened.run();
    }
 
    private void go(Path directory, String focusName) {

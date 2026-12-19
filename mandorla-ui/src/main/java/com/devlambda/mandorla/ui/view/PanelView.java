@@ -63,6 +63,7 @@ public final class PanelView implements View {
    private final Label summary = new Label();
    private final Region diskUsed = new Region();
    private final Label free = new Label();
+   private final BreadcrumbBar path;
    private boolean syncing;
    /// The entry last chosen with a plain click, which Ctrl+click on another one then includes.
    private FileEntry clicked;
@@ -92,7 +93,8 @@ public final class PanelView implements View {
       StackPane content = new StackPane(new VBox(columns(), list), overlay);
       VBox.setVgrow(content, Priority.ALWAYS);
 
-      root.getChildren().addAll(new BreadcrumbBar(panel, icons, pathEnd).node(), content, footer());
+      path = new BreadcrumbBar(panel, icons, pathEnd, this::use);
+      root.getChildren().addAll(path.node(), content, footer());
       panel.addListener(this::changed);
       workspace.onActiveChanged(s -> updateActive());
       updateActive();
@@ -105,6 +107,10 @@ public final class PanelView implements View {
 
    public void focus() {
       list.requestFocus();
+   }
+
+   public void editPath() {
+      path.edit();
    }
 
    public boolean contains(Node node) {
@@ -234,6 +240,10 @@ public final class PanelView implements View {
 
    private void sortBy(Sort.Key key) {
       panel.setSort(panel.sort().toggled(key));
+      use();
+   }
+
+   private void use() {
       workspace.activate(side);
       focus();
    }

@@ -80,6 +80,8 @@ public final class MainView implements View {
          trees.put(side, new FolderTree(panel, side, workspace, icons, io, ui));
          panel.addListener(this::panelChanged);
       }
+      registry.register(registry.find(DefaultCommands.GO_TO).orElseThrow()
+            .implemented(w -> w.active().location() != null, w -> panels.get(w.activeSide()).editPath()));
       toolbar = new CenterToolbar(registry, workspace, icons, TOOLBAR, DIRECTIONAL, this::focusActive);
       preview.openProperty().addListener((o, was, open) -> toolbar.setSelected(DefaultCommands.VIEW, open));
       sheet.openProperty().addListener((o, was, open) -> toolbar.setSelected(DefaultCommands.PROPERTIES, open));

@@ -98,6 +98,7 @@ Both folders, sorting, hidden files, tree widths, the window, favourites, recent
 | Mod+D | Add or remove favourite |
 | Mod+. | Show hidden files |
 | Mod+R | Refresh |
+| Mod+L, click beside the path | Type a folder to go to |
 | Mod+K | Connect to server |
 | Mod+U, Alt+O | Swap panels, same folder in both |
 | Mod+Shift+P | Command palette |
