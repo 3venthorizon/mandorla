@@ -2,6 +2,12 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
+## 1.2.0
+
+- **Updates:** at start, Mandorla Commander asks GitHub whether there is a newer version, and says so in the status bar. If you used the Windows installer, one click downloads the new installer, checks it and starts it. Otherwise the click opens the release page. Switch it off in the settings; **Check for updates** in the palette and on the About card works either way.
+- **Type a folder** to go to: Ctrl+L, or click beside the path. A relative path starts from the folder shown, and a file opens its folder with the cursor on it.
+- Clicking the path of the other panel now makes that panel the active one.
+
 ## 1.1.1
 
 - A **portable zip** for Windows: unpack it anywhere and run `Mandorla Commander.exe`, without installing. The settings are kept in the same place as with the installer.
