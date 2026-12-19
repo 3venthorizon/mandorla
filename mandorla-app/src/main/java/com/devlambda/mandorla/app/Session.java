@@ -66,6 +66,7 @@ final class Session {
       places.setRecent(saved.recentFolders());
       preferences.setTheme(saved.theme());
       preferences.setEditor(saved.editor());
+      preferences.setCheckUpdates(saved.checkUpdates());
       servers.setKnown(saved.servers());
       window = saved.window().filter(Session::reachable);
    }
@@ -158,7 +159,7 @@ final class Session {
             stage.isMaximized()));
       return new Settings(capture(Side.LEFT), capture(Side.RIGHT), workspace.activeSide(), bounds,
             commands.recent(), places.favourites(), places.recent(), preferences.editor(), preferences.theme(),
-            servers.known());
+            servers.known(), preferences.checkUpdates());
    }
 
    private Settings.Panel capture(Side side) {

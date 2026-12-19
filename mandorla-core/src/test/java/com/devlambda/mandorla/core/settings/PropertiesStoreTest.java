@@ -30,7 +30,7 @@ class PropertiesStoreTest {
             Optional.of(new Settings.Window(-1200, 40, 1000, 700, true)), List.of("file.copy", "panel.up"),
             List.of(fs.getPath("D:\\a,b=c"), fs.getPath("D:\\")), List.of(fs.getPath("C:\\x")),
             Optional.of(fs.getPath("C:\\My Tools\\edit.exe")), Settings.Theme.DARK,
-            List.of(new Server("amy", "web01", 22), new Server("a@b", "fe80::1", 2222)));
+            List.of(new Server("amy", "web01", 22), new Server("a@b", "fe80::1", 2222)), false);
       store.save(Settings.DEFAULT);
       store.save(settings);
       assertEquals(settings, store.load());
@@ -47,7 +47,7 @@ class PropertiesStoreTest {
             Settings.DEFAULT_TREE_WIDTH);
       assertEquals(new Settings(left, Settings.Panel.DEFAULT, Side.LEFT, Optional.empty(), List.of(),
             List.of(fs.getPath("C:\\ok")), List.of(), Optional.empty(),
-            Settings.Theme.SYSTEM, List.of(new Server("amy", "nas", 22))), store.load());
+            Settings.Theme.SYSTEM, List.of(new Server("amy", "nas", 22)), true), store.load());
       Files.writeString(file, "broken=\\uZZZZ");
       assertEquals(Settings.DEFAULT, store.load());
    }

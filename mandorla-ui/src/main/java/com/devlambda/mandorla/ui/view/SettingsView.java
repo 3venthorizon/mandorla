@@ -52,6 +52,7 @@ public final class SettingsView implements View {
    private final Label automatic = new Label("automatic");
    private final Button reset;
    private final ToggleButton hidden = new ToggleButton();
+   private final ToggleButton updates = new ToggleButton();
 
    /// `automaticEditor` names the editor used when none is chosen. It is asked on `io`.
    public SettingsView(CommandRegistry registry, Workspace workspace, Preferences preferences,
@@ -75,7 +76,7 @@ public final class SettingsView implements View {
       popover = new Popover(card, opener, true, this::update);
 
       card.getStyleClass().add("settings-card");
-      card.getChildren().addAll(header(), themeRow(), editorRows(), hiddenRow());
+      card.getChildren().addAll(header(), themeRow(), editorRows(), hiddenRow(), updatesRow());
       card.addEventFilter(KeyEvent.KEY_PRESSED, this::pressed);
       preferences.onChanged(this::update);
    }
@@ -135,6 +136,14 @@ public final class SettingsView implements View {
       hidden.setGraphic(new Circle(8));
       hidden.setOnAction(e -> switchHidden());
       return row(new Label("Hidden files"), space(), keys, hidden);
+   }
+
+   private Node updatesRow() {
+      updates.getStyleClass().setAll("settings-switch");
+      updates.setGraphic(new Circle(8));
+      updates.setTooltip(new Tooltip("Asks GitHub whether there is a newer version"));
+      updates.setOnAction(e -> preferences.setCheckUpdates(updates.isSelected()));
+      return row(new Label("Check for updates at start"), space(), updates);
    }
 
    private Button button(String icon, double size, String tooltip, Runnable action) {
@@ -200,6 +209,7 @@ public final class SettingsView implements View {
       if (!popover.isOpen()) return;
       themes.forEach((theme, choice) -> choice.setSelected(theme == preferences.theme()));
       hidden.setSelected(workspace.active().showHidden());
+      updates.setSelected(preferences.checkUpdates());
       Optional<Path> editor = preferences.editor();
       automatic.setVisible(editor.isEmpty());
       automatic.setManaged(editor.isEmpty());

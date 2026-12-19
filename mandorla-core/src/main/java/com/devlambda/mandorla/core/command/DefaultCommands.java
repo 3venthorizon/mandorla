@@ -48,6 +48,7 @@ public final class DefaultCommands {
    public static final String PALETTE = "app.palette";
    public static final String SETTINGS = "app.settings";
    public static final String ABOUT = "app.about";
+   public static final String CHECK_UPDATES = "app.updates";
    public static final String FULL_SCREEN = "app.fullscreen";
    public static final String COPY_PATH = "file.copyPath";
    public static final String COPY_FOLDER_PATH = "panel.copyPath";
@@ -103,6 +104,7 @@ public final class DefaultCommands {
       registry.register(Command.planned(PALETTE, "Command palette", "search", keys("Mod+Shift+P")));
       registry.register(Command.planned(SETTINGS, "Settings", "sliders", keys("Mod+COMMA")));
       registry.register(Command.planned(ABOUT, "About Mandorla Commander", "info", keys("F1")));
+      registry.register(Command.planned(CHECK_UPDATES, "Check for updates", "download", List.of()));
       registry.register(Command.planned(FULL_SCREEN, "Full screen", "screen", keys("F11")));
       return registry;
    }

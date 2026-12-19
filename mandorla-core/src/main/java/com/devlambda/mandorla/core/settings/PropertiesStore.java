@@ -37,7 +37,8 @@ public final class PropertiesStore implements SettingsStore {
       return new Settings(panel(p, "left."), panel(p, "right."), constant(Side.class, p, "active", Side.LEFT),
             window(p), list(p.getProperty("recentCommands", "")), paths(p, "favourite."),
             paths(p, "recentFolder."), path(p.getProperty("editor")),
-            constant(Settings.Theme.class, p, "theme", Settings.Theme.SYSTEM), servers(p));
+            constant(Settings.Theme.class, p, "theme", Settings.Theme.SYSTEM), servers(p),
+            !"false".equals(p.getProperty("checkUpdates")));
    }
 
    /// Written beside the old file first, so that a crash cannot leave half a file.
@@ -52,6 +53,7 @@ public final class PropertiesStore implements SettingsStore {
       put(p, "recentFolder.", settings.recentFolders());
       settings.editor().ifPresent(e -> p.setProperty("editor", e.toString()));
       p.setProperty("theme", settings.theme().name());
+      p.setProperty("checkUpdates", String.valueOf(settings.checkUpdates()));
       for (int i = 0; i < settings.servers().size(); i++) {
          p.setProperty("server." + i, settings.servers().get(i).toString());
       }

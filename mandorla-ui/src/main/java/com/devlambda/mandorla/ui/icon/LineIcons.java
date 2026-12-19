@@ -56,6 +56,7 @@ public final class LineIcons implements IconSet {
          Map.entry("moon", "M20 14 C18.8 14.6 17.4 15 16 15 C11.6 15 8.5 11.9 8.5 7.8 C8.5 6.4 8.9 5.1 9.6 4 "
                + "C6.3 5 4 8 4 11.8 C4 16.6 7.8 20 12.3 20 C15.8 20 18.8 17.6 20 14 Z"),
          Map.entry("warning", "M12 4 L21 20 L3 20 Z M12 10 L12 14.5 M12 17 L12 17.2"),
+         Map.entry("download", "M12 4 L12 15 M7 10 L12 15 L17 10 M4 19 L20 19"),
          Map.entry("star", "M12 3.5 L14.6 9 L20.6 9.7 L16.2 13.8 L17.4 19.8 L12 16.8 L6.6 19.8 L7.8 13.8 "
                + "L3.4 9.7 L9.4 9 Z"),
          Map.entry("clock", "M12 4 C16.4 4 20 7.6 20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 "

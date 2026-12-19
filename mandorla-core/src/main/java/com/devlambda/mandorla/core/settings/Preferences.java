@@ -12,6 +12,7 @@ public final class Preferences {
    private final List<Runnable> listeners = new ArrayList<>();
    private Settings.Theme theme = Settings.DEFAULT.theme();
    private volatile Optional<Path> editor = Optional.empty();
+   private boolean checkUpdates = Settings.DEFAULT.checkUpdates();
 
    public void onChanged(Runnable listener) {
       listeners.add(listener);
@@ -36,6 +37,17 @@ public final class Preferences {
    public void setEditor(Optional<Path> newEditor) {
       if (!editor.equals(newEditor)) {
          editor = newEditor;
+         changed();
+      }
+   }
+
+   public boolean checkUpdates() {
+      return checkUpdates;
+   }
+
+   public void setCheckUpdates(boolean check) {
+      if (checkUpdates != check) {
+         checkUpdates = check;
          changed();
       }
    }

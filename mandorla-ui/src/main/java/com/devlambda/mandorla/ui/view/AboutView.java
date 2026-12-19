@@ -22,6 +22,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /// The logo, and the card that opens below it: the version, the story of the app, and how to support it.
@@ -44,8 +45,9 @@ public final class AboutView implements View {
    private final Button opener = new Button(null, logo());
    private final Popover popover;
 
-   /// `browser` opens a web address.
-   public AboutView(CommandRegistry registry, String version, Consumer<String> browser, IconSet icons) {
+   /// `browser` opens a web address. `checkUpdates` is empty when the version is not known.
+   public AboutView(CommandRegistry registry, String version, Consumer<String> browser,
+         Optional<Runnable> checkUpdates, IconSet icons) {
       this.icons = icons;
       this.browser = browser;
       Command command = registry.find(DefaultCommands.ABOUT).orElseThrow();
@@ -61,6 +63,7 @@ public final class AboutView implements View {
       story.setMinHeight(Region.USE_PREF_SIZE);
       HBox links = new HBox(link("folder", "Project", PROJECT), link("clock", "What is new", PROJECT + "/releases"));
       links.getStyleClass().add("about-links");
+      checkUpdates.ifPresent(check -> links.getChildren().add(checkLink(check)));
       VBox support = new VBox(new Label("It is free. A donation helps me to keep going."), address());
       support.getStyleClass().add("about-support");
       VBox card = new VBox(header(version), story, links, support);
@@ -114,6 +117,18 @@ public final class AboutView implements View {
       link.setTooltip(new Tooltip(address));
       link.setOnAction(e -> browser.accept(address));
       return link;
+   }
+
+   private Button checkLink(Runnable check) {
+      Button link = new Button("Check for updates", icons.icon("download", 14));
+      link.getStyleClass().add("about-link");
+      link.setOnAction(e -> checkNow(check));
+      return link;
+   }
+
+   private void checkNow(Runnable check) {
+      popover.close();
+      check.run();
    }
 
    /// Shortened, but copied whole.

@@ -28,6 +28,10 @@ import com.devlambda.mandorla.core.settings.PropertiesStore;
 import com.devlambda.mandorla.core.settings.SettingsStore;
 import com.devlambda.mandorla.core.tools.PathCommands;
 import com.devlambda.mandorla.core.tools.ToolCommands;
+import com.devlambda.mandorla.core.update.HttpFetcher;
+import com.devlambda.mandorla.core.update.Installation;
+import com.devlambda.mandorla.core.update.Updates;
+import com.devlambda.mandorla.core.update.Version;
 import com.devlambda.mandorla.sftp.SftpServers;
 import com.devlambda.mandorla.ui.SystemClipboard;
 import com.devlambda.mandorla.ui.Theme;
@@ -41,6 +45,7 @@ import com.devlambda.mandorla.ui.view.OperationsView;
 import com.devlambda.mandorla.ui.view.ServerCards;
 import com.devlambda.mandorla.ui.view.SettingsView;
 import com.devlambda.mandorla.ui.view.TopBar;
+import com.devlambda.mandorla.ui.view.UpdateNotice;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -48,11 +53,13 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCombination;
+import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -67,8 +74,10 @@ import java.util.concurrent.TimeUnit;
 /// Options: `--left=DIR`, `--right=DIR`, `--active=left|right`, `--theme=light|dark` (default: what the user chose),
 /// `--keys=F7,=name,ENTER`, which presses keys (and types what follows `=`) once both panels have loaded,
 /// `--snapshot=FILE.png`, which then renders the window, saves it and exits, `--settings=FILE`, and
-/// `--ssh=DIR`, the folder with the keys and known servers in place of the user's `.ssh`.
-/// Runs with `--keys` or `--snapshot` neither read nor change the user's settings unless `--settings` is given.
+/// `--ssh=DIR`, the folder with the keys and known servers in place of the user's `.ssh`, and `--version=X`, which
+/// makes the app take itself for version X, as when checking for updates.
+/// Runs with `--keys` or `--snapshot` neither read nor change the user's settings unless `--settings` is given, nor
+/// check for updates at start.
 public final class Main extends Application {
 
    private final ExecutorService io = Executors.newVirtualThreadPerTaskExecutor();
@@ -109,11 +118,17 @@ public final class Main extends Application {
       SettingsView settings = new SettingsView(registry, workspace, preferences, tools::automaticEditor, icons, io,
             this::onUiThread);
       // Set by the installed app's launcher.
-      String version = System.getProperty("jpackage.app-version");
+      String version = options.getOrDefault("version", System.getProperty("jpackage.app-version"));
+      Optional<UpdateNotice> updates = Optional.ofNullable(version).flatMap(Version::parse)
+            .map(v -> new UpdateNotice(registry, updates(v), icons, getHostServices()::showDocument,
+                  this::install, io, this::onUiThread));
       AboutView about = new AboutView(registry, version == null ? "Built from source" : "Version " + version,
-            getHostServices()::showDocument, icons);
+            getHostServices()::showDocument, updates.map(u -> () -> u.check(true)), icons);
+      HBox activity = new HBox(new OperationsView(operations, icons).node());
+      activity.getStyleClass().add("operations");
+      updates.ifPresent(u -> activity.getChildren().add(u.node()));
       MainView view = new MainView(workspace, registry, icons, palette, places, new FilePreviewer(source),
-            new NioPropertyReader(), operations::start, prompts, new OperationsView(operations, icons), settings,
+            new NioPropertyReader(), operations::start, prompts, () -> activity, settings,
             about, clipboard, io, this::onUiThread);
 
       Scene scene = new Scene((Parent) view.node(), 1440, 900);
@@ -138,6 +153,7 @@ public final class Main extends Application {
       workspace.activate(Side.valueOf(active.toUpperCase(Locale.ROOT)));
       view.focusActive();
       session.keepSaving();
+      if (!scripted(options) && preferences.checkUpdates()) updates.ifPresent(Main::checkSoon);
 
       String snapshot = options.get("snapshot");
       Runnable finish = snapshot == null ? () -> { } : () -> snapshot(scene, Path.of(snapshot));
@@ -166,6 +182,32 @@ public final class Main extends Application {
       if (!io.isShutdown()) task.run();
    }
 
+   private static Updates updates(Version version) {
+      HttpFetcher fetcher = new HttpFetcher("Mandorla-Commander/" + version);
+      return new Updates(fetcher, Updates.LATEST, version, installation());
+   }
+
+   /// Only the installer leaves `app/.package` beside the launcher; the portable zip does not.
+   private static Installation installation() {
+      String launcher = System.getProperty("jpackage.app-path");
+      if (launcher == null || !System.getProperty("os.name").startsWith("Windows")) return Installation.OTHER;
+      boolean installed = Files.exists(Path.of(launcher).resolveSibling("app").resolve(".package"));
+      return installed ? Installation.WINDOWS_INSTALLER : Installation.OTHER;
+   }
+
+   /// Once the window is up, so that starting is not slower for it.
+   private static void checkSoon(UpdateNotice updates) {
+      PauseTransition wait = new PauseTransition(Duration.seconds(3));
+      wait.setOnFinished(e -> updates.check(false));
+      wait.play();
+   }
+
+   /// The installer replaces the app, so the app closes; settings are saved as usual on the way.
+   private void install(Path installer) throws IOException {
+      new ProcessBuilder(installer.toString()).start();
+      Platform.exit();
+   }
+
    /// Escape is not the way out, as it already unmarks files.
    private static void fullScreen(CommandRegistry registry, Stage stage) {
       Command command = registry.find(DefaultCommands.FULL_SCREEN).orElseThrow();
@@ -184,8 +226,12 @@ public final class Main extends Application {
 
    private static SettingsStore store(Map<String, String> options) {
       if (options.containsKey("settings")) return new PropertiesStore(Path.of(options.get("settings")));
-      boolean scripted = options.containsKey("snapshot") || options.containsKey("keys");
-      return scripted ? SettingsStore.NONE : new PropertiesStore(settingsFolder().resolve("settings.properties"));
+      return scripted(options) ? SettingsStore.NONE
+            : new PropertiesStore(settingsFolder().resolve("settings.properties"));
+   }
+
+   private static boolean scripted(Map<String, String> options) {
+      return options.containsKey("snapshot") || options.containsKey("keys");
    }
 
    private static Trash trash() {

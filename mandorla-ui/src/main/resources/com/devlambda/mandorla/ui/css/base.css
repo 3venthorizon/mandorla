@@ -1208,6 +1208,24 @@
    -fx-stroke: -mnd-danger;
 }
 
+.operation.update .icon-download,
+.operation.update .icon-check {
+   -fx-stroke: -mnd-accent;
+}
+
+.update-action {
+   -fx-padding: 2 10 2 10;
+   -fx-background-color: -mnd-accent;
+   -fx-background-radius: 10;
+   -fx-text-fill: -mnd-on-accent;
+   -fx-font-size: 12px;
+   -fx-cursor: hand;
+}
+
+.update-action:hover {
+   -fx-opacity: 0.88;
+}
+
 .operation-close {
    -fx-padding: 4;
    -fx-background-color: transparent;

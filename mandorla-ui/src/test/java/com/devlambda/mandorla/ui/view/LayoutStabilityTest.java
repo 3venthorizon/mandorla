@@ -773,8 +773,8 @@ class LayoutStabilityTest {
       MainView view = new MainView(workspace, registry, new LineIcons(), palette, new Places(workspace),
             new FilePreviewer(workspace.active().source()), new NioPropertyReader(), JOBS::add, prompts,
             noOperations, settings,
-            new AboutView(registry, "Version 1", OPENED::add, new LineIcons()), new SystemClipboard(), DIRECT,
-            DIRECT);
+            new AboutView(registry, "Version 1", OPENED::add, Optional.empty(), new LineIcons()),
+            new SystemClipboard(), DIRECT, DIRECT);
       Region root = (Region) view.node();
       Scene scene = new Scene(root, 1440, 900);
       Theme.follow(preferences, scene);
