@@ -55,17 +55,18 @@ public final class SettingsView implements View {
    private final Button reset;
    private final ToggleButton hidden = new ToggleButton();
    private final ToggleButton updates = new ToggleButton();
-   private final Optional<SystemChoice> winE;
-   private final ToggleButton opensWithWinE = new ToggleButton();
+   private final Optional<SystemChoice> systemChoice;
+   private final ToggleButton systemSwitch = new ToggleButton();
 
-   /// `automaticEditor` names the editor used when none is chosen. It is asked on `io`. `winE` is whether Win+E
-   /// opens the app, where it can.
+   /// `automaticEditor` names the editor used when none is chosen. `systemChoice` is a choice that the operating
+   /// system keeps, such as Win+E on Windows, if there is one here. Both are asked on `io`.
    public SettingsView(CommandRegistry registry, Workspace workspace, Preferences preferences,
-         Supplier<String> automaticEditor, Optional<SystemChoice> winE, IconSet icons, Executor io, Executor ui) {
+         Supplier<String> automaticEditor, Optional<SystemChoice> systemChoice, IconSet icons, Executor io,
+         Executor ui) {
       this.workspace = workspace;
       this.preferences = preferences;
       this.automaticEditor = automaticEditor;
-      this.winE = winE;
+      this.systemChoice = systemChoice;
       this.icons = icons;
       this.io = io;
       this.ui = ui;
@@ -83,7 +84,7 @@ public final class SettingsView implements View {
 
       card.getStyleClass().add("settings-card");
       card.getChildren().addAll(header(), themeRow(), editorRows(), hiddenRow(), updatesRow());
-      if (winE.isPresent()) card.getChildren().add(winERow());
+      systemChoice.ifPresent(c -> card.getChildren().add(systemRow(c)));
       card.addEventFilter(KeyEvent.KEY_PRESSED, this::pressed);
       preferences.onChanged(this::update);
    }
@@ -153,27 +154,43 @@ public final class SettingsView implements View {
       return row(new Label("Check for updates at start"), space(), updates);
    }
 
-   private Node winERow() {
-      opensWithWinE.getStyleClass().setAll("settings-switch");
-      opensWithWinE.setGraphic(new Circle(8));
-      opensWithWinE.setTooltip(new Tooltip("Win+E opens Mandorla Commander in place of File Explorer"));
-      opensWithWinE.setOnAction(e -> switchWinE());
-      return row(new Label("Open with Win+E"), space(), opensWithWinE);
+   private Node systemRow(SystemChoice choice) {
+      systemSwitch.getStyleClass().setAll("settings-switch");
+      systemSwitch.setGraphic(new Circle(8));
+      systemSwitch.setTooltip(new Tooltip(choice.explanation()));
+      systemSwitch.setOnAction(e -> switchSystemChoice(choice));
+      return row(new Label(choice.name()), space(), systemSwitch);
    }
 
-   /// The switch then shows what Windows really has.
-   private void switchWinE() {
+   /// The switch then shows what the system really has; until then it cannot be pressed again.
+   private void switchSystemChoice(SystemChoice choice) {
+      boolean wanted = systemSwitch.isSelected();
+      systemSwitch.setDisable(true);
+      io.execute(() -> changeSystemChoice(choice, wanted));
+   }
+
+   private void changeSystemChoice(SystemChoice choice, boolean wanted) {
       try {
-         winE.orElseThrow().set(opensWithWinE.isSelected());
+         choice.set(wanted);
       } catch (IOException _) {
          // Shown by the switch going back.
       }
-      update();
+      readSystemChoice(choice);
    }
 
-   private boolean opensWithWinE() {
+   private void readSystemChoice(SystemChoice choice) {
+      boolean on = isOn(choice);
+      ui.execute(() -> showSystemChoice(on));
+   }
+
+   private void showSystemChoice(boolean on) {
+      systemSwitch.setSelected(on);
+      systemSwitch.setDisable(false);
+   }
+
+   private static boolean isOn(SystemChoice choice) {
       try {
-         return winE.isPresent() && winE.get().isOn();
+         return choice.isOn();
       } catch (IOException _) {
          return false;
       }
@@ -243,7 +260,7 @@ public final class SettingsView implements View {
       themes.forEach((theme, choice) -> choice.setSelected(theme == preferences.theme()));
       hidden.setSelected(workspace.active().showHidden());
       updates.setSelected(preferences.checkUpdates());
-      opensWithWinE.setSelected(opensWithWinE());
+      systemChoice.ifPresent(c -> io.execute(() -> readSystemChoice(c)));
       Optional<Path> editor = preferences.editor();
       automatic.setVisible(editor.isEmpty());
       automatic.setManaged(editor.isEmpty());

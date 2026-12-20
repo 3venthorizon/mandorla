@@ -1,9 +1,10 @@
 [Desktop Entry]
 Name=Mandorla Commander
 Comment=APPLICATION_DESCRIPTION
-Exec=APPLICATION_LAUNCHER
+Exec=APPLICATION_LAUNCHER %U
 Icon=APPLICATION_ICON
 Terminal=false
 Type=Application
 Categories=DEPLOY_BUNDLE_CATEGORY
+MimeType=inode/directory;
 StartupWMClass=com.devlambda.mandorla.app.Main

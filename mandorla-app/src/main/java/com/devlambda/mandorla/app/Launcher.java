@@ -20,7 +20,7 @@ public final class Launcher {
       boolean single = System.getProperty("jpackage.app-path") != null && Arrays.stream(args)
             .noneMatch(a -> a.startsWith("--snapshot=") || a.startsWith("--keys=") || a.startsWith("--settings="));
       if (single) {
-         Optional<SingleInstance> instance = claim();
+         Optional<SingleInstance> instance = claim(Main.opened(Arrays.asList(args)));
          if (instance.isEmpty()) return;
          Main.instance = instance.get();
       }
@@ -29,9 +29,9 @@ public final class Launcher {
    }
 
    /// A settings folder that cannot be written to is no reason not to start.
-   private static Optional<SingleInstance> claim() {
+   private static Optional<SingleInstance> claim(Optional<String> path) {
       try {
-         return SingleInstance.claim(Main.settingsFolder());
+         return SingleInstance.claim(Main.settingsFolder(), path);
       } catch (IOException _) {
          return Optional.of(SingleInstance.NONE);
       }

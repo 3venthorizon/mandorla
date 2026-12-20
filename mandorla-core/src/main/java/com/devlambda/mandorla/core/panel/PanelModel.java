@@ -302,8 +302,10 @@ public final class PanelModel {
       if (quoted) text = text.substring(1, text.length() - 1);
       boolean home = "~".equals(text) || text.startsWith("~/") || text.startsWith("~\\");
       if (home && !remote()) text = System.getProperty("user.home") + text.substring(1);
-      // `D:` alone is relative to the folder last used on that drive.
-      return location.resolve(text).toAbsolutePath().normalize();
+      // `D:` alone is relative to the folder last used on that drive. Before the panel has a folder, as when the
+      // app starts with one to open, this computer's.
+      Path base = location == null ? Path.of("") : location;
+      return base.resolve(text).toAbsolutePath().normalize();
    }
 
    private void find(Path target, Runnable opened, Consumer<String> failed) {

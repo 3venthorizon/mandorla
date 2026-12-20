@@ -6,6 +6,8 @@ What changes for the people who use Mandorla Commander, the latest version first
 
 - **One window:** starting Mandorla Commander again brings the open window to the front.
 - **Win+E** can open Mandorla Commander in place of File Explorer: switch it on in the settings, or tick it in the installer.
+- **Default file manager** on Linux: switch it on in the settings, and folders that the desktop or other programs open come to Mandorla Commander.
+- A folder or file given when starting Mandorla Commander opens in the active panel.
 
 ## 1.2.0
 

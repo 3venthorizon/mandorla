@@ -60,6 +60,7 @@ import javafx.util.Duration;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -69,6 +70,7 @@ import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /// The composition root: the only place that chooses implementations.
 ///
@@ -77,6 +79,8 @@ import java.util.concurrent.TimeUnit;
 /// `--snapshot=FILE.png`, which then renders the window, saves it and exits, `--settings=FILE`, and
 /// `--ssh=DIR`, the folder with the keys and known servers in place of the user's `.ssh`, and `--version=X`, which
 /// makes the app take itself for version X, as when checking for updates.
+/// A folder or file without an option, also as a `file:` URI, opens in the active panel, as when it is typed into
+/// the path. Linux gives one so when the app is the default file manager.
 /// Runs with `--keys` or `--snapshot` neither read nor change the user's settings unless `--settings` is given, nor
 /// check for updates at start.
 public final class Main extends Application {
@@ -120,7 +124,7 @@ public final class Main extends Application {
             new ServerItems(serverCommands), commands,
             FolderItems.recent(places, workspace), new FileItems(workspace)));
       SettingsView settings = new SettingsView(registry, workspace, preferences, tools::automaticEditor,
-            windowsLauncher().<SystemChoice>map(ExplorerKey::new), icons, io, this::onUiThread);
+            systemChoice(), icons, io, this::onUiThread);
       // Set by the installed app's launcher.
       String version = options.getOrDefault("version", System.getProperty("jpackage.app-version"));
       Optional<UpdateNotice> updates = Optional.ofNullable(version).flatMap(Version::parse)
@@ -151,11 +155,12 @@ public final class Main extends Application {
       fullScreen(registry, stage);
 
       session.showStage();
-      instance.onRequest(() -> Platform.runLater(() -> bringForward(stage)));
+      instance.onRequest(path -> Platform.runLater(() -> answer(stage, workspace, path)));
       session.restorePanel(Side.LEFT, folder(options, "left"));
       session.restorePanel(Side.RIGHT, folder(options, "right"));
       String active = options.getOrDefault("active", session.settings().active().name());
       workspace.activate(Side.valueOf(active.toUpperCase(Locale.ROOT)));
+      opened(getParameters().getUnnamed()).ifPresent(p -> open(workspace, p));
       view.focusActive();
       session.keepSaving();
       if (!scripted(options) && preferences.checkUpdates()) updates.ifPresent(Main::checkSoon);
@@ -179,7 +184,12 @@ public final class Main extends Application {
       instance.close();
    }
 
-   /// Asked by a copy started later, such as by Win+E.
+   /// Asked by a copy started later, such as by Win+E, or by Linux to open a folder.
+   private static void answer(Stage stage, Workspace workspace, Optional<String> path) {
+      bringForward(stage);
+      path.ifPresent(p -> open(workspace, p));
+   }
+
    private static void bringForward(Stage stage) {
       if (stage.isIconified()) {
          stage.setIconified(false);
@@ -209,6 +219,30 @@ public final class Main extends Application {
    private static Installation installation() {
       return windowsLauncher().filter(l -> Files.exists(l.resolveSibling("app").resolve(".package")))
             .map(l -> Installation.WINDOWS_INSTALLER).orElse(Installation.OTHER);
+   }
+
+   /// The path given to open, absolute, as the copy that gets it may run in another folder.
+   static Optional<String> opened(List<String> arguments) {
+      try {
+         return arguments.stream().filter(a -> !a.startsWith("--")).findFirst()
+               .map(a -> a.startsWith("file:") ? Path.of(URI.create(a)) : Path.of(a).toAbsolutePath())
+               .map(Path::toString);
+      } catch (IllegalArgumentException _) {
+         return Optional.empty();
+      }
+   }
+
+   /// A path that leads nowhere leaves the panel where it is, as there is nobody to tell.
+   private static void open(Workspace workspace, String path) {
+      Runnable opened = () -> { };
+      Consumer<String> failed = _ -> { };
+      workspace.active().goTo(path, opened, failed);
+   }
+
+   /// What the settings can switch on this system: Win+E on Windows, the default file manager on Linux.
+   private static Optional<SystemChoice> systemChoice() {
+      Optional<SystemChoice> windows = windowsLauncher().map(ExplorerKey::new);
+      return windows.or(() -> DefaultFileManager.find(settingsFolder()));
    }
 
    /// The program that starts this copy on Windows; built from source there is none.

@@ -1,6 +1,7 @@
 package com.devlambda.mandorla.app;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -9,20 +10,24 @@ import java.lang.foreign.SymbolLookup;
 import java.lang.invoke.MethodHandle;
 import java.net.StandardProtocolFamily;
 import java.net.UnixDomainSocketAddress;
+import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
-/// One copy of the app per settings folder: a copy started later asks the first to show its window, and quits.
-/// Whoever holds the lock file is the first; it listens on a socket beside it.
+/// One copy of the app per settings folder: a copy started later asks the first to show its window, and to open
+/// what it was given, and quits. Whoever holds the lock file is the first; it listens on a socket beside it.
 final class SingleInstance implements AutoCloseable {
 
    /// Starts beside any other copy.
@@ -31,11 +36,12 @@ final class SingleInstance implements AutoCloseable {
    private static final int ATTEMPTS = 20;
    private static final long PAUSE_MILLIS = 100;
    private static final int ANY_PROCESS = -1;
+   private static final int LONGEST_REQUEST = 65536;
 
    private final FileChannel lock;
    private final Path socket;
    private final ServerSocketChannel server;
-   private volatile Runnable onRequest = () -> { };
+   private volatile Consumer<Optional<String>> onRequest = _ -> { };
 
    private SingleInstance(FileChannel lock, Path socket, ServerSocketChannel server) {
       this.lock = lock;
@@ -43,15 +49,15 @@ final class SingleInstance implements AutoCloseable {
       this.server = server;
    }
 
-   /// Empty when another copy has `folder` and was asked to show itself.
-   static Optional<SingleInstance> claim(Path folder) throws IOException {
+   /// Empty when another copy has `folder` and was asked to show itself and open `path`.
+   static Optional<SingleInstance> claim(Path folder, Optional<String> path) throws IOException {
       Files.createDirectories(folder);
       Path socket = folder.resolve("instance.socket");
       FileChannel lock = FileChannel.open(folder.resolve("instance.lock"), StandardOpenOption.CREATE,
             StandardOpenOption.WRITE);
       if (tryLock(lock) == null) {
          lock.close();
-         if (ask(socket)) return Optional.empty();
+         if (ask(socket, path.orElse(""))) return Optional.empty();
          // The other copy does not answer: better a second window than none.
          return Optional.of(NONE);
       }
@@ -69,8 +75,8 @@ final class SingleInstance implements AutoCloseable {
       return Optional.of(instance);
    }
 
-   /// Run on a thread of its own when a later copy asks.
-   void onRequest(Runnable action) {
+   /// Run on a thread of its own when a later copy asks, with the path it was given.
+   void onRequest(Consumer<Optional<String>> action) {
       onRequest = action;
    }
 
@@ -85,8 +91,9 @@ final class SingleInstance implements AutoCloseable {
 
    private void listen() {
       while (server.isOpen()) {
-         try (SocketChannel _ = server.accept()) {
-            onRequest.run();
+         try (SocketChannel channel = server.accept(); InputStream in = Channels.newInputStream(channel)) {
+            String path = new String(in.readNBytes(LONGEST_REQUEST), StandardCharsets.UTF_8);
+            onRequest.accept(Optional.of(path).filter(p -> !p.isEmpty()));
          } catch (IOException _) {
             // Closed, or one request failed; the loop condition tells which.
          }
@@ -103,10 +110,14 @@ final class SingleInstance implements AutoCloseable {
    }
 
    /// Retries a little, as the first copy may still be starting.
-   private static boolean ask(Path socket) {
+   private static boolean ask(Path socket, String path) {
       allowToComeForward();
       for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
-         try (SocketChannel _ = SocketChannel.open(UnixDomainSocketAddress.of(socket))) {
+         try (SocketChannel channel = SocketChannel.open(UnixDomainSocketAddress.of(socket))) {
+            ByteBuffer request = ByteBuffer.wrap(path.getBytes(StandardCharsets.UTF_8));
+            while (request.hasRemaining()) {
+               channel.write(request);
+            }
             return true;
          } catch (IOException _) {
             pause();

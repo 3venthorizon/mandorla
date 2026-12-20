@@ -33,19 +33,41 @@ final class ExplorerKey implements SystemChoice {
    private static final int NOT_FOUND = 2;
    private static final int BUFFER = 65536;
 
-   private static final MethodHandle GET = function("RegGetValueW",
-         FunctionDescriptor.of(JAVA_INT, JAVA_LONG, ADDRESS, ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS));
-   private static final MethodHandle SET = function("RegSetKeyValueW",
-         FunctionDescriptor.of(JAVA_INT, JAVA_LONG, ADDRESS, ADDRESS, JAVA_INT, ADDRESS, JAVA_INT));
-   private static final MethodHandle DELETE_TREE = function("RegDeleteTreeW",
-         FunctionDescriptor.of(JAVA_INT, JAVA_LONG, ADDRESS));
-   private static final MethodHandle DELETE_KEY = function("RegDeleteKeyW",
-         FunctionDescriptor.of(JAVA_INT, JAVA_LONG, ADDRESS));
-
    private final Path launcher;
+
+   /// Loaded on first use only, as the library exists on Windows alone and `program` is tested everywhere.
+   private static final class Registry {
+
+      private static final MethodHandle GET = function("RegGetValueW",
+            FunctionDescriptor.of(JAVA_INT, JAVA_LONG, ADDRESS, ADDRESS, JAVA_INT, ADDRESS, ADDRESS, ADDRESS));
+      private static final MethodHandle SET = function("RegSetKeyValueW",
+            FunctionDescriptor.of(JAVA_INT, JAVA_LONG, ADDRESS, ADDRESS, JAVA_INT, ADDRESS, JAVA_INT));
+      private static final MethodHandle DELETE_TREE = function("RegDeleteTreeW",
+            FunctionDescriptor.of(JAVA_INT, JAVA_LONG, ADDRESS));
+      private static final MethodHandle DELETE_KEY = function("RegDeleteKeyW",
+            FunctionDescriptor.of(JAVA_INT, JAVA_LONG, ADDRESS));
+
+      private Registry() {
+      }
+
+      private static MethodHandle function(String name, FunctionDescriptor descriptor) {
+         MemorySegment address = SymbolLookup.libraryLookup("advapi32", Arena.global()).findOrThrow(name);
+         return Linker.nativeLinker().downcallHandle(address, descriptor);
+      }
+   }
 
    ExplorerKey(Path launcher) {
       this.launcher = launcher;
+   }
+
+   @Override
+   public String name() {
+      return "Open with Win+E";
+   }
+
+   @Override
+   public String explanation() {
+      return "Win+E opens Mandorla Commander in place of File Explorer";
    }
 
    /// Only when it opens this very copy: another file manager may have taken the key since.
@@ -72,8 +94,8 @@ final class ExplorerKey implements SystemChoice {
       try (Arena arena = Arena.ofConfined()) {
          MemorySegment data = arena.allocate(BUFFER);
          MemorySegment size = arena.allocateFrom(JAVA_INT, BUFFER);
-         int status = (int) GET.invokeExact(CURRENT_USER, text(arena, COMMAND), MemorySegment.NULL, READ_TEXT,
-               MemorySegment.NULL, data, size);
+         int status = (int) Registry.GET.invokeExact(CURRENT_USER, text(arena, COMMAND), MemorySegment.NULL,
+               READ_TEXT, MemorySegment.NULL, data, size);
          if (status == NOT_FOUND) return Optional.empty();
          if (status != 0) throw new IOException("Windows reported error " + status);
          return Optional.of(data.getString(0, StandardCharsets.UTF_16LE));
@@ -101,7 +123,7 @@ final class ExplorerKey implements SystemChoice {
          MemorySegment data = text(arena, value);
          // A variable, as `invokeExact` needs the exact type, which a conditional expression does not have.
          MemorySegment valueName = name == null ? MemorySegment.NULL : text(arena, name);
-         int status = (int) SET.invokeExact(CURRENT_USER, text(arena, COMMAND), valueName, TEXT, data,
+         int status = (int) Registry.SET.invokeExact(CURRENT_USER, text(arena, COMMAND), valueName, TEXT, data,
                (int) data.byteSize());
          if (status != 0) throw new IOException("Windows reported error " + status);
       } catch (IOException | RuntimeException | Error e) {
@@ -112,13 +134,13 @@ final class ExplorerKey implements SystemChoice {
    }
 
    private static void removeTree(String key) throws IOException {
-      int status = delete(DELETE_TREE, key);
+      int status = delete(Registry.DELETE_TREE, key);
       if (status != 0 && status != NOT_FOUND) throw new IOException("Windows reported error " + status);
    }
 
    /// Fails, harmlessly, while the key holds other keys.
    private static void remove(String key) throws IOException {
-      delete(DELETE_KEY, key);
+      delete(Registry.DELETE_KEY, key);
    }
 
    private static int delete(MethodHandle delete, String key) throws IOException {
@@ -133,10 +155,5 @@ final class ExplorerKey implements SystemChoice {
 
    private static MemorySegment text(Arena arena, String value) {
       return arena.allocateFrom(value, StandardCharsets.UTF_16LE);
-   }
-
-   private static MethodHandle function(String name, FunctionDescriptor descriptor) {
-      MemorySegment address = SymbolLookup.libraryLookup("advapi32", Arena.global()).findOrThrow(name);
-      return Linker.nativeLinker().downcallHandle(address, descriptor);
    }
 }
