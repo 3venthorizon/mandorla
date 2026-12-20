@@ -274,6 +274,17 @@ final class BuildInstaller {
             "      <ComponentRef Id=\"InstallFolder\"/>\n");
       Files.createDirectories(RESOURCES);
       Files.writeString(RESOURCES.resolve("main.wxs"), changed);
+      String dialog = "ShortcutPromptDlg.wxs";
+      Files.writeString(RESOURCES.resolve(dialog), withWinE(jpackageResource(dialog)));
+   }
+
+   /// A checkbox for Win+E below that for the Start menu, which is the only one, at 140, as the desktop shortcut is
+   /// not offered. `installer.wxi` does the rest.
+   private static String withWinE(String dialog) {
+      return insertBefore(dialog, "        <Control Id=\"Next\"", """
+                    <Control Type="CheckBox" X="20" Width="300" Height="17" CheckBoxValue="1" Id="OpenWithWinE"
+                             Y="180" Property="WINEOPENSAPP" Text="Open [ProductName] with Win+E"/>
+            """);
    }
 
    private static String jpackageResource(String name) throws IOException {

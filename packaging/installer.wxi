@@ -61,5 +61,67 @@
                   Return="check"/>
     <InstallExecuteSequence>
       <Custom Action="RemoveInstalledFiles" Before="RemoveExistingProducts">INSTALLEDFOLDER AND (JP_UPGRADABLE_FOUND OR JP_DOWNGRADABLE_FOUND OR REMOVE="ALL")</Custom>
+      <Custom Action="ApplyWinE" After="InstallFinalize">NOT REMOVE="ALL"</Custom>
+      <Custom Action="RemoveWinE" After="InstallFinalize">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
     </InstallExecuteSequence>
+
+    <!-- Win+E opens the app when WINEOPENSAPP is set, by its checkbox on the page of shortcuts (added by
+         BuildInstaller). The same values as app.ExplorerKey, which the app's settings switch. The box is ticked when
+         Win+E opens Mandorla already; WINEASKED keeps an unticked box from being ticked again after the dialogs. -->
+    <Property Id="WINECOMMAND" Secure="yes">
+      <RegistrySearch Id="WinECommand" Root="HKCU" Type="raw"
+                      Key="Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command"/>
+    </Property>
+    <Property Id="WINEOPENSAPP" Secure="yes"/>
+    <Property Id="WINEASKED" Secure="yes"/>
+    <SetProperty Id="WINEOPENSAPP" Action="TickWinE" Value="1" After="AppSearch" Sequence="ui"><![CDATA[WINECOMMAND ~>< "Mandorla Commander.exe"]]></SetProperty>
+    <SetProperty Id="WINEASKED" Value="1" After="AppSearch" Sequence="ui"/>
+    <SetProperty Id="WINEOPENSAPP" Action="TickWinEQuietly" Value="1" After="AppSearch" Sequence="execute"><![CDATA[NOT WINEASKED AND WINECOMMAND ~>< "Mandorla Commander.exe"]]></SetProperty>
+    <Property Id="WINESCRIPT"><![CDATA[
+      var KEY = "HKCU\\Software\\Classes\\CLSID\\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\\";
+      var VERB = KEY + "shell\\opennewwindow\\";
+      var COMMAND = VERB + "command\\";
+
+      function apply() {
+         var shell = new ActiveXObject("WScript.Shell");
+         if (Session.Property("WINEOPENSAPP")) {
+            shell.RegWrite(COMMAND, "\"" + Session.Property("INSTALLDIR") + "Mandorla Commander.exe\"", "REG_SZ");
+            // Empty, or Windows would still open Explorer.
+            shell.RegWrite(COMMAND + "DelegateExecute", "", "REG_SZ");
+         } else {
+            remove(shell);
+         }
+         return 1;
+      }
+
+      // Also when the app's settings made the choice, as Win+E would otherwise open nothing.
+      function removeAll() {
+         remove(new ActiveXObject("WScript.Shell"));
+         return 1;
+      }
+
+      // Only while it opens Mandorla; another file manager may have taken it since.
+      function remove(shell) {
+         var command;
+         try {
+            command = shell.RegRead(COMMAND);
+         } catch (e) {
+            return;
+         }
+         if (!/Mandorla Commander\.exe/i.test(command)) {
+            return;
+         }
+         // Deepest first; a key that holds others stays.
+         var keys = [COMMAND, VERB, KEY + "shell\\", KEY];
+         for (var i = 0; i < keys.length; i++) {
+            try {
+               shell.RegDelete(keys[i]);
+            } catch (e) {
+            }
+         }
+      }
+    ]]></Property>
+    <CustomAction Id="ApplyWinE" Property="WINESCRIPT" JScriptCall="apply" Execute="immediate" Return="ignore"/>
+    <CustomAction Id="RemoveWinE" Property="WINESCRIPT" JScriptCall="removeAll" Execute="immediate"
+                  Return="ignore"/>
 

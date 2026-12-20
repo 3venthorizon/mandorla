@@ -2,6 +2,11 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
+## Unreleased
+
+- **One window:** starting Mandorla Commander again brings the open window to the front.
+- **Win+E** can open Mandorla Commander in place of File Explorer: switch it on in the settings, or tick it in the installer.
+
 ## 1.2.0
 
 - **Updates:** at start, Mandorla Commander asks GitHub whether there is a newer version, and says so in the status bar. If you used the Windows installer, one click downloads the new installer, checks it and starts it. Otherwise the click opens the release page. Switch it off in the settings; **Check for updates** in the palette and on the About card works either way.

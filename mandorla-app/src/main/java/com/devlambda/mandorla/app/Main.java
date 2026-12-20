@@ -26,6 +26,7 @@ import com.devlambda.mandorla.core.server.ServerCommands;
 import com.devlambda.mandorla.core.settings.Preferences;
 import com.devlambda.mandorla.core.settings.PropertiesStore;
 import com.devlambda.mandorla.core.settings.SettingsStore;
+import com.devlambda.mandorla.core.settings.SystemChoice;
 import com.devlambda.mandorla.core.tools.PathCommands;
 import com.devlambda.mandorla.core.tools.ToolCommands;
 import com.devlambda.mandorla.core.update.HttpFetcher;
@@ -80,6 +81,9 @@ import java.util.concurrent.TimeUnit;
 /// check for updates at start.
 public final class Main extends Application {
 
+   /// Set by `Launcher` before JavaFX starts.
+   static SingleInstance instance = SingleInstance.NONE;
+
    private final ExecutorService io = Executors.newVirtualThreadPerTaskExecutor();
    private Session session;
    private SftpServers servers;
@@ -115,8 +119,8 @@ public final class Main extends Application {
       Palette palette = new Palette(List.of(FolderItems.favourites(places, workspace),
             new ServerItems(serverCommands), commands,
             FolderItems.recent(places, workspace), new FileItems(workspace)));
-      SettingsView settings = new SettingsView(registry, workspace, preferences, tools::automaticEditor, icons, io,
-            this::onUiThread);
+      SettingsView settings = new SettingsView(registry, workspace, preferences, tools::automaticEditor,
+            windowsLauncher().<SystemChoice>map(ExplorerKey::new), icons, io, this::onUiThread);
       // Set by the installed app's launcher.
       String version = options.getOrDefault("version", System.getProperty("jpackage.app-version"));
       Optional<UpdateNotice> updates = Optional.ofNullable(version).flatMap(Version::parse)
@@ -147,6 +151,7 @@ public final class Main extends Application {
       fullScreen(registry, stage);
 
       session.showStage();
+      instance.onRequest(() -> Platform.runLater(() -> bringForward(stage)));
       session.restorePanel(Side.LEFT, folder(options, "left"));
       session.restorePanel(Side.RIGHT, folder(options, "right"));
       String active = options.getOrDefault("active", session.settings().active().name());
@@ -166,11 +171,24 @@ public final class Main extends Application {
 
    /// Waits briefly, because an interrupted copy still has to remove its partial file.
    @Override
-   public void stop() throws InterruptedException {
+   public void stop() throws InterruptedException, IOException {
       io.shutdownNow();
       io.awaitTermination(3, TimeUnit.SECONDS);
       if (session != null) session.close();
       if (servers != null) servers.close();
+      instance.close();
+   }
+
+   /// Asked by a copy started later, such as by Win+E.
+   private static void bringForward(Stage stage) {
+      if (stage.isIconified()) {
+         stage.setIconified(false);
+         // Once restored: before that, Windows does not let it come forward.
+         Platform.runLater(() -> bringForward(stage));
+         return;
+      }
+      stage.toFront();
+      stage.requestFocus();
    }
 
    /// Results that arrive while the app is closing are dropped: handling them could start new work.
@@ -189,10 +207,14 @@ public final class Main extends Application {
 
    /// Only the installer leaves `app/.package` beside the launcher; the portable zip does not.
    private static Installation installation() {
-      String launcher = System.getProperty("jpackage.app-path");
-      if (launcher == null || !System.getProperty("os.name").startsWith("Windows")) return Installation.OTHER;
-      boolean installed = Files.exists(Path.of(launcher).resolveSibling("app").resolve(".package"));
-      return installed ? Installation.WINDOWS_INSTALLER : Installation.OTHER;
+      return windowsLauncher().filter(l -> Files.exists(l.resolveSibling("app").resolve(".package")))
+            .map(l -> Installation.WINDOWS_INSTALLER).orElse(Installation.OTHER);
+   }
+
+   /// The program that starts this copy on Windows; built from source there is none.
+   private static Optional<Path> windowsLauncher() {
+      if (!System.getProperty("os.name").startsWith("Windows")) return Optional.empty();
+      return Optional.ofNullable(System.getProperty("jpackage.app-path")).map(Path::of);
    }
 
    /// Once the window is up, so that starting is not slower for it.
@@ -238,7 +260,7 @@ public final class Main extends Application {
       return System.getProperty("os.name").equals("Linux") ? new GioTrash() : new DesktopTrash();
    }
 
-   private static Path settingsFolder() {
+   static Path settingsFolder() {
       Path home = Path.of(System.getProperty("user.home"));
       String os = System.getProperty("os.name");
       if (os.startsWith("Windows")) {

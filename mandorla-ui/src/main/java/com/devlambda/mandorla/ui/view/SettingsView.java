@@ -7,6 +7,7 @@ import com.devlambda.mandorla.core.command.KeyChord;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.settings.Preferences;
 import com.devlambda.mandorla.core.settings.Settings;
+import com.devlambda.mandorla.core.settings.SystemChoice;
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.IconSet;
 import javafx.geometry.Pos;
@@ -26,6 +27,7 @@ import javafx.scene.shape.Circle;
 import javafx.stage.FileChooser;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.Map;
@@ -53,13 +55,17 @@ public final class SettingsView implements View {
    private final Button reset;
    private final ToggleButton hidden = new ToggleButton();
    private final ToggleButton updates = new ToggleButton();
+   private final Optional<SystemChoice> winE;
+   private final ToggleButton opensWithWinE = new ToggleButton();
 
-   /// `automaticEditor` names the editor used when none is chosen. It is asked on `io`.
+   /// `automaticEditor` names the editor used when none is chosen. It is asked on `io`. `winE` is whether Win+E
+   /// opens the app, where it can.
    public SettingsView(CommandRegistry registry, Workspace workspace, Preferences preferences,
-         Supplier<String> automaticEditor, IconSet icons, Executor io, Executor ui) {
+         Supplier<String> automaticEditor, Optional<SystemChoice> winE, IconSet icons, Executor io, Executor ui) {
       this.workspace = workspace;
       this.preferences = preferences;
       this.automaticEditor = automaticEditor;
+      this.winE = winE;
       this.icons = icons;
       this.io = io;
       this.ui = ui;
@@ -77,6 +83,7 @@ public final class SettingsView implements View {
 
       card.getStyleClass().add("settings-card");
       card.getChildren().addAll(header(), themeRow(), editorRows(), hiddenRow(), updatesRow());
+      if (winE.isPresent()) card.getChildren().add(winERow());
       card.addEventFilter(KeyEvent.KEY_PRESSED, this::pressed);
       preferences.onChanged(this::update);
    }
@@ -146,6 +153,32 @@ public final class SettingsView implements View {
       return row(new Label("Check for updates at start"), space(), updates);
    }
 
+   private Node winERow() {
+      opensWithWinE.getStyleClass().setAll("settings-switch");
+      opensWithWinE.setGraphic(new Circle(8));
+      opensWithWinE.setTooltip(new Tooltip("Win+E opens Mandorla Commander in place of File Explorer"));
+      opensWithWinE.setOnAction(e -> switchWinE());
+      return row(new Label("Open with Win+E"), space(), opensWithWinE);
+   }
+
+   /// The switch then shows what Windows really has.
+   private void switchWinE() {
+      try {
+         winE.orElseThrow().set(opensWithWinE.isSelected());
+      } catch (IOException _) {
+         // Shown by the switch going back.
+      }
+      update();
+   }
+
+   private boolean opensWithWinE() {
+      try {
+         return winE.isPresent() && winE.get().isOn();
+      } catch (IOException _) {
+         return false;
+      }
+   }
+
    private Button button(String icon, double size, String tooltip, Runnable action) {
       Button button = new Button(null, icons.icon(icon, size));
       button.getStyleClass().setAll("settings-choice", "small");
@@ -210,6 +243,7 @@ public final class SettingsView implements View {
       themes.forEach((theme, choice) -> choice.setSelected(theme == preferences.theme()));
       hidden.setSelected(workspace.active().showHidden());
       updates.setSelected(preferences.checkUpdates());
+      opensWithWinE.setSelected(opensWithWinE());
       Optional<Path> editor = preferences.editor();
       automatic.setVisible(editor.isEmpty());
       automatic.setManaged(editor.isEmpty());

@@ -768,8 +768,8 @@ class LayoutStabilityTest {
       View noOperations = Region::new;
       CommandRegistry registry = DefaultCommands.create(ignore);
       Palette palette = new Palette(List.of(new CommandItems(registry, workspace), new FileItems(workspace)));
-      SettingsView settings = new SettingsView(registry, workspace, preferences, () -> "Found", new LineIcons(),
-            DIRECT, DIRECT);
+      SettingsView settings = new SettingsView(registry, workspace, preferences, () -> "Found", Optional.empty(),
+            new LineIcons(), DIRECT, DIRECT);
       MainView view = new MainView(workspace, registry, new LineIcons(), palette, new Places(workspace),
             new FilePreviewer(workspace.active().source()), new NioPropertyReader(), JOBS::add, prompts,
             noOperations, settings,

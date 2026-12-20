@@ -62,6 +62,10 @@ A card below the button at the top right. Every choice takes effect at once:
 - **Editor:** a program of the user's choice, or the one Mandorla finds.
 - **Hidden files:** shown or not, in both panels.
 - **Check for updates at start:** on by default.
+- **Open with Win+E:** Windows only, and only for the installed or unpacked app. Win+E then brings up Mandorla in place of File Explorer, as does "This PC". It is kept by Windows, in the user's part of the registry, so it needs no administrator and is not in the settings file. The installer offers the same as a checkbox beside the Start menu shortcut, and uninstalling takes it away. Either leaves it alone when another file manager has taken Win+E since.
+
+### One window
+Starting the app again, by Win+E or otherwise, brings the window that is open to the front, restored if it was minimized, instead of opening a second one. Runs with `--snapshot`, `--keys` or `--settings` and builds of the source are not affected.
 
 ### Updates
 A few seconds after the window opens, the app asks GitHub for its latest release, unless that is switched off in the settings or the app was built from source. If the release is newer, the status bar says so. The copy installed with the Windows installer then updates with one click: it downloads the installer, checks it against the release's `SHA256SUMS`, starts it and closes. The portable zip and the Linux packages open the release's page instead. Nothing is said when GitHub cannot be reached. **Check for updates**, in the palette and on the About card, works either way, and also says when there is nothing newer or what went wrong.
