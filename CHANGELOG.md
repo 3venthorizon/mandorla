@@ -2,7 +2,7 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
-## Unreleased
+## 1.3.0
 
 - **One window:** starting Mandorla Commander again brings the open window to the front.
 - **Win+E** can open Mandorla Commander in place of File Explorer: switch it on in the settings, or tick it in the installer.
