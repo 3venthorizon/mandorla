@@ -1,6 +1,10 @@
 package com.devlambda.mandorla.core.panel;
 
+import com.devlambda.mandorla.core.command.Command;
+import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.fs.FileOpener;
+import com.devlambda.mandorla.core.panel.PanelListener.Change;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -128,6 +132,49 @@ class PanelModelTest {
 
    private static List<String> marks(PanelModel panel) {
       return panel.markedEntries().stream().map(FileEntry::name).toList();
+   }
+
+   @Test
+   void invertingFlipsEveryMark() {
+      for (String name : List.of("a", "b", "c")) {
+         fx.file("/p/" + name, 1);
+      }
+      fx.dir("/q");
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p"));
+      FileOpener ignore = f -> { };
+      Command invert = DefaultCommands.create(ignore).find(DefaultCommands.MARK_INVERT).orElseThrow();
+      Workspace workspace = new Workspace(panel, fx.panel());
+      assertTrue(invert.run(workspace));
+      assertEquals(List.of("a", "b", "c"), marks(panel));
+      panel.toggleMark(1);
+      panel.invertMarks();
+      assertEquals(List.of("b"), marks(panel));
+      panel.markAll();
+      panel.invertMarks();
+      assertEquals(List.of(), marks(panel));
+
+      panel.navigate(fx.fs.getPath("/q"));
+      List<Change> changes = new ArrayList<>();
+      panel.addListener((p, change) -> changes.add(change));
+      assertFalse(invert.run(workspace));
+      panel.invertMarks();
+      assertEquals(List.of(), changes);
+   }
+
+   @Test
+   void actingOnEntriesLeavesTheMarks() {
+      fx.file("/p/a", 1);
+      fx.file("/p/b", 1);
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p"));
+      panel.toggleMark(0);
+      FileEntry b = panel.entries().get(1);
+      List<List<FileEntry>> seen = new ArrayList<>();
+      panel.actOn(List.of(b), () -> seen.add(panel.selection()));
+      assertEquals(List.of(List.of(b)), seen);
+      assertEquals(List.of("a"), marks(panel));
+      assertEquals(List.of("a"), panel.selection().stream().map(FileEntry::name).toList());
    }
 
    @Test

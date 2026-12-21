@@ -39,6 +39,8 @@ public final class PanelModel {
    /// While a range is being extended: where it started, and what was marked before.
    private int rangeStart;
    private Set<Path> markedBeforeRange;
+   /// Set while `actOn` runs, in place of the marks and the cursor.
+   private List<FileEntry> actingOn;
 
    private Path location;
    private List<FileEntry> all = List.of();
@@ -214,6 +216,7 @@ public final class PanelModel {
 
    /// What a command acts on: the marked entries, or else the one under the cursor.
    public List<FileEntry> selection() {
+      if (actingOn != null) return actingOn;
       List<FileEntry> selected = markedEntries();
       return selected.isEmpty() ? cursorEntry().stream().toList() : selected;
    }
@@ -245,6 +248,27 @@ public final class PanelModel {
       marked.addAll(markedBeforeRange);
       entries.subList(Math.min(rangeStart, cursor), Math.max(rangeStart, cursor) + 1)
             .forEach(e -> marked.add(e.path()));
+      fire(Change.MARKS);
+   }
+
+   /// Runs `action` with `entries` as the selection, such as files dragged from a row that is not marked, so that
+   /// commands act on them while the marks stay. Commands read the selection when they start.
+   public void actOn(List<FileEntry> entries, Runnable action) {
+      List<FileEntry> before = actingOn;
+      actingOn = List.copyOf(entries);
+      try {
+         action.run();
+      } finally {
+         actingOn = before;
+      }
+   }
+
+   public void invertMarks() {
+      if (entries.isEmpty()) return;
+      markedBeforeRange = null;
+      for (FileEntry entry : entries) {
+         if (!marked.remove(entry.path())) marked.add(entry.path());
+      }
       fire(Change.MARKS);
    }
 

@@ -29,6 +29,8 @@ Mandorla is released under the MIT License, see `LICENSE`.
 - When a name is taken: keep both, replace, skip or stop, if wanted for all. Two folders of the same name are merged.
 - Links are copied as links and never followed.
 - **Delete** goes to the Recycle Bin. What the bin cannot take is offered as permanent deletion.
+- **Dragging** with the mouse: drag a row to the other panel with the left button to copy, with the right button to move. While dragging, a red strip at the bottom of the panel deletes what is dropped on it, after the usual question. A drag from a marked row takes all marked entries; from any other row, only that one, and the marks stay. A drop goes to the folder the other panel shows, as F5 and F6 do. Esc stops a drag. Dragging to and from other programs is not possible.
+- **Invert marks** marks what was not marked and unmarks the rest; with nothing marked, it marks everything.
 - **Undo** takes back the latest copy, move, rename, new folder, change of permissions or of properties, then the one before it, for the last 50 until the app closes.
   - It overwrites nothing. A copy is removed only if it is unchanged and its original still exists.
   - A file that was replaced cannot be brought back, and neither can a deletion.
@@ -101,9 +103,12 @@ Both folders, sorting, hidden files, tree widths, the window, favourites, recent
 | Mod+Shift+C | Copy path |
 | Alt+Enter | Permissions |
 | Mod+Z | Undo |
-| Space, Insert, right-click | Mark |
+| Space, Insert, right-click (without dragging) | Mark |
 | Shift+↑ ↓ Home End | Mark a range |
 | Mod+A, Mod+Shift+A, Esc | Mark all, unmark all |
+| Mod+I, Num * | Invert marks |
+| Drag to the other panel: left button, right button | Copy, move |
+| Drag to the red strip | Delete |
 | Mod+D | Add or remove favourite |
 | Mod+. | Show hidden files |
 | Mod+R | Refresh |
@@ -117,7 +122,7 @@ Compare has no key; it is in the toolbar and the palette. Disconnect and Copy fo
 
 ## Next
 
-Ideas, not decided: tabs, changing keys, arranging favourites, more kinds of preview, a filter while typing, dragging files, synchronizing folders, searching below a folder, looking into archives, opening and editing files on servers.
+Ideas, not decided: tabs, changing keys, arranging favourites, more kinds of preview, a filter while typing, dragging files to and from other programs, synchronizing folders, searching below a folder, looking into archives, opening and editing files on servers.
 
 ## Known limits
 

@@ -2,6 +2,12 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
+## Unreleased
+
+- **Drag files** to the other panel: with the left mouse button to copy, with the right button to move. While you drag, a red strip at the bottom of the panel deletes what you drop on it, after the usual question. Esc stops a drag.
+- **Invert marks** with Ctrl+I, the `*` key of the number pad, or its button above View: what was marked is unmarked and the rest is marked.
+- A right-click still marks, but now when the button is let go, so that a right drag can move instead.
+
 ## 1.3.0
 
 - **One window:** starting Mandorla Commander again brings the open window to the front.

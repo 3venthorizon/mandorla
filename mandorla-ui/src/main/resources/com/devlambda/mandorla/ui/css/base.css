@@ -478,6 +478,63 @@
    -fx-border-color: -mnd-accent;
 }
 
+/* ---------- dragging files ---------- */
+
+.panel-view.drop-target {
+   -fx-border-color: -mnd-accent;
+   -fx-background-color: -mnd-accent-soft;
+}
+
+.delete-zone {
+   -fx-min-height: 56;
+   -fx-pref-height: 56;
+   -fx-alignment: center;
+   -fx-background-color: -mnd-danger-fill;
+   -fx-opacity: 0.8;
+   -fx-background-radius: 8;
+   -fx-background-insets: 0 10 10 10;
+   -fx-padding: 0 10 10 10;
+}
+
+.delete-zone.armed {
+   -fx-opacity: 1;
+   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 10, 0, 0, 2);
+}
+
+.delete-zone .label {
+   -fx-text-fill: -mnd-on-accent;
+   -fx-font-weight: bold;
+   -fx-graphic-text-gap: 8;
+}
+
+.delete-zone .icon {
+   -fx-stroke: -mnd-on-accent;
+}
+
+.drag-ghost {
+   -fx-padding: 5 10 5 10;
+   -fx-background-color: -mnd-accent;
+   -fx-background-radius: 6;
+   -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.25), 8, 0, 0, 2);
+}
+
+.drag-ghost.away {
+   -fx-opacity: 0.7;
+}
+
+.drag-ghost.delete {
+   -fx-background-color: -mnd-danger-fill;
+}
+
+.drag-ghost .label {
+   -fx-text-fill: -mnd-on-accent;
+   -fx-graphic-text-gap: 6;
+}
+
+.drag-ghost .icon {
+   -fx-stroke: -mnd-on-accent;
+}
+
 .breadcrumb {
    -fx-min-height: 46;
    -fx-pref-height: 46;

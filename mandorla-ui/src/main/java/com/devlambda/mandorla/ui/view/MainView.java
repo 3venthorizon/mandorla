@@ -42,7 +42,7 @@ public final class MainView implements View {
          List.of(DefaultCommands.COPY, DefaultCommands.MOVE),
          List.of(DefaultCommands.NEW_FOLDER, DefaultCommands.RENAME, DefaultCommands.DELETE,
                DefaultCommands.UNDO),
-         List.of(DefaultCommands.SWAP, DefaultCommands.MIRROR, DefaultCommands.COMPARE),
+         List.of(DefaultCommands.SWAP, DefaultCommands.MIRROR, DefaultCommands.COMPARE, DefaultCommands.MARK_INVERT),
          List.of(DefaultCommands.VIEW, DefaultCommands.PROPERTIES, DefaultCommands.EDIT, DefaultCommands.TERMINAL));
    public static final List<String> DIRECTIONAL = List.of(DefaultCommands.COPY, DefaultCommands.MOVE);
 
@@ -108,6 +108,7 @@ public final class MainView implements View {
          root.addEventFilter(MouseEvent.MOUSE_PRESSED, popover::pressedAnywhere);
       }
       root.getChildren().add(search.results());
+      root.getChildren().add(new FileDrag(panels, workspace, registry, icons, this::dropped).layer());
       root.addEventFilter(MouseEvent.MOUSE_PRESSED, search::pressedAnywhere);
       root.addEventFilter(MouseEvent.ANY, this::sideButton);
       workspace.onActiveChanged(this::activeChanged);
@@ -170,6 +171,11 @@ public final class MainView implements View {
             .map(p -> (Region) p.node())
             .mapToDouble(r -> r.getWidth() - r.getMinWidth())
             .sum();
+   }
+
+   private void dropped() {
+      toolbar.refresh();
+      focusActive();
    }
 
    private void open() {

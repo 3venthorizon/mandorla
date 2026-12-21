@@ -25,6 +25,7 @@ public final class DefaultCommands {
    public static final String MARK = "mark.toggle";
    public static final String MARK_ALL = "mark.all";
    public static final String MARK_NONE = "mark.none";
+   public static final String MARK_INVERT = "mark.invert";
    public static final String MARK_UP = "mark.up";
    public static final String MARK_DOWN = "mark.down";
    public static final String MARK_TO_START = "mark.toStart";
@@ -77,6 +78,8 @@ public final class DefaultCommands {
       registry.register(command(MARK_ALL, "Mark all", "check", w -> w.active().markAll(), "Mod+A"));
       registry.register(command(MARK_NONE, "Unmark all", "close", w -> w.active().clearMarks(), "Mod+Shift+A",
             "ESCAPE"));
+      registry.register(new Command(MARK_INVERT, "Invert marks", "invert", keys("Mod+I", "MULTIPLY"),
+            w -> !w.active().entries().isEmpty(), w -> w.active().invertMarks()));
       registry.register(command(MARK_UP, "Mark upward", "check", w -> extendBy(w.active(), -1), "Shift+UP"));
       registry.register(command(MARK_DOWN, "Mark downward", "check", w -> extendBy(w.active(), 1), "Shift+DOWN"));
       registry.register(command(MARK_TO_START, "Mark to the start", "check", w -> w.active().extendMarks(0),

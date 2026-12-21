@@ -25,6 +25,8 @@ class CommandTest {
       CommandRegistry registry = DefaultCommands.create(ignore);
       registry.all().forEach(c -> c.keys().forEach(k -> assertEquals(c, registry.forKey(k).orElseThrow())));
       assertEquals(DefaultCommands.COPY, registry.forKey(KeyChord.parse("Mod+C")).orElseThrow().id());
+      assertEquals(DefaultCommands.MARK_INVERT, registry.forKey(KeyChord.parse("Mod+I")).orElseThrow().id());
+      assertEquals(DefaultCommands.MARK_INVERT, registry.forKey(KeyChord.parse("MULTIPLY")).orElseThrow().id());
    }
 
    @Test

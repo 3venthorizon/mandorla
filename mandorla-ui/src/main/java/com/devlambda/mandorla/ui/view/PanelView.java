@@ -64,9 +64,13 @@ public final class PanelView implements View {
    private final Region diskUsed = new Region();
    private final Label free = new Label();
    private final BreadcrumbBar path;
+   private final Node deleteZone;
    private boolean syncing;
    /// The entry last chosen with a plain click, which Ctrl+click on another one then includes.
    private FileEntry clicked;
+   private RowDrags drags;
+   /// The row of a right press, which is marked when the button is let go without dragging.
+   private int rightPressed = -1;
 
    /// `onOpen` runs when an entry is double-clicked, so opening goes through the same command as Enter.
    /// `pathEnd` stands at the end of the path bar. `overlay` lies over the
@@ -90,7 +94,8 @@ public final class PanelView implements View {
       list.addEventFilter(KeyEvent.KEY_PRESSED, this::markPage);
       list.focusedProperty().addListener((o, was, now) -> focused(now));
       VBox.setVgrow(list, Priority.ALWAYS);
-      StackPane content = new StackPane(new VBox(columns(), list), overlay);
+      deleteZone = deleteZone(icons);
+      StackPane content = new StackPane(new VBox(columns(), list), overlay, deleteZone);
       VBox.setVgrow(content, Priority.ALWAYS);
 
       path = new BreadcrumbBar(panel, icons, pathEnd, this::use);
@@ -120,19 +125,66 @@ public final class PanelView implements View {
       return false;
    }
 
+   void setDrags(RowDrags drags) {
+      this.drags = drags;
+   }
+
+   /// Shown while files of this panel are dragged.
+   void showDeleteZone(boolean show) {
+      deleteZone.setVisible(show);
+   }
+
+   void setDeleteArmed(boolean armed) {
+      deleteZone.getStyleClass().remove("armed");
+      if (armed) deleteZone.getStyleClass().add("armed");
+   }
+
+   boolean deleteZoneContains(double sceneX, double sceneY) {
+      return deleteZone.isVisible() && containsScene(deleteZone, sceneX, sceneY);
+   }
+
+   void setDropTarget(boolean target) {
+      root.getStyleClass().remove("drop-target");
+      if (target) root.getStyleClass().add("drop-target");
+   }
+
+   boolean containsScene(double sceneX, double sceneY) {
+      return containsScene(root, sceneX, sceneY);
+   }
+
+   private static boolean containsScene(Node node, double sceneX, double sceneY) {
+      return node.localToScene(node.getLayoutBounds()).contains(sceneX, sceneY);
+   }
+
+   private Node deleteZone(IconSet icons) {
+      Label label = new Label("Drop to delete", icons.icon("trash", 18));
+      HBox zone = new HBox(label);
+      zone.getStyleClass().add("delete-zone");
+      zone.setMaxHeight(Region.USE_PREF_SIZE);
+      zone.setMouseTransparent(true);
+      zone.setVisible(false);
+      StackPane.setAlignment(zone, Pos.BOTTOM_CENTER);
+      return zone;
+   }
+
    private ListCell<FileEntry> cell(IconSet icons) {
       FileCell cell = new FileCell(panel, icons, showMode, showOwner);
       cell.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> pressed(cell, e));
-      cell.addEventFilter(MouseEvent.MOUSE_CLICKED, e -> released(cell, e));
+      cell.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::dragged);
+      cell.addEventFilter(MouseEvent.MOUSE_RELEASED, this::released);
+      cell.addEventFilter(MouseEvent.MOUSE_CLICKED, e -> clickedCell(cell, e));
       return cell;
    }
 
    private void pressed(FileCell cell, MouseEvent event) {
+      rightPressed = -1;
       if (cell.isEmpty()) return;
       if (event.getButton() == MouseButton.SECONDARY) {
+         // Marks when released without dragging: a drag moves instead.
          event.consume();
          focus();
-         panel.toggleMark(cell.getIndex());
+         rightPressed = cell.getIndex();
+         if (drags != null) drags.pressed(side, cell.getItem(), event);
          return;
       }
       if (event.getButton() != MouseButton.PRIMARY) return;
@@ -143,7 +195,20 @@ public final class PanelView implements View {
          mark(cell, event);
       } else {
          clicked = cell.getItem();
+         if (drags != null) drags.pressed(side, cell.getItem(), event);
       }
+   }
+
+   private void dragged(MouseEvent event) {
+      if (drags != null) drags.dragged(event);
+   }
+
+   private void released(MouseEvent event) {
+      boolean dropped = drags != null && drags.released(event);
+      if (event.getButton() != MouseButton.SECONDARY) return;
+      event.consume();
+      if (!dropped && rightPressed >= 0) panel.toggleMark(rightPressed);
+      rightPressed = -1;
    }
 
    private void mark(FileCell cell, MouseEvent event) {
@@ -158,7 +223,7 @@ public final class PanelView implements View {
       panel.toggleMark(cell.getIndex());
    }
 
-   private void released(FileCell cell, MouseEvent event) {
+   private void clickedCell(FileCell cell, MouseEvent event) {
       if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && !cell.isEmpty()
             && !isMarking(cell, event)) {
          onOpen.run();

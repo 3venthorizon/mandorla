@@ -4,7 +4,7 @@ A file manager with two panels, for people who like their tools quiet. Free and 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dark.png">
-  <img alt="Two panels side by side, with a toolbar between them and a folder tree on each side" src="docs/images/light.png">
+  <img alt="Two panels side by side: a projects folder with two invoices marked, and a backup folder. Between them a toolbar, and on each side a folder tree" src="docs/images/light.png">
 </picture>
 
 ## The story
@@ -16,10 +16,12 @@ A file manager with two panels, for people who like their tools quiet. Free and 
 ## What it does
 
 - **Two panels, one direction.** One panel is active, the other is the target. Copy and move always go across.
-- **Keyboard first, mouse welcome.** F5 copies, F6 moves, Tab switches sides. Ctrl+Shift+P finds any command, folder or file.
+- **Keyboard first, mouse welcome.** F5 copies, F6 moves, Tab switches sides. Ctrl+Shift+P finds any command, folder or file. Or drag files across: the left mouse button copies, the right one moves, and the red strip that appears below deletes.
 - **Careful with your files.** Nothing is overwritten without asking, deleting goes to the Recycle Bin, and Ctrl+Z takes back a copy, move or rename.
+- **A look before you open.** F3 shows text and pictures in the other panel, F9 the properties: size, times, owner, permissions and attributes. Compare marks what is missing or older on either side.
 - **Servers as if they were drives.** Press Ctrl+K and type `user@host` to open a Linux or Unix machine over SFTP, the file service of SSH.
 - **Unix permissions.** See and change mode, owner and group, on servers and on Linux.
+- **At home on your system.** On Windows, Win+E can open it instead of File Explorer; on Linux it can be the default file manager. It tells you when a new version is out.
 - **Light and dark**, following your system.
 
 All features and keys are in [docs/DESIGN.md](docs/DESIGN.md), and what changed in each version is in [CHANGELOG.md](CHANGELOG.md).

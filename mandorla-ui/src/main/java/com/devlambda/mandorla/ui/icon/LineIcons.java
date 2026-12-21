@@ -26,6 +26,8 @@ public final class LineIcons implements IconSet {
          Map.entry("trash", "M4 7 L20 7 M9 7 L9 4 L15 4 L15 7 M6 7 L7 20 L17 20 L18 7"),
          Map.entry("swap", "M4 8 L20 8 M16 4 L20 8 L16 12 M20 16 L4 16 M8 12 L4 16 L8 20"),
          Map.entry("mirror", "M3 5 L10 5 L10 19 L3 19 Z M14 5 L21 5 L21 19 L14 19 Z"),
+         Map.entry("invert", "M3 3 L11 3 L11 11 L3 11 Z M5 7 L6.5 8.5 L9 5.5 M13 13 L21 13 L21 21 L13 21 Z "
+               + "M14 7 L20 7 M17.5 4.5 L20 7 L17.5 9.5 M10 17 L4 17 M6.5 14.5 L4 17 L6.5 19.5"),
          Map.entry("compare", "M12 3 L12 21 M4 8 L9 8 M4 12 L9 12 M15 8 L20 8 M15 16 L20 16"),
          Map.entry("view", "M2 12 C5 6 19 6 22 12 C19 18 5 18 2 12 Z M12 9.5 C13.4 9.5 14.5 10.6 14.5 12 "
                + "C14.5 13.4 13.4 14.5 12 14.5 C10.6 14.5 9.5 13.4 9.5 12 C9.5 10.6 10.6 9.5 12 9.5 Z"),
