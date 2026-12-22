@@ -166,8 +166,11 @@ class StatisticsTest {
       panel.refresh();
       assertEquals(List.of("a.txt", "c.txt"), names());
       panel.navigate(path("/q"));
-      assertTrue(panel.filter().isEmpty());
       assertEquals("", statistics.extensions());
+      // While shown, the next folder starts afresh, with its subfolders.
+      assertEquals("with subfolders", panel.filter().orElseThrow().description());
+      statistics.setShown(false);
+      assertTrue(panel.filter().isEmpty());
       assertFalse(statistics.active());
    }
 
@@ -216,10 +219,31 @@ class StatisticsTest {
       assertEquals(5, found.size());
    }
 
+   @Test
+   void subfoldersAreTakenInOnceShownAndLeftWhenHiddenWithNothingChosen() {
+      file("/p/x/a.txt", 1);
+      file("/p/b.txt", 1);
+      dir("/p");
+      panel.navigate(path("/p"));
+      statistics.setShown(true);
+      assertTrue(statistics.deep());
+      assertEquals(List.of("x", "a.txt", "b.txt"), names());
+      statistics.setShown(false);
+      assertFalse(statistics.deep());
+      assertTrue(panel.filter().isEmpty());
+      statistics.setShown(true);
+      statistics.setName("a");
+      statistics.setShown(false);
+      assertTrue(statistics.deep());
+      assertEquals(List.of("a.txt"), names());
+   }
+
+   /// Opens the statistics of `folder`, of its own entries only.
    private void open(String folder) {
       dir(folder);
       panel.navigate(path(folder));
       statistics.setShown(true);
+      statistics.setDeep(false);
    }
 
    private Dimension dimension(String id) {

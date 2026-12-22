@@ -92,11 +92,19 @@ public final class Statistics {
       return panel;
    }
 
-   /// While shown, the statistics follow the folder; otherwise only while they filter it.
+   /// While shown, the statistics follow the folder; otherwise only while they filter it. They take in subfolders
+   /// once shown. Hidden again with nothing chosen, they leave the panel as it was.
    public void setShown(boolean next) {
       if (next == shown) return;
       shown = next;
-      if (shown) rebuild(false);
+      if (shown && !deep && location != null) setDeep(true);
+      else if (shown) rebuild(false);
+      else if (deep && !chosen()) setDeep(false);
+   }
+
+   /// Whether anything is chosen besides taking in subfolders.
+   private boolean chosen() {
+      return !picks.isEmpty() || !folders.isEmpty() || !name.isBlank() || !extensions.isBlank();
    }
 
    public boolean deep() {
@@ -258,7 +266,7 @@ public final class Statistics {
 
    /// Whether the statistics filter the panel.
    public boolean active() {
-      return deep || !picks.isEmpty() || !folders.isEmpty() || !name.isBlank() || !extensions.isBlank();
+      return deep || chosen();
    }
 
    /// Empties the boxes and every pick, and takes in the folder's own entries only.
@@ -315,7 +323,8 @@ public final class Statistics {
          extensions = "";
          picks.clear();
          folders.clear();
-         rebuild(false);
+         if (shown) setDeep(true);
+         else rebuild(false);
          return;
       }
       if (deep) resurvey();

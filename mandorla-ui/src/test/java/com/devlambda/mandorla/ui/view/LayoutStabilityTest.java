@@ -536,10 +536,21 @@ class LayoutStabilityTest {
       root.lookup(".file-list").requestFocus();
       Map<String, Bounds> before = bounds(root);
       press(root, KeyCode.F12);
-      assertEquals(before, bounds(root));
+      Map<String, Bounds> deep = bounds(root);
+      assertEquals(before.get(".panel-view#0"), deep.get(".panel-view#0"));
+      assertEquals(before.get(".panel-view#1"), deep.get(".panel-view#1"));
       assertTrue(before.get(".panel-view#1").contains(boundsOf(root.lookup(".statistics"))));
       assertEquals(1, root.lookupAll(".tool-button:selected").size());
       TextField name = (TextField) root.getScene().getFocusOwner();
+      // Subfolders are taken in at first.
+      assertTrue(root.lookup(".icicle").isVisible());
+      assertEquals(212, boundsOf(root.lookup(".icicle")).getWidth(), 1);
+      assertEquals(6, root.lookupAll(".stat-chart").size(), "with depth");
+      assertTrue(left.entries().size() > 3);
+      assertTrue(((Label) root.lookup(".filter-text")).getText().contains("with subfolders"));
+
+      ((Button) root.lookup(".stat-toggle")).fire();
+      assertEquals(before, bounds(root));
       assertEquals(5, root.lookupAll(".stat-chart").size(), "all but depth");
 
       name.setText("FILE");
@@ -561,20 +572,16 @@ class LayoutStabilityTest {
       assertEquals(3, left.entries().size());
 
       ((Button) root.lookup(".stat-toggle")).fire();
-      Map<String, Bounds> deep = bounds(root);
-      assertEquals(before.get(".panel-view#0"), deep.get(".panel-view#0"));
-      assertEquals(before.get(".panel-view#1"), deep.get(".panel-view#1"));
-      assertTrue(root.lookup(".icicle").isVisible());
-      assertEquals(212, boundsOf(root.lookup(".icicle")).getWidth(), 1);
-      assertEquals(6, root.lookupAll(".stat-chart").size(), "with depth");
-      assertTrue(left.entries().size() > 3);
-      assertTrue(((Label) root.lookup(".filter-text")).getText().contains("with subfolders"));
-
+      name.setText("file");
       name.requestFocus();
       press(root, KeyCode.F12);
       assertTrue(root.lookupAll(".statistics").isEmpty());
       assertFalse(root.lookup(".icicle").isVisible());
       assertTrue(left.filter().isPresent(), "the filter stays when the charts close");
+      ((Button) root.lookup(".filter-clear")).fire();
+      press(root, KeyCode.F12);
+      press(root, KeyCode.F12);
+      assertTrue(left.filter().isEmpty(), "a look alone leaves the panel as it was");
       return true;
    }
 
