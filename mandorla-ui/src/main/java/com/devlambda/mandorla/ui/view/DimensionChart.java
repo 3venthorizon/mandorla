@@ -292,12 +292,13 @@ final class DimensionChart {
          }
          brushes.clear();
          handles.clear();
-         if (!dimension.points()) {
-            for (Run _ : runs(picks)) {
-               Region brush = new Region();
-               brush.getStyleClass().add("stat-brush");
-               brush.setMouseTransparent(true);
-               brushes.add(brush);
+         for (Run _ : runs(picks)) {
+            Region brush = new Region();
+            brush.getStyleClass().add("stat-brush");
+            brush.setMouseTransparent(true);
+            brushes.add(brush);
+            // Points are picked by a click, not resized.
+            if (!dimension.points()) {
                for (int end = 0; end < 2; end++) {
                   Region handle = new Region();
                   handle.getStyleClass().add("stat-handle");
@@ -359,6 +360,7 @@ final class DimensionChart {
             double to = right(runs.get(i).to) + 1;
             brushes.get(i).resizeRelocate(from, top - 2, to - from, axisY - top + 2);
             double handleY = top + (axisY - top - HANDLE_HEIGHT) / 2;
+            if (handles.isEmpty()) continue;
             handles.get(2 * i).resizeRelocate(from - 2, handleY, 4, HANDLE_HEIGHT);
             handles.get(2 * i + 1).resizeRelocate(to - 2, handleY, 4, HANDLE_HEIGHT);
          }
