@@ -27,6 +27,17 @@ A file manager with two panels, for people who like their tools quiet. Free and 
 
 All features and keys are in [docs/DESIGN.md](docs/DESIGN.md), and what changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
+## Statistics: find files by size, type and age
+
+Press F12 and the other panel shows charts of the active folder: how its files spread over size, type, and the times they were modified, created and accessed. Switch on **Subfolders** to take in everything below the folder, and the charts gain how deep each file lies.
+
+The charts are also the search. Drag across one to keep a range, such as photos from the last year, or type a name or an extension in the boxes above them. The panel then lists only what matches, from every level, each file with its folder before the name. Every other chart counts again what is left, so you see at once how big, what kind and how old those files are. The folder tree turns into blocks of the folders, sized by what they hold: click one to keep only what is inside it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/statistics-dark.png">
+  <img alt="The statistics of a photos folder with its subfolders: jpg files modified between 3 weeks and 14 months ago are kept, 122 of 535. The panel lists them with their folders, the charts of size, type, created, accessed and depth count only those, and in place of the folder tree, blocks show that most lie in 2026, in Kyoto" src="docs/images/statistics-light.png">
+</picture>
+
 ## Install
 
 Download the file for your system from [Releases](https://github.com/3venthorizon/mandorla/releases). Java comes with it.
