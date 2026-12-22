@@ -14,11 +14,13 @@ import com.devlambda.mandorla.core.stats.Survey.Progress;
 import com.devlambda.mandorla.ui.icon.IconSet;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
-import javafx.css.PseudoClass;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -27,6 +29,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -40,8 +43,6 @@ import java.util.Optional;
 /// together filter the panel.
 public final class StatisticsView implements OppositePane.Sheet {
 
-   private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
-
    private final Workspace workspace;
    private final OppositePane pane;
    private final Map<Side, Statistics> statistics;
@@ -51,12 +52,14 @@ public final class StatisticsView implements OppositePane.Sheet {
    private final VBox root = new VBox();
    private final Label name = new Label();
    private final Label details = new Label();
-   private final Button subfolders = new Button("Subfolders");
+   private final ToggleButton subfolders = new ToggleButton("Subfolders");
+   private final Button stop = new Button("Stop");
    private final TextField nameBox = new TextField();
    private final TextField extensionsBox = new TextField();
    private final VBox charts = new VBox();
    private final Map<Side, Map<String, DimensionChart>> chartsBySide = new HashMap<>();
    private final ReadOnlyBooleanWrapper open = new ReadOnlyBooleanWrapper();
+   private final BooleanProperty stopShown = new SimpleBooleanProperty();
    private Statistics shown;
    private boolean syncing;
    private DimensionChart moving;
@@ -86,17 +89,29 @@ public final class StatisticsView implements OppositePane.Sheet {
       details.setMinWidth(0);
       HBox.setHgrow(details, Priority.ALWAYS);
       details.setMaxWidth(Double.MAX_VALUE);
-      subfolders.getStyleClass().add("stat-toggle");
+      subfolders.getStyleClass().setAll("stat-toggle");
+      Circle dot = new Circle(3);
+      dot.getStyleClass().add("stat-toggle-dot");
+      StackPane radio = new StackPane(dot);
+      radio.getStyleClass().add("stat-toggle-ring");
+      subfolders.setGraphic(radio);
       subfolders.setFocusTraversable(false);
-      subfolders.setMinWidth(Button.USE_PREF_SIZE);
+      subfolders.setMinWidth(ToggleButton.USE_PREF_SIZE);
+      subfolders.setTooltip(new Tooltip("Take in everything below the folder"));
       subfolders.setOnAction(e -> subfolders());
+      stop.getStyleClass().add("stat-stop");
+      stop.setFocusTraversable(false);
+      stop.setMinWidth(Button.USE_PREF_SIZE);
+      stop.setTooltip(new Tooltip("Stop counting and keep what was found"));
+      stop.setOnAction(e -> stopCounting());
+      PanelView.showWhen(stop, stopShown);
       Button close = new Button();
       close.setGraphic(icons.icon("close", 14));
       close.getStyleClass().add("preview-close");
       close.setFocusTraversable(false);
       close.setTooltip(new Tooltip("Close"));
       close.setOnAction(e -> pane.toggle(this));
-      HBox header = new HBox(symbol, name, details, subfolders, close);
+      HBox header = new HBox(symbol, name, details, stop, subfolders, close);
       header.getStyleClass().add("preview-header");
 
       box(nameBox, "Name", "Names that hold this, in any case; * and ? match any text and any letter");
@@ -181,9 +196,11 @@ public final class StatisticsView implements OppositePane.Sheet {
    }
 
    private void subfolders() {
-      if (shown == null) return;
-      if (shown.surveying()) shown.stop();
-      else shown.setDeep(!shown.deep());
+      if (shown != null) shown.setDeep(subfolders.isSelected());
+   }
+
+   private void stopCounting() {
+      if (shown != null) shown.stop();
    }
 
    private void changed(Statistics source) {
@@ -192,8 +209,8 @@ public final class StatisticsView implements OppositePane.Sheet {
       name.setText(folder == null ? "" : folder.getFileName() == null ? folder.toString()
             : folder.getFileName().toString());
       details.setText(details(source));
-      subfolders.setText(source.surveying() ? "Stop" : "Subfolders");
-      subfolders.pseudoClassStateChanged(SELECTED, source.deep());
+      subfolders.setSelected(source.deep());
+      stopShown.set(source.surveying());
       syncing = true;
       if (!nameBox.getText().equals(source.name())) nameBox.setText(source.name());
       if (!extensionsBox.getText().equals(source.extensions())) extensionsBox.setText(source.extensions());

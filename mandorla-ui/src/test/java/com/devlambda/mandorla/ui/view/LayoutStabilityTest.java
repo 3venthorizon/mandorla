@@ -560,7 +560,7 @@ class LayoutStabilityTest {
       ((Button) root.lookup(".filter-clear")).fire();
       assertEquals(3, left.entries().size());
 
-      ((Button) root.lookup(".stat-toggle")).fire();
+      ((ToggleButton) root.lookup(".stat-toggle")).fire();
       Map<String, Bounds> deep = bounds(root);
       assertEquals(before.get(".panel-view#0"), deep.get(".panel-view#0"));
       assertEquals(before.get(".panel-view#1"), deep.get(".panel-view#1"));
