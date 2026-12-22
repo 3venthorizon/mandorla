@@ -26,7 +26,7 @@ Dependencies point one way: `app → ui → core` and `app → sftp → core`. C
 | Default program, editor and terminal | `core.tools.Tools` | `app.DesktopTools` (`app.WindowsShell` opens like Explorer; the one chosen in the settings, else VS Code, else Notepad; Windows Terminal; on Linux the first usual editor and terminal found) | an internal editor |
 | Preview of a file | `core.preview.Previewer` → `Preview` (text, picture, folder, none) | `FilePreviewer`; shown by `ui.view.PreviewView` | more kinds, such as PDF |
 | Properties of files | `core.properties.PropertyReader` → `FileProperties`, or a `Summary` of several; `FolderTotals` counts what folders hold | `NioPropertyReader` (whatever views the file system offers); shown by `ui.view.PropertiesView`, which shares the place of the preview through `OppositePane` | more details, such as the version of a program |
-| Statistics and filter of a folder (designed, not built yet) | `core.stats.Survey` walks a folder, or all below it, into `Item`s (entry, created, accessed, depth). Each dimension is an `Axis` (`CategoryAxis`, or `ScaleAxis` with a log scale of size or of age, the age from an injected `Clock`); `Folders` is the hierarchy. A `Filter` (boxes, a `Brush` per axis, picked folders) gives the items kept; `Statistics` counts each dimension over what the others keep, and sets a `PanelFilter` on the active `PanelModel` | `ui.view.StatisticsView`, through `OppositePane`; `ui.view.IcicleView` in the place of the active side's `FolderTree` | more dimensions, such as owner or permissions |
+| Statistics and filter of a folder | `core.stats.Survey` walks everything below a folder on `io` and hands it over in batches. Each chart is a `Dimension`: `SizeDimension` and `AgeDimension` (logarithmic, the age from an injected `Clock`) with a place for no value, `TypeDimension` and `DepthDimension` with one column per point. `Statistics` holds the boxes, the picked columns and folders, counts each dimension over what the others keep, and sets a `PanelFilter` on its `PanelModel`; `Icicle` sizes the folders below it | `ui.view.StatisticsView`, with a `DimensionChart` per dimension, through `OppositePane`; `ui.view.IcicleView` in the place of the side's `FolderTree` | more dimensions, such as owner or permissions |
 | Background work and UI-thread hand-off | `java.util.concurrent.Executor` ×2, injected | virtual threads, `Platform::runLater` | direct executors in tests |
 | Order of entries | `core.panel.Sort` → `Comparator<FileEntry>` | name (natural), size, modified; folders first | user-defined orders |
 | What the user can do | `core.command.Command` in a `CommandRegistry` | `DefaultCommands` | plugins, user keymaps |
@@ -56,7 +56,7 @@ Rules that keep these seams clean:
 
 `left tree | left panel | centre toolbar | right panel | right tree`, top bar above, status bar below.
 
-While the statistics look into subfolders, the active side's tree gives its place to an icicle of the same width (designed, not built yet).
+While the statistics look into subfolders, the active side's tree gives its place to an icicle of the same width.
 
 The active panel's 3px frame is always reserved (the inactive panel has a frame in its own background colour), so switching sides changes colours only, never layout.
 

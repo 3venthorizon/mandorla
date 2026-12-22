@@ -41,6 +41,9 @@ public final class DefaultCommands {
    public static final String UNDO = "file.undo";
    public static final String VIEW = "file.view";
    public static final String PROPERTIES = "file.properties";
+   public static final String STATISTICS = "panel.statistics";
+   public static final String CLEAR_FILTER = "panel.clearFilter";
+   public static final String OPEN_FOLDER_OF = "panel.openFolderOf";
    public static final String EDIT = "file.edit";
    public static final String COMPARE = "workspace.compare";
    public static final String TERMINAL = "shell.terminal";
@@ -100,6 +103,10 @@ public final class DefaultCommands {
       registry.register(Command.planned(VIEW, "View", "view", keys("F3")));
       registry.register(Command.planned(EDIT, "Edit", "edit", keys("F4")));
       registry.register(Command.planned(PROPERTIES, "Properties", "properties", keys("F9")));
+      registry.register(Command.planned(STATISTICS, "Statistics", "chart", keys("F12")));
+      registry.register(Command.planned(CLEAR_FILTER, "Clear the filter", "close", keys("Mod+Shift+F12")));
+      registry.register(new Command(OPEN_FOLDER_OF, "Open the folder that holds it", "folder", keys("Mod+ENTER"),
+            DefaultCommands::inSubfolder, w -> w.active().cursorEntry().ifPresent(e -> w.active().reveal(e.path()))));
       registry.register(Command.planned(COMPARE, "Compare folders", "compare", List.of()));
       registry.register(Command.planned(TERMINAL, "Terminal here", "terminal", keys("F10")));
       registry.register(Command.planned(CONNECT, "Connect to server", "server", keys("Mod+K")));
@@ -139,6 +146,12 @@ public final class DefaultCommands {
    private static void openEntry(PanelModel panel, FileEntry entry, FileOpener opener) {
       if (entry.directory()) panel.navigate(entry.path());
       else opener.open(entry.path());
+   }
+
+   /// Whether the entry at the cursor lies below the folder, as it does while subfolders are filtered.
+   private static boolean inSubfolder(Workspace workspace) {
+      PanelModel panel = workspace.active();
+      return panel.cursorEntry().map(e -> !e.path().getParent().equals(panel.location())).orElse(false);
    }
 
    private static void toggleHidden(Workspace workspace) {

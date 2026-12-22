@@ -10,11 +10,14 @@ import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.OverrunStyle;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+
+import java.nio.file.Path;
 
 final class FileCell extends ListCell<FileEntry> {
 
@@ -26,6 +29,7 @@ final class FileCell extends ListCell<FileEntry> {
    private final StackPane markZone = new StackPane();
    private final Node folderIcon;
    private final Node fileIcon;
+   private final Label folder = new Label();
    private final Label name = new Label();
    private final Label size = new Label();
    private final Label modified = new Label();
@@ -41,6 +45,9 @@ final class FileCell extends ListCell<FileEntry> {
       markZone.getStyleClass().add("mark-zone");
       markZone.getChildren().addAll(markBar, icons.icon("check", 12));
       name.getStyleClass().add("name");
+      folder.getStyleClass().add("folder-prefix");
+      folder.setMinWidth(0);
+      folder.setTextOverrun(OverrunStyle.LEADING_ELLIPSIS);
       size.getStyleClass().addAll("meta", "size");
       modified.getStyleClass().addAll("meta", "modified");
       mode.getStyleClass().addAll("meta", "mode");
@@ -49,7 +56,11 @@ final class FileCell extends ListCell<FileEntry> {
       PanelView.showWhen(owner, showOwner);
       name.setMaxWidth(Double.MAX_VALUE);
       HBox.setHgrow(name, Priority.ALWAYS);
-      HBox content = new HBox(folderIcon, fileIcon, name, size, modified, mode, owner);
+      HBox named = new HBox(folder, name);
+      named.setMinWidth(0);
+      named.setMaxWidth(Double.MAX_VALUE);
+      HBox.setHgrow(named, Priority.ALWAYS);
+      HBox content = new HBox(folderIcon, fileIcon, named, size, modified, mode, owner);
       content.getStyleClass().add("file-content");
       HBox.setHgrow(content, Priority.ALWAYS);
       row.getStyleClass().add("file-row");
@@ -65,6 +76,14 @@ final class FileCell extends ListCell<FileEntry> {
       return !isEmpty() && event.getSceneX() <= markZone.localToScene(markZone.getLayoutBounds()).getMaxX();
    }
 
+   /// Where the entry lies below the panel's folder, as when subfolders are filtered: `2024/lisbon/`.
+   private String inside(FileEntry entry) {
+      Path parent = entry.path().getParent();
+      Path location = panel.location();
+      if (parent == null || location == null || parent.equals(location) || !parent.startsWith(location)) return "";
+      return location.relativize(parent) + parent.getFileSystem().getSeparator();
+   }
+
    @Override
    protected void updateItem(FileEntry entry, boolean empty) {
       super.updateItem(entry, empty);
@@ -78,6 +97,10 @@ final class FileCell extends ListCell<FileEntry> {
       fileIcon.setVisible(!entry.directory());
       fileIcon.setManaged(!entry.directory());
       name.setText(entry.name());
+      String inside = inside(entry);
+      folder.setText(inside);
+      folder.setVisible(!inside.isEmpty());
+      folder.setManaged(!inside.isEmpty());
       size.setText(entry.directory() ? "" : Formats.size(entry.size()));
       modified.setText(Formats.date(entry.modified()));
       mode.setText(entry.unix().map(UnixAttributes::symbolic).orElse(""));

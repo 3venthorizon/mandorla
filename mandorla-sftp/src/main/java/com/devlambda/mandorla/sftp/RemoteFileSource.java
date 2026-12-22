@@ -8,6 +8,7 @@ import org.apache.sshd.sftp.client.SftpClient.DirEntry;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -57,7 +58,9 @@ final class RemoteFileSource implements FileSource {
       RemoteAttributes attributes = new RemoteAttributes(raw);
       boolean link = attributes.isSymbolicLink();
       boolean directory = link ? Files.isDirectory(path) : attributes.isDirectory();
+      // SFTP tells no time of creation.
       return new FileEntry(path, entryName, directory, link, directory ? 0 : attributes.size(),
-            attributes.lastModifiedTime().toInstant(), entryName.startsWith("."), Optional.of(files.unix(raw)));
+            attributes.lastModifiedTime().toInstant(), entryName.startsWith("."), Optional.of(files.unix(raw)),
+            Optional.empty(), Optional.ofNullable(raw.getAccessTime()).map(FileTime::toInstant));
    }
 }

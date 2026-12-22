@@ -96,10 +96,10 @@ public final class FolderTree implements View {
       if (change == Change.LOCATION && panel.location() != null) reveal(panel.location());
    }
 
-   /// Whatever either panel lists anew may have gained or lost folders.
+   /// Whatever either panel lists anew may have gained or lost folders. A filter changes what is shown only.
    private void listed(PanelModel source, Change change) {
       if (change == Change.ENTRIES && source.location() != null && !source.loading()
-            && source.error().isEmpty()) {
+            && source.error().isEmpty() && source.filter().isEmpty()) {
          find(source.location()).ifPresent(FolderItem::reload);
       }
    }

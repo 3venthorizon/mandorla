@@ -12,7 +12,9 @@ import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.preview.Previewer;
 import com.devlambda.mandorla.core.properties.PropertyReader;
+import com.devlambda.mandorla.core.settings.Preferences;
 import com.devlambda.mandorla.core.settings.Settings;
+import com.devlambda.mandorla.core.stats.Statistics;
 import com.devlambda.mandorla.ui.SystemClipboard;
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.WindowFrame;
@@ -29,6 +31,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
+import java.time.Clock;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +46,8 @@ public final class MainView implements View {
          List.of(DefaultCommands.NEW_FOLDER, DefaultCommands.RENAME, DefaultCommands.DELETE,
                DefaultCommands.UNDO),
          List.of(DefaultCommands.SWAP, DefaultCommands.MIRROR, DefaultCommands.COMPARE, DefaultCommands.MARK_INVERT),
-         List.of(DefaultCommands.VIEW, DefaultCommands.PROPERTIES, DefaultCommands.EDIT, DefaultCommands.TERMINAL));
+         List.of(DefaultCommands.VIEW, DefaultCommands.PROPERTIES, DefaultCommands.STATISTICS, DefaultCommands.EDIT,
+               DefaultCommands.TERMINAL));
    public static final List<String> DIRECTIONAL = List.of(DefaultCommands.COPY, DefaultCommands.MOVE);
 
    private final Workspace workspace;
@@ -51,13 +55,18 @@ public final class MainView implements View {
    private final StackPane root = new StackPane();
    private final Map<Side, PanelView> panels = new EnumMap<>(Side.class);
    private final Map<Side, FolderTree> trees = new EnumMap<>(Side.class);
+   private final Map<Side, Statistics> statistics = new EnumMap<>(Side.class);
+   private final Map<Side, IcicleView> icicles = new EnumMap<>(Side.class);
+   /// Where the tree is, or the icicle in its place.
+   private final Map<Side, StackPane> treeSlots = new EnumMap<>(Side.class);
    private final CenterToolbar toolbar;
    private final InlinePrompts prompts;
    private final OppositePane opposite;
 
    public MainView(Workspace workspace, CommandRegistry registry, IconSet icons, Palette palette,
          Places places, Previewer previewer, PropertyReader properties, Consumer<Job> jobs, InlinePrompts prompts,
-         View operations, SettingsView settings, AboutView about, SystemClipboard clipboard, Executor io, Executor ui) {
+         View operations, SettingsView settings, AboutView about, SystemClipboard clipboard, Preferences preferences,
+         Clock clock, Executor io, Executor ui) {
       this.workspace = workspace;
       this.registry = registry;
       this.prompts = prompts;
@@ -79,12 +88,25 @@ public final class MainView implements View {
          panels.put(side, new PanelView(panel, side, workspace, icons, pathEnd, overlay, this::open));
          trees.put(side, new FolderTree(panel, side, workspace, icons, io, ui));
          panel.addListener(this::panelChanged);
+         Statistics counted = new Statistics(panel, io, ui, clock);
+         statistics.put(side, counted);
+         icicles.put(side, new IcicleView(counted));
+         treeSlots.put(side, new StackPane(trees.get(side).node(), icicles.get(side).node()));
+         panels.get(side).setOnClearFilter(() -> clearFilter(side));
       }
+      StatisticsView charts = new StatisticsView(workspace, registry, opposite, statistics, preferences, icons,
+            this::focusActive);
+      registry.register(registry.find(DefaultCommands.CLEAR_FILTER).orElseThrow()
+            .implemented(w -> w.active().filter().isPresent(), w -> clearFilter(w.activeSide())));
       registry.register(registry.find(DefaultCommands.GO_TO).orElseThrow()
             .implemented(w -> w.active().location() != null, w -> panels.get(w.activeSide()).editPath()));
       toolbar = new CenterToolbar(registry, workspace, icons, TOOLBAR, DIRECTIONAL, this::focusActive);
       preview.openProperty().addListener((o, was, open) -> toolbar.setSelected(DefaultCommands.VIEW, open));
       sheet.openProperty().addListener((o, was, open) -> toolbar.setSelected(DefaultCommands.PROPERTIES, open));
+      charts.openProperty().addListener((o, was, open) -> toolbar.setSelected(DefaultCommands.STATISTICS, open));
+      charts.openProperty().addListener((o, was, open) -> showIcicles(open));
+      statistics.values().forEach(s -> s.addListener(() -> showIcicles(charts.openProperty().get())));
+      showIcicles(false);
       Node leftPanel = panels.get(Side.LEFT).node();
       Node rightPanel = panels.get(Side.RIGHT).node();
       HBox.setHgrow(leftPanel, Priority.ALWAYS);
@@ -92,8 +114,8 @@ public final class MainView implements View {
       HBox center = new HBox(leftPanel, toolbar.node(), rightPanel);
       center.getStyleClass().add("panels");
       HBox.setHgrow(center, Priority.ALWAYS);
-      HBox work = new HBox(trees.get(Side.LEFT).node(), resizeHandle(Side.LEFT), center,
-            resizeHandle(Side.RIGHT), trees.get(Side.RIGHT).node());
+      HBox work = new HBox(treeSlots.get(Side.LEFT), resizeHandle(Side.LEFT), center,
+            resizeHandle(Side.RIGHT), treeSlots.get(Side.RIGHT));
       work.getStyleClass().add("work-area");
       PaletteView search = new PaletteView(palette, registry, icons, this::focusActive, toolbar::refresh);
       BorderPane window = new BorderPane();
@@ -137,6 +159,25 @@ public final class MainView implements View {
 
    public void setTreeWidth(Side side, double width) {
       ((Region) trees.get(side).node()).setPrefWidth(width);
+   }
+
+   private void clearFilter(Side side) {
+      statistics.get(side).clear();
+      focus(side);
+   }
+
+   /// The icicle takes the place of the tree while the charts are open and take in subfolders. The tree stays in
+   /// the layout, unseen, so that nothing moves.
+   private void showIcicles(boolean chartsOpen) {
+      for (Side side : Side.values()) {
+         boolean icicle = chartsOpen && statistics.get(side).deep();
+         Node tree = trees.get(side).node();
+         Node shown = icicles.get(side).node();
+         if (shown.isVisible() == icicle && tree.isVisible() != icicle) continue;
+         shown.setVisible(icicle);
+         tree.setVisible(!icicle);
+         icicles.get(side).refresh();
+      }
    }
 
    private Node connectButton(IconSet icons) {
@@ -201,7 +242,7 @@ public final class MainView implements View {
                // It shows files of the active side, although it lies over the other one.
                return;
             }
-            if (n == panels.get(side).node() || n == trees.get(side).node()) {
+            if (n == panels.get(side).node() || n == treeSlots.get(side)) {
                workspace.activate(side);
                return;
             }

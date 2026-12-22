@@ -10,6 +10,8 @@ public interface PanelListener {
       LOCATION,
       ENTRIES,
       CURSOR,
-      MARKS
+      MARKS,
+      /// The filter was set or cleared. `ENTRIES` follows.
+      FILTER
    }
 }

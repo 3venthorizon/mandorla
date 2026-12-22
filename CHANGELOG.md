@@ -2,6 +2,13 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
+## 1.5.0
+
+- **Statistics** with F12, in the other panel like the preview: charts of the folder by size, type, the times it was modified, created and accessed, and with subfolders, how deep it lies. Drag along a chart to keep only what lies in that range; the panel then lists only those files, and every other chart counts again what is left. Shift+drag adds a range, a click beside the ranges clears them, and on Type a click picks a type. Drag the ⋮⋮ before a chart to move it up or down.
+- **Find by name or extension:** the Name box keeps the files whose names hold what you type (`*` and `?` work too), the Extensions box those with the extensions you list, such as `jpg png`.
+- **Subfolders:** one click and the charts take in everything below the folder, and the panel lists what matches from every level, each with its folder before the name. The folder tree gives its place to blocks of the folders, sized by what they hold; click one to keep only what is in it, double-click to look inside. Ctrl+Enter opens the folder of the file at the cursor.
+- A bar above the list says how many files are shown of how many, and why. Its ×, or Ctrl+Shift+F12, shows everything again, as does leaving the folder.
+
 ## 1.4.0
 
 - **Drag files** to the other panel: with the left mouse button to copy, with the right button to move. While you drag, a red strip at the bottom of the panel deletes what you drop on it, after the usual question. Esc stops a drag.

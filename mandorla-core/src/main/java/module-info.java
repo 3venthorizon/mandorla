@@ -10,6 +10,7 @@ module com.devlambda.mandorla.core {
    exports com.devlambda.mandorla.core.properties;
    exports com.devlambda.mandorla.core.server;
    exports com.devlambda.mandorla.core.settings;
+   exports com.devlambda.mandorla.core.stats;
    exports com.devlambda.mandorla.core.tools;
    exports com.devlambda.mandorla.core.update;
 }

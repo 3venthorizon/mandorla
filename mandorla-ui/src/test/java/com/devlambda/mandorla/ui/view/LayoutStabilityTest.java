@@ -36,6 +36,7 @@ import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -56,6 +57,7 @@ import java.io.IOException;
 import java.nio.file.FileSystem;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -522,6 +524,68 @@ class LayoutStabilityTest {
       return true;
    }
 
+   @Test
+   void statisticsFilterThePanelAndMoveNothing() throws Exception {
+      onFxThread(LayoutStabilityTest::checkStatistics);
+   }
+
+   private static Boolean checkStatistics() {
+      Workspace workspace = workspace();
+      Region root = show(workspace);
+      PanelModel left = workspace.panel(Side.LEFT);
+      root.lookup(".file-list").requestFocus();
+      Map<String, Bounds> before = bounds(root);
+      press(root, KeyCode.F12);
+      assertEquals(before, bounds(root));
+      assertTrue(before.get(".panel-view#1").contains(boundsOf(root.lookup(".statistics"))));
+      assertEquals(1, root.lookupAll(".tool-button:selected").size());
+      TextField name = (TextField) root.getScene().getFocusOwner();
+      assertEquals(5, root.lookupAll(".stat-chart").size(), "all but depth");
+
+      name.setText("FILE");
+      assertEquals(List.of("file.txt"), left.entries().stream().map(e -> e.name()).toList());
+      assertTrue(root.lookup(".filter-bar").isVisible());
+      assertEquals("1 of 3", ((Label) root.lookup(".filter-count")).getText());
+      press(root, KeyCode.ESCAPE);
+      assertEquals("", name.getText());
+      assertTrue(left.filter().isEmpty());
+      assertFalse(root.lookup(".filter-bar").isVisible());
+
+      // Size comes first, then Type, whose first column holds the folders.
+      bounds(root);
+      Node type = List.copyOf(root.lookupAll(".stat-plot")).get(1);
+      clickAt(type, 3, 10);
+      assertEquals(2, left.entries().size());
+      assertTrue(left.entries().stream().allMatch(e -> e.directory()));
+      ((Button) root.lookup(".filter-clear")).fire();
+      assertEquals(3, left.entries().size());
+
+      ((Button) root.lookup(".stat-toggle")).fire();
+      Map<String, Bounds> deep = bounds(root);
+      assertEquals(before.get(".panel-view#0"), deep.get(".panel-view#0"));
+      assertEquals(before.get(".panel-view#1"), deep.get(".panel-view#1"));
+      assertTrue(root.lookup(".icicle").isVisible());
+      assertEquals(212, boundsOf(root.lookup(".icicle")).getWidth(), 1);
+      assertEquals(6, root.lookupAll(".stat-chart").size(), "with depth");
+      assertTrue(left.entries().size() > 3);
+      assertTrue(((Label) root.lookup(".filter-text")).getText().contains("with subfolders"));
+
+      name.requestFocus();
+      press(root, KeyCode.F12);
+      assertTrue(root.lookupAll(".statistics").isEmpty());
+      assertFalse(root.lookup(".icicle").isVisible());
+      assertTrue(left.filter().isPresent(), "the filter stays when the charts close");
+      return true;
+   }
+
+   private static void clickAt(Node node, double x, double y) {
+      Point2D at = node.localToScene(x, y);
+      for (EventType<MouseEvent> type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+         node.fireEvent(new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1,
+               false, false, false, false, true, false, false, false, false, true, null));
+      }
+   }
+
    private static List<String> values(Region root) {
       return root.lookupAll(".property-value").stream().map(n -> ((Label) n).getText()).toList();
    }
@@ -774,7 +838,7 @@ class LayoutStabilityTest {
             new FilePreviewer(workspace.active().source()), new NioPropertyReader(), JOBS::add, prompts,
             noOperations, settings,
             new AboutView(registry, "Version 1", OPENED::add, Optional.empty(), new LineIcons()),
-            new SystemClipboard(), DIRECT, DIRECT);
+            new SystemClipboard(), preferences, Clock.systemDefaultZone(), DIRECT, DIRECT);
       Region root = (Region) view.node();
       Scene scene = new Scene(root, 1440, 900);
       Theme.follow(preferences, scene);

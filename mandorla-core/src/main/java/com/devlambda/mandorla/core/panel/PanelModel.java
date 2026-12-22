@@ -51,6 +51,8 @@ public final class PanelModel {
    private boolean loading;
    private String error;
    private Optional<Space> space = Optional.empty();
+   private PanelFilter filter;
+   private int unfiltered;
 
    public PanelModel(FileSource source, Executor io, Executor ui) {
       this.source = source;
@@ -104,6 +106,38 @@ public final class PanelModel {
 
    public Optional<FileEntry> cursorEntry() {
       return cursor >= 0 && cursor < entries.size() ? Optional.of(entries.get(cursor)) : Optional.empty();
+   }
+
+   public Optional<PanelFilter> filter() {
+      return Optional.ofNullable(filter);
+   }
+
+   /// How many entries would be shown without the filter.
+   public int unfilteredCount() {
+      return unfiltered;
+   }
+
+   /// Shows only what `next` lets through, until it is cleared or the panel leaves its folder. The cursor stays on
+   /// its entry while that is shown.
+   public void setFilter(PanelFilter next) {
+      replaceFilter(next);
+   }
+
+   public void clearFilter() {
+      if (filter != null) replaceFilter(null);
+   }
+
+   private void replaceFilter(PanelFilter next) {
+      Path keep = cursorEntry().map(FileEntry::path).orElse(null);
+      filter = next;
+      fire(Change.FILTER);
+      applyEntries(null);
+      if (keep != null) setCursor(keep);
+   }
+
+   /// Opens the folder that holds `entry`, with the cursor on it.
+   public void reveal(Path entry) {
+      if (entry.getParent() != null) navigateTo(entry.getParent(), entry.getFileName().toString());
    }
 
    public Sort sort() {
@@ -358,6 +392,10 @@ public final class PanelModel {
       boolean moved = !directory.equals(location);
       location = directory;
       if (moved) marked.clear();
+      if (moved && filter != null) {
+         filter = null;
+         fire(Change.FILTER);
+      }
       load(directory, focusName, moved);
    }
 
@@ -415,8 +453,14 @@ public final class PanelModel {
 
    private void applyEntries(String focusName) {
       markedBeforeRange = null;
-      entries = all.stream().filter(e -> showHidden || !e.hidden()).sorted(sort.comparator()).toList();
-      marked.removeIf(p -> entries.stream().noneMatch(e -> e.path().equals(p)));
+      List<FileEntry> base = filter == null ? all : filter.deep().orElse(all);
+      List<FileEntry> visible = base.stream().filter(e -> showHidden || !e.hidden()).toList();
+      unfiltered = visible.size();
+      entries = (filter == null ? visible.stream() : visible.stream().filter(filter.matches()))
+            .sorted(sort.comparator()).toList();
+      Set<Path> shown = new HashSet<>();
+      entries.forEach(e -> shown.add(e.path()));
+      marked.retainAll(shown);
       int focus = indexOf(focusName);
       if (focus >= 0) cursor = focus;
       else cursor = entries.isEmpty() ? -1 : Math.clamp(cursor, 0, entries.size() - 1);

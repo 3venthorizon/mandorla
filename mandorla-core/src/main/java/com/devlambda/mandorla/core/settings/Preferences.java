@@ -13,6 +13,7 @@ public final class Preferences {
    private Settings.Theme theme = Settings.DEFAULT.theme();
    private volatile Optional<Path> editor = Optional.empty();
    private boolean checkUpdates = Settings.DEFAULT.checkUpdates();
+   private List<String> charts = List.of();
 
    public void onChanged(Runnable listener) {
       listeners.add(listener);
@@ -48,6 +49,18 @@ public final class Preferences {
    public void setCheckUpdates(boolean check) {
       if (checkUpdates != check) {
          checkUpdates = check;
+         changed();
+      }
+   }
+
+   /// Ids of the statistics, in the order they are shown; empty for the first order.
+   public List<String> charts() {
+      return charts;
+   }
+
+   public void setCharts(List<String> order) {
+      if (!charts.equals(order)) {
+         charts = List.copyOf(order);
          changed();
       }
    }

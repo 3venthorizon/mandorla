@@ -2,6 +2,7 @@ package com.devlambda.mandorla.ui.view;
 
 import com.devlambda.mandorla.core.fs.FileEntry;
 import com.devlambda.mandorla.core.fs.FileSource.Space;
+import com.devlambda.mandorla.core.panel.PanelFilter;
 import com.devlambda.mandorla.core.panel.PanelListener.Change;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
@@ -18,9 +19,11 @@ import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -32,6 +35,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.util.Locale;
 import java.util.Optional;
 
 /// One panel: breadcrumb, column headers, the file list and a footer with marks and free space.
@@ -63,6 +67,10 @@ public final class PanelView implements View {
    private final Label summary = new Label();
    private final Region diskUsed = new Region();
    private final Label free = new Label();
+   private final HBox filterBar = new HBox();
+   private final Label filterCount = new Label();
+   private final Label filterText = new Label();
+   private Runnable clearFilter = () -> { };
    private final BreadcrumbBar path;
    private final Node deleteZone;
    private boolean syncing;
@@ -95,7 +103,7 @@ public final class PanelView implements View {
       list.focusedProperty().addListener((o, was, now) -> focused(now));
       VBox.setVgrow(list, Priority.ALWAYS);
       deleteZone = deleteZone(icons);
-      StackPane content = new StackPane(new VBox(columns(), list), overlay, deleteZone);
+      StackPane content = new StackPane(new VBox(columns(), filterBar(icons), list), overlay, deleteZone);
       VBox.setVgrow(content, Priority.ALWAYS);
 
       path = new BreadcrumbBar(panel, icons, pathEnd, this::use);
@@ -123,6 +131,11 @@ public final class PanelView implements View {
          if (n == root) return true;
       }
       return false;
+   }
+
+   /// Runs when the × of the filter bar is clicked.
+   void setOnClearFilter(Runnable action) {
+      clearFilter = action;
    }
 
    void setDrags(RowDrags drags) {
@@ -303,6 +316,34 @@ public final class PanelView implements View {
       return footer;
    }
 
+   private HBox filterBar(IconSet icons) {
+      filterCount.getStyleClass().add("filter-count");
+      filterCount.setMinWidth(Label.USE_PREF_SIZE);
+      filterText.getStyleClass().add("filter-text");
+      filterText.setMinWidth(0);
+      filterText.setMaxWidth(Double.MAX_VALUE);
+      HBox.setHgrow(filterText, Priority.ALWAYS);
+      Button clear = new Button();
+      clear.setGraphic(icons.icon("close", 12));
+      clear.getStyleClass().add("filter-clear");
+      clear.setFocusTraversable(false);
+      clear.setTooltip(new Tooltip("Clear the filter"));
+      clear.setOnAction(e -> clearFilter.run());
+      filterBar.getChildren().addAll(icons.icon("chart", 14), filterCount, filterText, clear);
+      filterBar.getStyleClass().add("filter-bar");
+      filterBar.setVisible(false);
+      filterBar.setManaged(false);
+      return filterBar;
+   }
+
+   private void filter() {
+      boolean filtered = panel.filter().isPresent();
+      filterBar.setVisible(filtered);
+      filterBar.setManaged(filtered);
+      filterCount.setText(String.format(Locale.ENGLISH, "%,d of %,d", panel.entries().size(), panel.unfilteredCount()));
+      filterText.setText(panel.filter().map(PanelFilter::description).orElse(""));
+   }
+
    private void sortBy(Sort.Key key) {
       panel.setSort(panel.sort().toggled(key));
       use();
@@ -319,6 +360,7 @@ public final class PanelView implements View {
          case ENTRIES -> entries();
          case CURSOR -> cursor();
          case MARKS -> marks();
+         case FILTER -> filter();
       }
    }
 
@@ -334,6 +376,7 @@ public final class PanelView implements View {
       syncing = true;
       items.setAll(panel.entries());
       syncing = false;
+      filter();
       fitColumns();
       updateHeaders();
    }

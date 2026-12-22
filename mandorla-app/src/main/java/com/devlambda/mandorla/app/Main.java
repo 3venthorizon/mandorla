@@ -63,6 +63,7 @@ import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -137,7 +138,7 @@ public final class Main extends Application {
       updates.ifPresent(u -> activity.getChildren().add(u.node()));
       MainView view = new MainView(workspace, registry, icons, palette, places, new FilePreviewer(source),
             new NioPropertyReader(), operations::start, prompts, () -> activity, settings,
-            about, clipboard, io, this::onUiThread);
+            about, clipboard, preferences, Clock.systemDefaultZone(), io, this::onUiThread);
 
       Scene scene = new Scene((Parent) view.node(), 1440, 900);
       session = new Session(store(options), workspace, view, commands, places, preferences, serverCommands,

@@ -59,11 +59,11 @@ Linux and Unix machines open in a panel over SFTP, the file service of SSH, and 
 - **Terminal** opens in the active folder.
 
 ### Statistics (F12)
-Designed, not built yet. The mockups are on the States page of `design/mandorla.figcraft`.
+The mockups are on the States page of `design/mandorla.figcraft`.
 
 The active panel's folder in charts that are also its filter. It is shown over the other panel, in the place of the preview and the properties, and follows the active side.
 - **Header:** the folder, how many items and bytes, **Subfolders** (off at first; it shows **Stop** while counting) and Close. Below it a **Name** box (contains, any case, `*` and `?` allowed) and an **Extensions** box (`jpg png`). F12 puts the cursor in Name; Enter or ↓ returns to the list; Esc empties the box first, then returns.
-- **One histogram per dimension,** from top to bottom: Size (0 B to 10 GB, logarithmic), Type (folders, the 8 most common extensions, the rest), Modified, Created and Accessed (by age: now, a day, a week, a month, a year, 5 years), and with subfolders Depth (0 to 5 and more). Folders on Size, and times a drive does not tell (created, on servers), have a place of their own at the start of the axis.
+- **One histogram per dimension,** from top to bottom: Size (0 B to 16 GB, logarithmic), Type (folders, the 8 most common extensions, the rest), Modified, Created and Accessed (by age: now, a day, a week, a month, a year, 5 years), and with subfolders Depth (0 to 5 and more). Folders on Size, and times a drive does not tell (created, on servers), have a place of their own at the start of the axis.
 - **Filtering:** drag along an axis to choose a range; drag it to move it and its ends to resize it; a click beside it clears it, Shift+drag adds another range. On Type and Depth a click picks a column. Dimensions combine with AND, ranges on one dimension with OR, and the boxes count too. The title of an axis shows what is chosen, with × to clear it. The ⋮⋮ before a title moves the axis up or down; the order is remembered.
 - **Every chart counts again.** Each counts what the others and the boxes let through, scaled to its own largest column, so a few files still fill it. A chart where something is chosen ignores its own choice: its columns outside the range are grey, to show what widening it would add. Each title says how many it counts. The entry at the panel's cursor is a dot on every axis.
 - **The panel while filtered** shows only what matches, with a bar below the column titles: "23 of 4,120 · "lisbon" · .jpg .png · modified 2 days – 3 weeks ago", and × to clear everything (also Mod+Shift+F12). With subfolders, it lists what matches at every level, each row with its folder, dimmed, before the name.
@@ -113,9 +113,9 @@ Both folders, sorting, hidden files, tree widths, the window, favourites, recent
 | F9 | Properties |
 | F10 | Terminal here |
 | F11 | Full screen |
-| F12 | Statistics (designed, not built yet) |
-| Mod+Shift+F12 | Clear the filter (designed, not built yet) |
-| Mod+Enter | Open the folder of the entry at the cursor, in a filtered list (designed, not built yet) |
+| F12 | Statistics |
+| Mod+Shift+F12 | Clear the filter |
+| Mod+Enter | Open the folder of the entry at the cursor, in a filtered list |
 | F1 | About |
 | Mod+Shift+C | Copy path |
 | Alt+Enter | Permissions |

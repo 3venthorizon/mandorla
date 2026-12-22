@@ -37,7 +37,7 @@ All three go when the button is let go or Esc is pressed.
 
 ## Statistics (F12)
 
-Designed, not built yet. Frames: *Statistics (F12)*, *Statistics, filtered*, *Statistics of subfolders, counting, dark* and *Statistics, a folder picked*. The charts follow d3's linked, brushable histograms (crossfiltering), drawn with JavaFX nodes and the app's tokens; there are no lines between the dimensions.
+Frames: *Statistics (F12)*, *Statistics, filtered*, *Statistics of subfolders, counting, dark* and *Statistics, a folder picked*. The charts follow d3's linked, brushable histograms (crossfiltering), drawn with JavaFX nodes and the app's tokens; there are no lines between the dimensions.
 
 - **Sheet:** over the other panel, like the properties. Header 40 with the chart icon, the folder in 13 bold, the totals in 12 `text3`, the Subfolders button (filled while on) and Close. Below it the Name box (250 wide, framed in the accent while it has the focus) and the Extensions box, both 30 high.
 - **Dimensions** share the height left evenly, one band each: the title in 11 bold `text2` with ⋮⋮ before it and the count in `text3` after it; the histogram; the axis line in `text3`; ticks 4 long with labels in 10 `text3` below it. The place for no value is 40 wide at the start.

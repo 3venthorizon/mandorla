@@ -1579,3 +1579,282 @@
 .corner {
    -fx-background-color: transparent;
 }
+
+/* ---------- statistics (F12) ---------- */
+
+.stat-name {
+   -fx-font-size: 13px;
+   -fx-font-weight: bold;
+}
+
+.statistics .icon-chart {
+   -fx-stroke: -mnd-accent;
+}
+
+.stat-toggle {
+   -fx-padding: 4 10 4 10;
+   -fx-font-size: 12px;
+   -fx-text-fill: -mnd-text2;
+   -fx-background-color: -mnd-chrome;
+   -fx-background-radius: 6;
+   -fx-cursor: hand;
+}
+
+.stat-toggle:hover {
+   -fx-text-fill: -mnd-text;
+}
+
+.stat-toggle:selected {
+   -fx-text-fill: -mnd-on-accent;
+   -fx-background-color: -mnd-accent;
+}
+
+.stat-boxes {
+   -fx-padding: 10 14 6 14;
+   -fx-spacing: 8;
+}
+
+.stat-box {
+   -fx-min-height: 30;
+   -fx-pref-height: 30;
+   -fx-background-color: -mnd-border, -mnd-win;
+   -fx-prompt-text-fill: -mnd-text3;
+}
+
+.stat-box:focused {
+   -fx-background-color: -mnd-accent, -mnd-win;
+}
+
+.stat-boxes > .stat-box:first-child {
+   -fx-min-width: 120;
+   -fx-pref-width: 250;
+}
+
+.stat-charts {
+   -fx-padding: 2 14 10 14;
+   -fx-spacing: 6;
+}
+
+.stat-chart.moving {
+   -fx-opacity: 0.7;
+}
+
+.stat-head {
+   -fx-spacing: 6;
+   -fx-min-height: 20;
+}
+
+.stat-grip {
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 10px;
+}
+
+.stat-title {
+   -fx-text-fill: -mnd-text2;
+   -fx-font-size: 11px;
+   -fx-font-weight: bold;
+}
+
+.stat-count {
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 11px;
+}
+
+.stat-range {
+   -fx-text-fill: -mnd-accent;
+   -fx-font-size: 11px;
+   -fx-font-weight: bold;
+}
+
+.stat-clear,
+.filter-clear {
+   -fx-padding: 3;
+   -fx-background-color: transparent;
+   -fx-background-radius: 5;
+   -fx-cursor: hand;
+}
+
+.stat-clear .icon,
+.filter-clear .icon {
+   -fx-stroke: -mnd-text2;
+}
+
+.stat-clear:hover,
+.filter-clear:hover {
+   -fx-background-color: -mnd-chrome;
+}
+
+.stat-plot {
+   -fx-cursor: crosshair;
+}
+
+.stat-column {
+   -fx-background-color: -mnd-accent;
+   -fx-background-radius: 3 3 0 0;
+}
+
+.stat-column:outside {
+   -fx-background-color: -mnd-text3;
+   -fx-opacity: 0.45;
+}
+
+.stat-axis,
+.stat-tick-mark {
+   -fx-background-color: -mnd-text3;
+}
+
+.stat-tick {
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 10px;
+}
+
+.stat-tick:picked {
+   -fx-text-fill: -mnd-accent;
+   -fx-font-weight: bold;
+}
+
+.stat-brush {
+   -fx-background-color: -mnd-accent, -mnd-card, -mnd-accent-soft;
+   -fx-background-insets: 0, 1.5, 1.5;
+   -fx-background-radius: 4, 3, 3;
+   -fx-opacity: 0.9;
+}
+
+.stat-handle {
+   -fx-background-color: -mnd-accent;
+   -fx-background-radius: 2;
+}
+
+.stat-dot {
+   -fx-fill: -mnd-text;
+   -fx-stroke: -mnd-card;
+   -fx-stroke-width: 1.5;
+}
+
+/* The filter in the panel. */
+.filter-bar {
+   -fx-min-height: 28;
+   -fx-pref-height: 28;
+   -fx-max-height: 28;
+   -fx-padding: 0 16 0 22;
+   -fx-spacing: 8;
+   -fx-alignment: center-left;
+   -fx-background-color: -mnd-chrome;
+   -fx-background-radius: 8;
+   -fx-background-insets: 2 12 2 12;
+}
+
+.panel-view.active .filter-bar {
+   -fx-background-color: -mnd-accent-soft;
+}
+
+.filter-bar .icon-chart {
+   -fx-stroke: -mnd-accent;
+}
+
+.filter-count {
+   -fx-text-fill: -mnd-text;
+   -fx-font-size: 12px;
+   -fx-font-weight: bold;
+}
+
+.filter-text {
+   -fx-text-fill: -mnd-text2;
+   -fx-font-size: 12px;
+}
+
+.file-row .folder-prefix {
+   -fx-text-fill: -mnd-text3;
+   -fx-font-weight: normal;
+}
+
+/* The icicle, in the place of the tree. */
+.icicle {
+   -fx-padding: 8 8 8 12;
+}
+
+.icicle-switch {
+   -fx-spacing: 2;
+   -fx-padding: 2;
+   -fx-alignment: center;
+   -fx-background-color: -mnd-chrome;
+   -fx-background-radius: 6;
+}
+
+.icicle-switch > .label {
+   -fx-padding: 2 12 2 12;
+   -fx-font-size: 11px;
+   -fx-text-fill: -mnd-text2;
+   -fx-background-radius: 5;
+   -fx-cursor: hand;
+}
+
+.icicle-switch > .label:selected {
+   -fx-text-fill: -mnd-text;
+   -fx-background-color: -mnd-card;
+}
+
+.icicle-top,
+.icicle-block,
+.icicle-files {
+   -fx-padding: 3 7 3 7;
+   -fx-background-radius: 6;
+   -fx-cursor: hand;
+}
+
+.icicle-top {
+   -fx-background-color: -mnd-accent-soft;
+   -fx-alignment: center-left;
+}
+
+.icicle-block {
+   -fx-background-color: -mnd-chrome;
+}
+
+.icicle-files {
+   -fx-background-color: -mnd-border, -mnd-card;
+   -fx-background-insets: 0, 1;
+   -fx-cursor: default;
+}
+
+.icicle-name {
+   -fx-text-fill: -mnd-text;
+   -fx-font-size: 12px;
+   -fx-font-weight: normal;
+}
+
+.icicle-top .icicle-name,
+.icicle-block:tall .icicle-name {
+   -fx-font-weight: bold;
+}
+
+.icicle-value {
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 11px;
+   -fx-font-weight: normal;
+}
+
+.icicle-block:picked {
+   -fx-background-color: -mnd-accent;
+}
+
+.icicle-block:picked .icicle-name,
+.icicle-block:picked .icicle-value {
+   -fx-text-fill: -mnd-on-accent;
+}
+
+.icicle-block:faded,
+.icicle-files:faded {
+   -fx-opacity: 0.5;
+}
+
+.icicle-without {
+   -fx-text-fill: -mnd-text3;
+   -fx-font-size: 11px;
+   -fx-font-weight: normal;
+}
+
+.panel-view.active .file-cell:selected .file-row .folder-prefix {
+   -fx-text-fill: -mnd-on-accent;
+   -fx-opacity: 0.7;
+}

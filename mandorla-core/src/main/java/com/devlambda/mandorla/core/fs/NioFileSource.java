@@ -62,7 +62,8 @@ public final class NioFileSource implements FileSource {
          boolean link = own.isSymbolicLink();
          boolean directory = link ? Files.isDirectory(path) : own.isDirectory();
          return new FileEntry(path, name, directory, link, directory ? 0 : own.size(),
-               own.lastModifiedTime().toInstant(), hidden(path, name), NioAttributeEditor.find(path));
+               own.lastModifiedTime().toInstant(), hidden(path, name), NioAttributeEditor.find(path),
+               Optional.of(own.creationTime().toInstant()), Optional.of(own.lastAccessTime().toInstant()));
       } catch (IOException e) {
          // Unreadable entries (locked system files) still appear, so the listing matches what the OS shows.
          return new FileEntry(path, name, false, false, 0, Instant.EPOCH, hidden(path, name));
