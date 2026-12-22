@@ -1591,46 +1591,10 @@
    -fx-stroke: -mnd-accent;
 }
 
-/* A radio button: a ring, filled with a dot while on. */
-.stat-toggle {
-   -fx-padding: 4 8 4 6;
-   -fx-graphic-text-gap: 7;
+.stat-switch-label {
    -fx-font-size: 12px;
    -fx-text-fill: -mnd-text2;
-   -fx-background-color: transparent;
-   -fx-background-radius: 6;
    -fx-cursor: hand;
-}
-
-.stat-toggle:hover {
-   -fx-text-fill: -mnd-text;
-   -fx-background-color: -mnd-chrome;
-}
-
-.stat-toggle:selected {
-   -fx-text-fill: -mnd-text;
-}
-
-.stat-toggle-ring {
-   -fx-min-width: 14;
-   -fx-min-height: 14;
-   -fx-max-width: 14;
-   -fx-max-height: 14;
-   -fx-background-color: -mnd-text3, -mnd-card;
-   -fx-background-insets: 0, 1.5;
-   -fx-background-radius: 7, 5.5;
-}
-
-.stat-toggle:selected .stat-toggle-ring {
-   -fx-background-color: -mnd-accent, -mnd-card;
-}
-
-.stat-toggle-dot {
-   -fx-fill: transparent;
-}
-
-.stat-toggle:selected .stat-toggle-dot {
-   -fx-fill: -mnd-accent;
 }
 
 .stat-stop {

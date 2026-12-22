@@ -52,7 +52,7 @@ public final class StatisticsView implements OppositePane.Sheet {
    private final VBox root = new VBox();
    private final Label name = new Label();
    private final Label details = new Label();
-   private final ToggleButton subfolders = new ToggleButton("Subfolders");
+   private final ToggleButton subfolders = new ToggleButton();
    private final Button stop = new Button("Stop");
    private final TextField nameBox = new TextField();
    private final TextField extensionsBox = new TextField();
@@ -89,16 +89,16 @@ public final class StatisticsView implements OppositePane.Sheet {
       details.setMinWidth(0);
       HBox.setHgrow(details, Priority.ALWAYS);
       details.setMaxWidth(Double.MAX_VALUE);
-      subfolders.getStyleClass().setAll("stat-toggle");
-      Circle dot = new Circle(3);
-      dot.getStyleClass().add("stat-toggle-dot");
-      StackPane radio = new StackPane(dot);
-      radio.getStyleClass().add("stat-toggle-ring");
-      subfolders.setGraphic(radio);
+      // The switch of the settings card.
+      subfolders.getStyleClass().setAll("settings-switch", "stat-switch");
+      subfolders.setGraphic(new Circle(8));
       subfolders.setFocusTraversable(false);
-      subfolders.setMinWidth(ToggleButton.USE_PREF_SIZE);
       subfolders.setTooltip(new Tooltip("Take in everything below the folder"));
       subfolders.setOnAction(e -> subfolders());
+      Label subfoldersLabel = new Label("Subfolders");
+      subfoldersLabel.getStyleClass().add("stat-switch-label");
+      subfoldersLabel.setMinWidth(Label.USE_PREF_SIZE);
+      subfoldersLabel.setOnMouseClicked(e -> subfolders.fire());
       stop.getStyleClass().add("stat-stop");
       stop.setFocusTraversable(false);
       stop.setMinWidth(Button.USE_PREF_SIZE);
@@ -111,7 +111,7 @@ public final class StatisticsView implements OppositePane.Sheet {
       close.setFocusTraversable(false);
       close.setTooltip(new Tooltip("Close"));
       close.setOnAction(e -> pane.toggle(this));
-      HBox header = new HBox(symbol, name, details, stop, subfolders, close);
+      HBox header = new HBox(symbol, name, details, stop, subfoldersLabel, subfolders, close);
       header.getStyleClass().add("preview-header");
 
       box(nameBox, "Name", "Names that hold this, in any case; * and ? match any text and any letter");
