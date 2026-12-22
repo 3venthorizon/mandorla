@@ -33,7 +33,7 @@ Download the file for your system from [Releases](https://github.com/3venthorizo
 | System | File | How |
 |---|---|---|
 | Windows | `.exe` | Run it. Windows may warn about an unknown publisher, because the installer is not signed: choose **More info**, then **Run anyway**. |
-| Windows, without installing | `-portable.zip` | Unpack it anywhere, for example on a USB stick, and run `Mandorla Commander.exe` in the folder. To update, replace the folder. The settings are kept in `%APPDATA%\Mandorla`, as with the installer. |
+| Windows, without installing | `-portable.zip` | Unpack it anywhere, for example on a USB stick, and run `Mandorla Commander.exe` in the folder. If Windows will not run it, because it is not signed, run `Mandorla Commander.cmd` instead: it starts the app with the Java that comes with it, which is signed. To update, replace the folder. The settings are kept in `%APPDATA%\Mandorla`, as with the installer. |
 | Debian, Ubuntu | `.deb` | `sudo apt install ./mandorla_*.deb` |
 | Fedora | `.rpm` | `sudo dnf install ./mandorla-*.rpm` |
 | Other Linux | `.tar.gz` | Unpack it and run `mandorla/bin/mandorla`. It needs GTK 3. |

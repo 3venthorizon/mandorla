@@ -20,6 +20,8 @@ final class BuildInstaller {
    private static final boolean WINDOWS = System.getProperty("os.name").startsWith("Windows");
    private static final Path DIST = Path.of("dist");
    private static final Path LICENSE = Path.of("LICENSE");
+   /// Starts the app on Windows where its unsigned launcher is refused.
+   private static final Path SCRIPT = Path.of("packaging/launch.cmd");
    private static final Path JAVAFX_LEGAL = Path.of("packaging/legal/javafx");
    private static final Path DESCRIPTORS = Path.of("packaging/modules");
    private static final Path LINUX = Path.of("packaging/linux");
@@ -55,7 +57,16 @@ final class BuildInstaller {
       List<String> common = common(NAME, version, Path.of("packaging/mandorla.ico"));
       Path image = buildImage(common, NAME);
       addLicenses(image.resolve("app"));
+      Path script = Files.copy(SCRIPT, image.resolve(NAME + ".cmd"));
       zip(image, DIST.resolve(NAME + "-" + version + "-portable.zip"));
+      // Only the zip needs the script, and the Java commands it starts: the installer is unsigned already, and once
+      // it runs, so does the launcher. Without them, the installer is as --strip-native-commands would make it.
+      Files.delete(script);
+      try (Stream<Path> commands = Files.list(image.resolve("runtime", "bin"))) {
+         for (Path command : commands.filter(c -> c.toString().endsWith(".exe")).toList()) {
+            Files.delete(command);
+         }
+      }
       fetchWix();
       describeInstaller();
       run(with(common, "--type", "exe", "--app-image", image.toString(),
@@ -143,8 +154,8 @@ final class BuildInstaller {
       run(with(common, "--type", "app-image", "--module-path", MODULES.toString(),
             "--module", "com.devlambda.mandorla.app/com.devlambda.mandorla.app.Launcher",
             "--java-options", "--enable-native-access=javafx.graphics,com.devlambda.mandorla.app",
-            "--jlink-options",
-            "--strip-native-commands --strip-debug --no-man-pages --no-header-files --compress zip-6"
+            // The script of the Windows zip starts javaw.exe; buildForWindows takes it away for the installer.
+            "--jlink-options", (WINDOWS ? "" : "--strip-native-commands ") + "--strip-debug --no-man-pages --no-header-files --compress zip-6"
                   // Bouncy Castle is signed, which a Java runtime cannot keep.
                   + " --ignore-signing-information"));
       return image;
