@@ -2,6 +2,10 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
+## 1.6.0
+
+- **Open folders from the statistics:** double-click a folder in the blocks that stand in for the folder tree, and the panel opens it, while the charts count again everything below it. What you typed in the boxes and chose on the charts stays, so you can narrow down one folder at a time. A click on the top block goes back up.
+
 ## 1.5.0
 
 - **Statistics** with F12, in the other panel like the preview: charts of the folder by size, type, the times it was modified, created and accessed, and with subfolders, how deep it lies. Drag along a chart to keep only what lies in that range; the panel then lists only those files, and every other chart counts again what is left. Shift+drag adds a range, a click beside the ranges clears them, and on Type a click picks a type. Drag the ⋮⋮ before a chart to move it up or down.

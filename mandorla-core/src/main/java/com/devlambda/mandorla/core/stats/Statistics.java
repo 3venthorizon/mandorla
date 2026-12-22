@@ -51,6 +51,8 @@ public final class Statistics {
    private Progress progress;
    private List<FileEntry> surveyed = List.of();
    private List<FileEntry> growing;
+   /// Set while a folder opened from the statistics loads: it keeps the choices and takes in all below it.
+   private boolean carrying;
    /// Whether the walk is the first of the folder, whose charts fill in as it goes. Later walks keep what the
    /// last one found until they are done.
    private boolean filling;
@@ -59,7 +61,6 @@ public final class Statistics {
    private String extensions = "";
    private final Map<String, Set<Integer>> picks = new HashMap<>();
    private final Set<Path> folders = new LinkedHashSet<>();
-   private Path zoom;
    private boolean bySize = true;
    private List<String> order = ORDER;
 
@@ -108,7 +109,6 @@ public final class Statistics {
       if (next == deep || location == null) return;
       deep = next;
       if (deep) {
-         zoom = location;
          resurvey();
          return;
       }
@@ -212,16 +212,19 @@ public final class Statistics {
       recount(true);
    }
 
-   /// The folder at the top of the icicle.
-   public Path zoom() {
-      return zoom == null ? location : zoom;
+   /// Opens `folder` in the panel and counts again all below it, keeping the boxes and the picks of the charts.
+   /// The folders picked are dropped.
+   public void open(Path folder) {
+      if (location == null || folder.equals(location)) return;
+      carrying = true;
+      panel.navigate(folder);
    }
 
-   /// `folder` must lie in the panel's folder; else the icicle shows the panel's folder.
-   public void zoomTo(Path folder) {
-      zoom = folder != null && location != null && folder.startsWith(location) ? folder : location;
-      icicle = null;
-      fire();
+   /// Opens the folder above in the same way, with the panel's cursor on the folder it came from.
+   public void openParent() {
+      if (location == null || location.getParent() == null) return;
+      carrying = true;
+      panel.up();
    }
 
    public boolean bySize() {
@@ -238,7 +241,7 @@ public final class Statistics {
    /// Of the folders below the panel's folder, while subfolders are taken in.
    public Optional<Icicle> icicle() {
       if (!deep || location == null) return Optional.empty();
-      if (icicle == null) icicle = Icicle.of(zoom(), forIcicle, baseFolders, bySize);
+      if (icicle == null) icicle = Icicle.of(location, forIcicle, baseFolders, bySize);
       return Optional.of(icicle);
    }
 
@@ -307,10 +310,16 @@ public final class Statistics {
          // The panel dropped the filter when it left the folder.
          location = now;
          cancelSurvey();
-         deep = false;
          surveyed = List.of();
          progress = null;
-         zoom = null;
+         folders.clear();
+         if (carrying) {
+            carrying = false;
+            deep = true;
+            resurvey();
+            return;
+         }
+         deep = false;
          name = "";
          extensions = "";
          picks.clear();

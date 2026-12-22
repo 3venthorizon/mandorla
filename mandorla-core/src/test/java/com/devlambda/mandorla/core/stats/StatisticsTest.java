@@ -183,14 +183,30 @@ class StatisticsTest {
    }
 
    @Test
-   void zoomingShowsTheFolderAtTheTop() {
-      file("/p/a/b/c.bin", 10);
+   void openingAFolderFromTheStatisticsKeepsTheChoicesAndTakesInAllBelowIt() {
+      file("/p/a/b/c.jpg", 10);
+      file("/p/a/d.jpg", 10);
+      file("/p/a/e.txt", 10);
+      file("/p/f.jpg", 10);
       open("/p");
       statistics.setDeep(true);
-      statistics.zoomTo(path("/p/a"));
+      statistics.setExtensions("jpg");
+      statistics.setFolders(Set.of(path("/p/a")));
+      statistics.open(path("/p/a"));
+      assertEquals(path("/p/a"), panel.location());
+      assertTrue(statistics.deep());
+      assertEquals("jpg", statistics.extensions());
+      assertTrue(statistics.folders().isEmpty());
+      assertEquals(List.of("c.jpg", "d.jpg"), names());
       assertEquals("a", statistics.icicle().orElseThrow().root().name());
-      statistics.zoomTo(path("/elsewhere"));
-      assertEquals("p", statistics.icicle().orElseThrow().root().name());
+      statistics.openParent();
+      assertEquals(path("/p"), panel.location());
+      assertTrue(statistics.deep());
+      assertEquals(List.of("c.jpg", "d.jpg", "f.jpg"), names());
+      // Other ways out of the folder still start afresh.
+      panel.navigate(path("/p/a"));
+      assertFalse(statistics.deep());
+      assertEquals("", statistics.extensions());
    }
 
    @Test

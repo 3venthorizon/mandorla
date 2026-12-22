@@ -24,7 +24,8 @@ import java.util.Set;
 /// The folders below the panel's folder as an icicle, as in d3's partition, in the place of the folder tree while
 /// the statistics take in subfolders: the folder on top, and two levels of folders below it in two columns, each
 /// as high as its share of what the charts keep. A click picks a folder, which filters the panel to what it holds;
-/// a double click zooms in, a click on the top block zooms out.
+/// a double click opens it in the panel, and a click on the top block opens the folder above. Either way the
+/// statistics count again what is below, keeping the boxes and the picks of the charts.
 final class IcicleView implements View {
 
    private static final PseudoClass PICKED = PseudoClass.getPseudoClass("picked");
@@ -91,9 +92,11 @@ final class IcicleView implements View {
       Block root = icicle.root();
       Set<Path> picked = statistics.folders();
       top = block(root.name(), value(root.value(size), size), "icicle-top");
-      top.setOnMouseClicked(e -> zoomOut());
-      if (!root.path().equals(statistics.panel().location())) {
-         Tooltip.install(top, new Tooltip("Click to go back to " + root.path().getParent().getFileName()));
+      Path parent = root.path().getParent();
+      if (parent != null) {
+         top.setOnMouseClicked(e -> statistics.openParent());
+         String above = parent.getFileName() == null ? parent.toString() : parent.getFileName().toString();
+         Tooltip.install(top, new Tooltip("Click to open " + above));
       }
       nodes.add(top);
       long total = root.value(size);
@@ -171,7 +174,7 @@ final class IcicleView implements View {
    private void clicked(Path folder, MouseEvent event) {
       if (event.getButton() != MouseButton.PRIMARY) return;
       if (event.getClickCount() == 2) {
-         statistics.zoomTo(folder);
+         statistics.open(folder);
          return;
       }
       Set<Path> picked = new HashSet<>(statistics.folders());
@@ -181,11 +184,6 @@ final class IcicleView implements View {
          picked = picked.equals(Set.of(folder)) ? Set.of() : Set.of(folder);
       }
       statistics.setFolders(picked);
-   }
-
-   private void zoomOut() {
-      Path zoom = statistics.zoom();
-      if (zoom != null && !zoom.equals(statistics.panel().location())) statistics.zoomTo(zoom.getParent());
    }
 
    /// `block` is null for the files of a folder, of which there are `files`.
