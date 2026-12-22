@@ -76,6 +76,7 @@ const ICON = {
    clock: 'M12 4 C16.4 4 20 7.6 20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 C4 7.6 7.6 4 12 4 Z M12 8 L12 12 L15 14',
    warning: 'M12 4 L21 20 L3 20 Z M12 10 L12 14.5 M12 17 L12 17.2',
    properties: 'M9 6 L20 6 M9 12 L20 12 M9 18 L20 18 M4.5 6 L5 6 M4.5 12 L5 12 M4.5 18 L5 18',
+   chart: 'M4 20 L20 20 M7 16 L7 11 M12 16 L12 5 M17 16 L17 9',
    minimize: 'M6 12 L18 12',
    maximize: 'M6 6 L18 6 L18 18 L6 18 Z',
    fullScreen: 'M14 10 L20 4 M15 4 L20 4 L20 9 M10 10 L4 4 M9 4 L4 4 L4 9 M14 14 L20 20 M20 15 L20 20 L15 20 '
@@ -181,9 +182,9 @@ const WORK_Y = TOP, WORK_H = H - TOP - BOTTOM;
 const PANEL_W = (W - 2 * TREE_W - BAR_W - 6 * GAP) / 2;
 const FRAME = 3; // the active frame width, ALWAYS reserved on every panel
 const SETTINGS_X = W - 218;
-const ROW_H = 30, HEAD_H = 46, COLS_H = 28, FOOT_H = 40;
+const ROW_H = 30, HEAD_H = 46, COLS_H = 28, FOOT_H = 40, FILTER_H = 28;
 
-function panel(T, data, active, x, preview, sheet) {
+function panel(T, data, active, x, preview, sheet, stats) {
    const inner = PANEL_W - 2 * FRAME;
    const kids = [];
 
@@ -207,6 +208,8 @@ function panel(T, data, active, x, preview, sheet) {
       kids.push(...previewOf(T, preview, inner));
    } else if (sheet) {
       kids.push(...propertiesOf(T, sheet, inner));
+   } else if (stats) {
+      kids.push(...statisticsOf(T, stats, inner));
    } else {
       kids.push(...list(T, data, active, inner));
    }
@@ -237,10 +240,15 @@ function list(T, data, active, inner) {
    }
    kids.push({ type: 'rectangle', name: 'rule', x: FRAME + 12, y: colY + COLS_H - 1, width: inner - 24, height: 1,
       props: { fill: T.border } });
+   if (data.filter) {
+      kids.push(filterBar(T, data.filter, active, inner, colY + COLS_H + 3));
+   }
+   const rowsY = colY + COLS_H + 4 + (data.filter ? FILTER_H + 2 : 0);
+   const fits = Math.floor((WORK_H - FRAME - FOOT_H - rowsY) / ROW_H);
 
    // rows
-   data.rows.forEach((r, i) => {
-      const y = colY + COLS_H + 4 + i * ROW_H;
+   data.rows.slice(0, fits).forEach((r, i) => {
+      const y = rowsY + i * ROW_H;
       const isCursor = i === data.cursor;
       const isMarked = data.marked.includes(i);
       const onCursor = isCursor && active;
@@ -252,7 +260,12 @@ function list(T, data, active, inner) {
       rk.push(r[0] === 'd'
          ? icon('folder', 18, onCursor ? T.onAccent : T.folder, 23, 5, { filled: true })
          : icon('file', 18, onCursor ? T.onAccent : T.text3, 23, 5));
-      rk.push(text(r[1], 51, 5, T, { color: nameColor, weight: isMarked || onCursor ? 600 : 400 }));
+      const name = text(r[1], 0, 0, T, { color: nameColor, weight: isMarked || onCursor ? 600 : 400 });
+      // From a subfolder: its folder, relative to the panel's, dimmed before the name.
+      rk.push(r[5]
+         ? { type: 'frame', name: 'name', x: 51, y: 5, height: 18, props: { fill: 'none', layout: 'horizontal',
+            sizingH: 'hug' }, children: [text(r[5], 0, 0, T, { color: onCursor ? T.onAccent : T.text3 }), name] }
+         : { ...name, x: 51, y: 5 });
       rk.push(text(r[2], sizeX - FRAME - 6, 6, T, { size: 12, color: metaColor, width: 70, align: 'right' }));
       rk.push(text(r[3], dateX - FRAME - 6, 6, T, { size: 12, color: metaColor, width: 80, align: 'right' }));
       if (unix) {
@@ -340,6 +353,273 @@ function propertiesOf(T, sheet, inner) {
    return kids;
 }
 
+// Below the column titles while the list is filtered: how much of it is shown, by what, and a way out.
+function filterBar(T, filter, active, inner, y) {
+   return {
+      type: 'frame', name: 'filter bar', x: FRAME + 6, y: y, width: inner - 12, height: FILTER_H,
+      props: { fill: active ? T.accentSoft : T.chrome, cornerRadius: 8 },
+      children: [
+         icon('chart', 14, active ? T.accent : T.text3, 10, 6),
+         { type: 'frame', name: 'what', x: 32, y: 5, height: 18, props: { fill: 'none', layout: 'horizontal', gap: 8,
+            sizingH: 'hug' }, children: [text(filter.count, 0, 0, T, { size: 12, weight: 600 }),
+            text(filter.by, 0, 0, T, { size: 12, color: T.text2 })] },
+         icon('close', 12, T.text2, inner - 36, 8),
+      ],
+   };
+}
+
+// What F12 shows in place of the list in the opposite panel: the active panel's folder as linked histograms,
+// with the boxes for name and extensions above. Brushes and boxes filter the active panel.
+function statisticsOf(T, s, inner) {
+   const y0 = FRAME + HEAD_H;
+   const chip = (str, ico, x, y, on) => ({ type: 'frame', name: 'button/' + str, x: x, y: y, height: 24,
+      props: { fill: on ? T.accent : T.chrome, cornerRadius: 8, layout: 'horizontal', gap: 5, crossAlign: 'center',
+         padding: [0, 8, 0, 8], sizingH: 'hug' },
+      children: [icon(ico, 13, on ? T.onAccent : T.text2, 0, 0), text(str, 0, 0, T, { size: 12,
+         color: on ? T.onAccent : T.text2 })] });
+   const field = (str, hint, x, width, focused) => ({ type: 'frame', name: 'field/' + hint, x: x, y: y0 + 50,
+      width: width, height: 30, props: { fill: T.win, cornerRadius: 8, stroke: focused ? T.accent : 'none',
+         strokeWeight: 1.5, strokeAlign: 'inside' },
+      children: [icon('search', 14, T.text3, 9, 8), text(str || hint, 30, 6, T, { color: str ? T.text : T.text3 })] });
+   const kids = [
+      icon('chart', 18, T.text2, 28, y0 + 11),
+      text(s.name, 57, y0 + 10, T, { weight: 600 }),
+      text(s.detail, inner - 336, y0 + 11, T, { size: 12, color: T.text3, width: 180, align: 'right' }),
+      s.counting
+         ? chip('Stop', 'close', inner - 148, y0 + 8, false)
+         : chip('Subfolders', 'folder', inner - 148, y0 + 8, s.subfolders),
+      icon('close', 14, T.text3, inner - 38, y0 + 13),
+      { type: 'rectangle', name: 'rule', x: FRAME + 12, y: y0 + 39, width: inner - 24, height: 1,
+         props: { fill: T.border } },
+      field(s.query, 'Name', 17, 250, true),
+      field(s.extensions, 'Extensions', 275, inner - 17 - 275, false),
+   ];
+   kids.push(...histograms(T, s, inner, y0 + 92, WORK_H - FRAME - FOOT_H - 4));
+   return kids;
+}
+
+// ---- linked histograms (crossfiltering): one histogram per dimension, stacked top to bottom. A brush on one keeps
+// the entries in its range; the brushes of all dimensions and the boxes must agree (AND). Each histogram is counted
+// again from what the others let through and scaled to its own largest column. A brushed one ignores its own brush,
+// so that it shows what could be brushed: columns inside the brush in the accent, outside in grey.
+const LOG_SIZE = 10; // 1 B … 10 GB
+const AGE_MAX = Math.log10(5 * 8760 + 1); // in hours: now … 5 years
+const SIZE_TICKS = [['0 B', 1], ['1 KB', 1e3], ['1 MB', 1e6], ['1 GB', 1e9]];
+const AGE_TICKS = [['5 y', 43800], ['1 y', 8760], ['1 mo', 720], ['1 wk', 168], ['1 d', 24], ['now', 0]];
+const DEPTHS = ['0', '1', '2', '3', '4', '≥ 5'];
+const SLOT = 40; // the place at the start of an axis for no value: folders on Size, times not known
+const BINS = 22;
+
+function axesOf(s) {
+   const axes = [
+      { key: 'size', label: 'Size', kind: 'size', none: '–', ticks: SIZE_TICKS },
+      { key: 'type', label: 'Type', kind: 'category', values: s.types },
+      { key: 'modified', label: 'Modified', kind: 'age', none: '?', ticks: AGE_TICKS },
+      { key: 'created', label: 'Created', kind: 'age', none: '?', ticks: AGE_TICKS },
+      { key: 'accessed', label: 'Accessed', kind: 'age', none: '?', ticks: AGE_TICKS },
+   ];
+   if (s.subfolders) {
+      axes.push({ key: 'depth', label: 'Depth', kind: 'category', values: DEPTHS });
+   }
+   return axes;
+}
+
+// Where `value` lies on axis `a`, which runs from x0 to x1.
+function position(a, value, x0, x1) {
+   if (a.kind === 'category') {
+      const v = typeof value === 'number' ? DEPTHS[Math.min(value, 5)] : value;
+      return x0 + (x1 - x0) * (a.values.indexOf(v) + 0.5) / a.values.length;
+   }
+   if (value === null) {
+      return x0 + SLOT / 2 - 4;
+   }
+   const from = x0 + SLOT;
+   const t = a.kind === 'size'
+      ? Math.log10(Math.max(value, 1)) / LOG_SIZE
+      : 1 - Math.log10(value + 1) / AGE_MAX;
+   return from + (x1 - from) * Math.min(1, Math.max(0, t));
+}
+
+// A brush is [from, to, label]: values of the axis, so points of a category axis.
+function inBrush(a, brush, value) {
+   if (a.kind !== 'category' && value === null) {
+      return false;
+   }
+   const [p, q] = [position(a, brush[0], 0, 1000), position(a, brush[1], 0, 1000)].sort((m, n) => m - n);
+   const at = position(a, value, 0, 1000);
+   return at >= p - 0.5 && at <= q + 0.5;
+}
+
+function histograms(T, s, inner, top, bottom) {
+   const axes = axesOf(s);
+   const x0 = 22, x1 = inner - 22;
+   const band = (bottom - top) / axes.length;
+   // What the boxes and the brushes of all axes but `except` let through.
+   const passing = (except) => s.records.filter((r) => r.named && axes.every((a) => a.key === except
+      || !s.brushes[a.key] || inBrush(a, s.brushes[a.key], r[a.key])));
+   const cursor = s.records.find((r) => r.cursor);
+   const kids = [];
+   axes.forEach((a, i) => {
+      const bandTop = Math.round(top + i * band);
+      const y = Math.round(bandTop + band - 24);
+      kids.push(...axis(T, a, s.brushes[a.key], passing(a.key), cursor, bandTop, y, x0, x1, inner, s.sampled || 1));
+   });
+   return kids;
+}
+
+// One dimension: its title (with the handle to move it), its histogram, the axis line, ticks and the brush.
+// `sampled`: how many entries each record of the mockup stands for.
+function axis(T, a, brush, records, cursor, top, y, x0, x1, inner, sampled) {
+   const kids = [];
+   kids.push(text('⋮⋮', 15, top, T, { size: 11, color: T.text3 }));
+   kids.push(text(a.label, 31, top, T, { size: 11, weight: 600, color: T.text2 }));
+   kids.push(text(Math.round(records.length * sampled).toLocaleString('en-US'), 31 + a.label.length * 6.6 + 6, top, T,
+      { size: 11, color: T.text3 }));
+
+   const histTop = top + 22, histH = y - 2 - histTop;
+   const step = (x1 - x0 - SLOT) / BINS;
+   const slotOf = (r) => {
+      if (a.kind === 'category') {
+         return 'c' + a.values.indexOf(typeof r[a.key] === 'number' ? DEPTHS[Math.min(r[a.key], 5)] : r[a.key]);
+      }
+      if (r[a.key] === null) {
+         return 'none';
+      }
+      return 'b' + Math.min(BINS - 1, Math.floor((position(a, r[a.key], x0, x1) - x0 - SLOT) / step));
+   };
+   const counts = new Map();
+   records.forEach((r) => counts.set(slotOf(r), (counts.get(slotOf(r)) || 0) + 1));
+   const max = Math.max(1, ...counts.values());
+   const catW = Math.min(30, (x1 - x0) / (a.values || []).length - 8);
+   counts.forEach((count, slot) => {
+      const h = Math.max(2, Math.round(histH * count / max));
+      let x, w, centre;
+      if (slot === 'none') {
+         x = x0;
+         w = SLOT - 10;
+         centre = null;
+      } else if (slot[0] === 'c') {
+         centre = a.values[Number(slot.slice(1))];
+         x = position(a, centre, x0, x1) - catW / 2;
+         w = catW;
+      } else {
+         x = x0 + SLOT + Number(slot.slice(1)) * step + 1;
+         w = step - 2;
+         centre = null;
+      }
+      let inside = true;
+      if (brush && slot === 'none') {
+         inside = false;
+      } else if (brush) {
+         inside = a.kind === 'category' ? inBrush(a, brush, centre) : inRange(x + w / 2, a, brush, x0, x1);
+      }
+      kids.push({ type: 'rectangle', name: 'column', x: x, y: y - 1 - h, width: w, height: h,
+         props: { fill: inside ? T.accent : T.text3, opacity: inside ? 1 : 0.45, cornerRadius: [3, 3, 0, 0] } });
+   });
+
+   kids.push({ type: 'rectangle', name: 'axis', x: x0, y: y, width: x1 - x0, height: 1, props: { fill: T.text3 } });
+   const tick = (label, x, o = {}) => {
+      kids.push({ type: 'rectangle', name: 'tick', x: x, y: y, width: 1, height: 4, props: { fill: T.text3 } });
+      kids.push(text(label, x - label.length * 2.8, y + 6, T, { size: 10, color: o.color || T.text3,
+         weight: o.weight || 400 }));
+   };
+   if (a.kind === 'category') {
+      a.values.forEach((v) => tick(v, position(a, v, x0, x1),
+         brush && inBrush(a, brush, v) ? { color: T.accent, weight: 600 } : {}));
+   } else {
+      tick(a.none, position(a, null, x0, x1));
+      a.ticks.forEach(([label, value]) => tick(label, position(a, value, x0, x1)));
+   }
+   if (cursor) {
+      // The entry at the panel's cursor, followed as the cursor moves.
+      kids.push({ type: 'ellipse', name: 'cursor', x: position(a, cursor[a.key], x0, x1) - 4, y: y - 3.5, width: 8,
+         height: 8, props: { fill: T.text, stroke: T.card, strokeWeight: 1.5 } });
+   }
+
+   if (brush) {
+      const ends = [position(a, brush[0], x0, x1), position(a, brush[1], x0, x1)].sort((p, q) => p - q);
+      const pad = a.kind === 'category' ? (x1 - x0) / a.values.length / 2 : 0;
+      const bx = ends[0] - pad, bw = ends[1] - ends[0] + 2 * pad;
+      kids.push({ type: 'rectangle', name: 'brush', x: bx, y: histTop - 4, width: bw, height: y - histTop + 8,
+         props: { fill: T.accent, opacity: 0.12, cornerRadius: 4 } });
+      kids.push({ type: 'rectangle', name: 'brush frame', x: bx, y: histTop - 4, width: bw, height: y - histTop + 8,
+         props: { fill: 'none', stroke: T.accent, strokeWeight: 1.5, strokeAlign: 'inside', cornerRadius: 4 } });
+      const hy = histTop - 4 + (y - histTop + 8) / 2 - 8;
+      [bx - 2, bx + bw - 2].forEach((hx) => kids.push({ type: 'rectangle', name: 'handle', x: hx, y: hy,
+         width: 4, height: 16, props: { fill: T.accent, cornerRadius: 2 } }));
+      kids.push(text(brush[2], inner - 40 - brush[2].length * 6.6, top, T, { size: 11, weight: 600,
+         color: T.accent }));
+      kids.push(icon('close', 11, T.text2, inner - 33, top + 2));
+   }
+   return kids;
+}
+
+function inRange(x, a, brush, x0, x1) {
+   const [p, q] = [position(a, brush[0], x0, x1), position(a, brush[1], x0, x1)].sort((m, n) => m - n);
+   return x >= p && x <= q;
+}
+
+// In place of the tree of the active side while F12 looks into subfolders: its folders as an icicle (d3.partition),
+// sized by what the other dimensions keep, siblings largest first. On top the panel's folder (a click zooms out),
+// below it two levels. A click on a folder picks it, which filters to what it holds; a double click zooms into it. It
+// ignores its own pick, so the other folders stay, faded. A folder's own files are one box, outlined.
+function icicle(T, data, x) {
+   const seg = (label, i) => ({ type: 'frame', name: 'by/' + label, x: 8 + i * 64, y: 6, width: 62, height: 22,
+      props: { fill: data.by === label ? T.card : 'none', cornerRadius: 6 },
+      children: [text(label, 0, 3, T, { size: 11, color: data.by === label ? T.text : T.text3,
+         weight: data.by === label ? 600 : 400, width: 62, align: 'center' })] });
+   const kids = [
+      { type: 'rectangle', name: 'by', x: 6, y: 4, width: 132, height: 26, props: { fill: T.chrome, cornerRadius: 8 } },
+      seg('Size', 0), seg('Items', 1),
+   ];
+   const top = 38, bottom = WORK_H - 8 - (data.note ? 22 : 0), colW = (TREE_W - 4) / 2;
+   kids.push(block(T, data, 0, top, TREE_W, 36, { root: true }));
+   const areaTop = top + 40, areaH = bottom - areaTop;
+   let y = areaTop;
+   data.children.forEach((c) => {
+      const h = areaH * c.value / data.value;
+      const o = { picked: data.picked === c.name, faded: Boolean(data.picked) && data.picked !== c.name };
+      kids.push(block(T, c, 0, y, colW, h - 2, { ...o, files: c.files }));
+      let cy = y;
+      (c.children || []).forEach((g) => {
+         const gh = h * g.value / c.value;
+         kids.push(block(T, g, colW + 4, cy, colW, gh - 2, { ...o, files: g.files }));
+         cy += gh;
+      });
+      y += h;
+   });
+   if (data.note) {
+      kids.push(text(data.note, 8, bottom + 4, T, { size: 11, color: T.text3 }));
+   }
+   return { type: 'frame', name: 'icicle', x: x, y: WORK_Y, width: TREE_W, height: WORK_H, props: { fill: 'none' },
+      children: kids };
+}
+
+function block(T, n, x, y, w, h, o) {
+   let fill = o.root ? T.accentSoft : T.chrome, fg = T.text, fg2 = T.text3;
+   if (o.files) {
+      fill = T.card;
+      fg = T.text2;
+   }
+   if (o.picked) {
+      fill = T.accent;
+      fg = T.onAccent;
+      fg2 = T.onAccent;
+   }
+   const kids = [];
+   if (h >= 15) {
+      kids.push(text(n.name, 8, h >= 34 ? 4 : Math.max(0, (h - 17) / 2), T, { size: 12,
+         weight: h >= 34 && !o.files ? 600 : 400, color: fg }));
+   }
+   if (h >= 34) {
+      kids.push(text(n.label, 8, 20, T, { size: 11, color: fg2 }));
+   }
+   return { type: 'frame', name: 'folder/' + n.name, x: x, y: y, width: w, height: Math.max(1, h),
+      props: { fill: fill, cornerRadius: Math.min(6, h / 2), opacity: o.faded ? 0.5 : 1, clip: true,
+         stroke: o.files && !o.picked ? T.border : 'none', strokeWeight: 1, strokeAlign: 'inside' },
+      children: kids };
+}
+
 function footer(T, data, active, inner) {
    const kids = [];
    // footer: marked summary + free-space bar
@@ -391,7 +671,7 @@ function tree(T, items, activeSide, x) {
 }
 
 // `remote`: the active panel shows a server, where files cannot be edited and no terminal opens.
-function toolbar(T, leftActive, x, viewing, remote, inspecting) {
+function toolbar(T, leftActive, x, viewing, remote, inspecting, surveying) {
    const dir = leftActive ? 'arrowRight' : 'arrowLeft';
    const btn = (name, ico, o = {}) => {
       const size = o.tall ? 56 : 40;
@@ -417,6 +697,7 @@ function toolbar(T, leftActive, x, viewing, remote, inspecting) {
       sep(),
       btn('view', 'eye', viewing ? { bg: T.accent, fg: T.onAccent } : {}),
       btn('properties', 'properties', inspecting ? { bg: T.accent, fg: T.onAccent } : {}),
+      btn('statistics', 'chart', surveying ? { bg: T.accent, fg: T.onAccent } : {}),
       btn('edit', 'edit', { off: remote }), btn('terminal', 'terminal', { off: remote }),
    ];
    return {
@@ -652,10 +933,12 @@ function windowFrame(T, name, px, py, o = {}) {
    return {
       type: 'frame', name: name, x: px, y: py, width: W, height: H, props: { fill: T.win, clip: true },
       children: [
-         topbar(T, o.searching), tree(T, o.leftTree || LEFT_TREE, left, GAP),
+         topbar(T, o.searching),
+         o.icicle ? icicle(T, o.icicle, GAP) : tree(T, o.leftTree || LEFT_TREE, left, GAP),
          panel(T, { ...LEFT, ...o.left }, left, PANEL_LEFT_X),
-         toolbar(T, left, barX, Boolean(o.preview), Boolean(o.left && o.left.remote), Boolean(o.properties)),
-         panel(T, { ...RIGHT, ...o.right }, !left, PANEL_RIGHT_X, o.preview, o.properties),
+         toolbar(T, left, barX, Boolean(o.preview), Boolean(o.left && o.left.remote), Boolean(o.properties),
+            Boolean(o.stats)),
+         panel(T, { ...RIGHT, ...o.right }, !left, PANEL_RIGHT_X, o.preview, o.properties, o.stats),
          tree(T, RIGHT_TREE, !left, PANEL_RIGHT_X + PANEL_W + GAP),
          statusbar(T, o), ...(o.overlay || []),
       ],
@@ -663,6 +946,162 @@ function windowFrame(T, name, px, py, o = {}) {
 }
 
 const MARKED = { marked: [6, 7, 8], cursor: 8, footer: '3 marked · 3.6 MB' };
+
+// Entries for the statistics: [type, size or null, and ages in hours of modified, created and accessed, null where
+// not known, and the depth below the panel's folder]. "Today" is Dec 14, at five in the afternoon.
+function random(seed) {
+   return () => {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+   };
+}
+const logUniform = (r, lo, hi) => Math.exp(Math.log(lo) + r() * (Math.log(hi) - Math.log(lo)));
+function weighted(r, weights) {
+   let t = r() * weights.reduce((sum, w) => sum + w[1], 0);
+   for (const [value, weight] of weights) {
+      t -= weight;
+      if (t <= 0) {
+         return value;
+      }
+   }
+   return weights[0][0];
+}
+const SIZE_RANGE = { '.jpg': [2e6, 6e6], '.png': [5e4, 2e6], '.pdf': [1e5, 5e6], '.docx': [2e4, 5e5],
+   '.txt': [500, 2e4], '.mp4': [5e7, 2e9], '.zip': [1e6, 1e9], '.xlsx': [1e4, 2e5], '.js': [500, 1e5],
+   '.java': [500, 3e4], '.class': [500, 2e4], '.json': [100, 1e5], '.md': [200, 2e4], 'No ext': [100, 1e6],
+   Other: [1e3, 1e8], '.o': [1e3, 1e6], '.rlib': [1e4, 5e6], '.d': [200, 5e3], '.rs': [500, 5e4],
+   '.toml': [200, 3e3] };
+function randomEntries(seed, count, types, o = {}) {
+   const r = random(seed);
+   return Array.from({ length: count }, () => {
+      const type = weighted(r, types);
+      const folder = type === 'Folders';
+      const modified = logUniform(r, 1, 43000);
+      return { type: type, size: folder ? null : logUniform(r, ...SIZE_RANGE[type]), modified: modified,
+         created: r() < 0.08 ? null : Math.min(43000, modified * logUniform(r, 1, 20)),
+         accessed: r() < 0.05 ? null : modified * logUniform(r, 0.02, 1),
+         depth: Math.max(0, Math.floor(logUniform(r, 1, 7)) - (folder ? 1 : 0)), named: o.named === true };
+   });
+}
+const ageOf = (date) => {
+   const [month, day] = date.split(' ');
+   const days = { Oct: 31 - day + 44, Nov: 30 - day + 14, Dec: 14 - day }[month];
+   return days === 0 ? 5 : days * 24 + 8;
+};
+const bytesOf = (size) => {
+   const m = /([\d.]+) (B|KB|MB|GB)/.exec(size);
+   return m === null ? null : Number(m[1]) * { B: 1, KB: 1e3, MB: 1e6, GB: 1e9 }[m[2]];
+};
+// The rows of a panel as entries: created a while before they were last changed, read since.
+const entriesOf = (rows, cursor) => rows.map((row, i) => ({
+   type: row[0] === 'd' ? 'Folders' : row[1].slice(row[1].lastIndexOf('.')), size: row[0] === 'd' ? null
+      : bytesOf(row[2]), modified: ageOf(row[3]), created: ageOf(row[3]) * (1.1 + (i * 37 % 10) / 3),
+   accessed: ageOf(row[3]) * (0.1 + (i * 13 % 7) / 10), depth: row[5] ? row[5].split('/').length - 1 : 0,
+   named: true, cursor: i === cursor }));
+
+// F12 on the Projects folder of LEFT, without subfolders: its 11 entries, nothing filtered.
+const STATS_PROJECTS = { name: 'Projects', detail: '11 items · 90 MB', subfolders: false, query: '', extensions: '',
+   types: ['Folders', '.exe', '.pdf', '.png', '.xlsx', '.md', '.txt'], brushes: {},
+   records: entriesOf(LEFT.rows, LEFT.cursor) };
+
+// D:\Backup\2026 with its subfolders, filtered: "lisbon", .jpg or .png, modified 2 days to 3 weeks ago.
+const LISBON_ROWS = [
+   ...Array.from({ length: 19 }, (_, i) => ['f', 'lisbon-' + String(i + 1).padStart(3, '0') + '.jpg',
+      (3.4 + (i * 7 % 9) / 10).toFixed(1) + ' MB',
+      'Dec ' + String(i < 14 ? 3 + Math.floor(i / 4) : 8 + i - 14).padStart(2, '0'), '', 'photos/']),
+   ['f', 'lisbon-map.png', '640 KB', 'Dec 10', '', 'december/'], ['f', 'lisbon-route.png', '1.4 MB', 'Dec 10', '',
+      'december/'], ['f', 'lisbon-ticket.png', '180 KB', 'Dec 11', '', 'december/'],
+   ['f', 'lisbon-wifi.png', '1.1 MB', 'Dec 12', '', 'december/'],
+];
+const LISBON = { crumbs: ['D:', 'Backup'], here: '2026', rows: LISBON_ROWS, cursor: 2, marked: [], favourite: false,
+   footer: '23 items', free: '1.4 TB free', used: 0.31,
+   filter: { count: '23 of 4,120', by: '"lisbon" · .jpg .png · modified 2 days – 3 weeks ago' } };
+// Also named lisbon, but kept out by a brush: other types, or modified longer ago.
+const LISBON_OTHERS = [
+   ['.mp4', 3.2e8, 200], ['.mp4', 6.1e8, 210], ['.mp4', 1.4e8, 330], ['.pdf', 4.1e5, 300], ['.txt', 2e3, 100],
+   ['.txt', 900, 120], ['.jpg', 3.6e6, 2100], ['.jpg', 4.2e6, 2300], ['.jpg', 3.1e6, 2400], ['.jpg', 3.9e6, 8000],
+   ['.png', 7e5, 4500], ['.jpg', 3.3e6, 9100],
+].map(([type, size, modified]) => ({ type: type, size: size, modified: modified, created: modified * 1.05,
+   accessed: Math.min(modified, 400), depth: modified > 1000 ? 2 : 1, named: true }));
+const BACKUP_TYPES = [['Folders', 5], ['.jpg', 44], ['.png', 10], ['.pdf', 9], ['.docx', 7], ['.txt', 5], ['.mp4', 3],
+   ['.zip', 2], ['.xlsx', 2], ['Other', 13]];
+const STATS_LISBON = { name: '2026', detail: '4,120 items · 38.6 GB', subfolders: true, query: 'lisbon',
+   extensions: '', types: BACKUP_TYPES.map((t) => t[0]),
+   brushes: { type: ['.jpg', '.png', '.jpg .png'], modified: [504, 48, '2 days – 3 weeks ago'] },
+   records: [...randomEntries(7, 190, BACKUP_TYPES), ...entriesOf(LISBON_ROWS, 2), ...LISBON_OTHERS] };
+
+// The Projects folder with its subfolders, still being counted.
+const DEEP = { rows: [
+   ['d', 'archive', '', 'Nov 02'], ['d', 'docs', '', 'Dec 14', '', 'mandorla/'], ['d', 'kwanzar', '', 'Dec 09'],
+   ['d', 'mandorla', '', 'Dec 14'], ['d', 'mandorla-app', '', 'Dec 14', '', 'mandorla/'],
+   ['d', 'mandorla-core', '', 'Dec 14', '', 'mandorla/'], ['d', 'meta', '', 'Dec 11'],
+   ['d', 'resolver-mcp', '', 'Dec 03'], ['d', 'src', '', 'Dec 09', '', 'kwanzar/'],
+   ['d', 'src', '', 'Dec 03', '', 'resolver-mcp/'], ['f', 'ARCHITECTURE.md', '9 KB', 'Dec 14', '', 'mandorla/docs/'],
+   ['f', 'budget-2026.xlsx', '38 KB', 'Dec 01'], ['f', 'build.yml', '3 KB', 'Dec 12', '', 'mandorla/.github/'],
+   ['f', 'cover.png', '1.2 MB', 'Nov 28'], ['f', 'design-review.pdf', '2.4 MB', 'Dec 12'],
+   ['f', 'index.js', '14 KB', 'Dec 03', '', 'resolver-mcp/src/'], ['f', 'main.rs', '6 KB', 'Dec 09', '', 'kwanzar/src/'],
+   ['f', 'notes.md', '4 KB', 'Dec 14'], ['f', 'package.json', '1 KB', 'Dec 03', '', 'resolver-mcp/'],
+   ['f', 'pom.xml', '5 KB', 'Dec 14', '', 'mandorla/'], ['f', 'readme.txt', '2 KB', 'Dec 14'],
+   ['f', 'setup.exe', '86 MB', 'Oct 17'],
+], cursor: 0, footer: '58,210 items', filter: { count: '58,210', by: 'in subfolders · counting…' } };
+const PROJECT_TYPES = [['Folders', 4812], ['.js', 12880], ['.java', 9402], ['.class', 8977], ['.json', 3310],
+   ['.md', 1204], ['.png', 940], ['.txt', 610], ['No ext', 2105], ['Other', 13970]];
+const STATS_DEEP = { name: 'Projects', detail: '58,210 · 1.9 GB · counting…', counting: true, subfolders: true,
+   query: '', extensions: '', types: PROJECT_TYPES.map((t) => t[0]), brushes: {}, sampled: 58210 / 261,
+   records: [...randomEntries(11, 260, PROJECT_TYPES, { named: true }),
+      { ...entriesOf(DEEP.rows.slice(0, 1), 0)[0] }] };
+// The folders of D:\Backup\2026, sized by the 23 entries the filter keeps; those without any are left out.
+const ICICLE_LISBON = { name: '2026', label: '79 MB · 23 items', value: 79.3, by: 'Size',
+   note: '+ november and 2 more, with none', children: [
+      { name: 'photos', label: '76 MB · 19', value: 76, children: [
+         { name: '19 files', label: '76 MB', value: 76, files: true }] },
+      { name: 'december', label: '3.3 MB · 4', value: 3.3, children: [
+         { name: '4 files', label: '3.3 MB', value: 3.3, files: true }] },
+   ] };
+// The folders of Projects; while counting they grow.
+const PROJECT_FOLDERS = [
+   { name: 'mandorla', label: '820 MB', value: 820, children: [
+      { name: 'mandorla-app', label: '310 MB', value: 310 }, { name: 'mandorla-core', label: '220 MB', value: 220 },
+      { name: 'target', label: '180 MB', value: 180 }, { name: 'docs', label: '60 MB', value: 60 },
+      { name: '12 files', label: '50 MB', value: 50, files: true }] },
+   { name: 'kwanzar', label: '610 MB', value: 610, children: [
+      { name: 'target', label: '520 MB', value: 520 }, { name: 'src', label: '70 MB', value: 70 },
+      { name: '5 files', label: '20 MB', value: 20, files: true }] },
+   { name: 'resolver-mcp', label: '310 MB', value: 310, children: [
+      { name: 'node_modules', label: '280 MB', value: 280 }, { name: 'src', label: '24 MB', value: 24 },
+      { name: '4 files', label: '6 MB', value: 6, files: true }] },
+   { name: 'archive', label: '90 MB', value: 90, children: [
+      { name: '34 files', label: '90 MB', value: 90, files: true }] },
+   { name: '6 files', label: '88 MB', value: 88, files: true },
+   { name: 'meta', label: '40 MB', value: 40, children: [
+      { name: 'notes', label: '30 MB', value: 30 }, { name: '3 files', label: '10 MB', value: 10, files: true }] },
+];
+const ICICLE_DEEP = { name: 'Projects', label: '1.9 GB so far', value: 1958, by: 'Size', children: PROJECT_FOLDERS };
+const ICICLE_PICKED = { ...ICICLE_DEEP, label: '2.0 GB · 61,904 items', picked: 'kwanzar' };
+
+// Projects, counted to the end, with the folder kwanzar picked in the icicle.
+const KWANZAR = { rows: [
+   ['d', 'src', '', 'Dec 09', '', 'kwanzar/'], ['d', 'target', '', 'Dec 09', '', 'kwanzar/'],
+   ['d', 'debug', '', 'Dec 09', '', 'kwanzar/target/'], ['d', 'deps', '', 'Dec 09', '', 'kwanzar/target/debug/'],
+   ['d', 'parser', '', 'Dec 08', '', 'kwanzar/src/'], ['d', 'release', '', 'Dec 02', '', 'kwanzar/target/'],
+   ['f', 'ast.rs', '18 KB', 'Dec 08', '', 'kwanzar/src/parser/'], ['f', 'Cargo.lock', '41 KB', 'Dec 09', '', 'kwanzar/'],
+   ['f', 'Cargo.toml', '1 KB', 'Dec 09', '', 'kwanzar/'], ['f', 'eval.rs', '22 KB', 'Dec 09', '', 'kwanzar/src/'],
+   ['f', 'kwanzar', '9.4 MB', 'Dec 09', '', 'kwanzar/target/debug/'],
+   ['f', 'kwanzar.d', '2 KB', 'Dec 09', '', 'kwanzar/target/debug/'], ['f', 'lexer.rs', '11 KB', 'Dec 08', '',
+      'kwanzar/src/parser/'], ['f', 'lib.rs', '3 KB', 'Dec 09', '', 'kwanzar/src/'],
+   ['f', 'libkwanzar.rlib', '2.1 MB', 'Dec 09', '', 'kwanzar/target/'],
+   ['f', 'main.rs', '6 KB', 'Dec 09', '', 'kwanzar/src/'], ['f', 'mod.rs', '2 KB', 'Dec 08', '', 'kwanzar/src/parser/'],
+   ['f', 'README.md', '4 KB', 'Nov 30', '', 'kwanzar/'], ['f', 'tests.rs', '9 KB', 'Dec 09', '', 'kwanzar/src/'],
+   ['f', 'value.rs', '7 KB', 'Dec 07', '', 'kwanzar/src/'],
+], cursor: 9, footer: '9,240 items', filter: { count: '9,240 of 61,904', by: 'in kwanzar' } };
+const RUST_TYPES = [['Folders', 900], ['.o', 2100], ['.rlib', 1800], ['.d', 1700], ['.rs', 1400], ['.json', 300],
+   ['.toml', 40], ['.md', 20], ['No ext', 700], ['Other', 280]];
+const STATS_KWANZAR = { name: 'Projects', detail: '61,904 items · 2.0 GB', subfolders: true, query: '',
+   extensions: '', types: RUST_TYPES.map((t) => t[0]), brushes: {}, sampled: 9240 / 181,
+   records: [...randomEntries(13, 180, RUST_TYPES, { named: true }), ...entriesOf(KWANZAR.rows.slice(9, 10), 0)] };
+
 const label = (str, y) => text(str, 16, y, T, { color: T.text2 });
 const cancel = option(T, 'Cancel', 'close');
 
@@ -719,6 +1158,10 @@ const STATES = [
          ['Access', [['Attributes', '', { flags: [['Read-only', 'mixed'], ['Hidden', false], ['System', false],
             ['Archive', true]] }]]],
       ] } }],
+   ['Statistics (F12)', { stats: STATS_PROJECTS }],
+   ['Statistics, filtered', { left: LISBON, icicle: ICICLE_LISBON, stats: STATS_LISBON }],
+   ['Statistics of subfolders, counting, dark', { left: DEEP, icicle: ICICLE_DEEP, stats: STATS_DEEP }, true],
+   ['Statistics, a folder picked', { left: KWANZAR, icicle: ICICLE_PICKED, stats: STATS_KWANZAR }],
    ['Marked, with a problem reported', { left: MARKED, problem: 'setup.exe: Access denied, or in use by another program' }],
    ['Something did not work', { left: { cursor: 10 }, overlay: [card(T, 'left', { icon: 'warning', iconColor: T.danger,
       title: 'Could not be opened', height: 125, content: [label('setup.exe no longer exists', 47)],
