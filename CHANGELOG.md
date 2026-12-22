@@ -8,6 +8,7 @@ What changes for the people who use Mandorla Commander, the latest version first
 - **Find by name or extension:** the Name box keeps the files whose names hold what you type (`*` and `?` work too), the Extensions box those with the extensions you list, such as `jpg png`.
 - **Subfolders:** one click and the charts take in everything below the folder, and the panel lists what matches from every level, each with its folder before the name. The folder tree gives its place to blocks of the folders, sized by what they hold; click one to keep only what is in it, double-click to look inside. Ctrl+Enter opens the folder of the file at the cursor.
 - A bar above the list says how many files are shown of how many, and why. Its ×, or Ctrl+Shift+F12, shows everything again, as does leaving the folder.
+- The **portable zip** for Windows also holds `Mandorla Commander.cmd`. If Windows will not run `Mandorla Commander.exe`, because it is not signed, start the app with the script instead: it uses the Java that comes with the app, which is signed.
 
 ## 1.4.0
 
