@@ -558,6 +558,7 @@ class LayoutStabilityTest {
       assertEquals(2, left.entries().size());
       assertTrue(left.entries().stream().allMatch(e -> e.directory()));
       assertEquals(1, root.lookupAll(".stat-brush").size(), "the picked type is framed");
+      assertEquals(2, root.lookupAll(".stat-handle").size(), "with a handle at each end");
       ((Button) root.lookup(".filter-clear")).fire();
       assertEquals(3, left.entries().size());
 

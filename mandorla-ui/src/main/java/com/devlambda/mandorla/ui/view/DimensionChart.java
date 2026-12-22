@@ -31,7 +31,7 @@ import java.util.Set;
 
 /// One dimension of the statistics: its histogram, the ranges chosen on it, and the entry at the panel's cursor.
 /// Drag to choose a range, drag a range to move it and its ends to resize it; Shift adds a range; a click beside the
-/// ranges clears them. On points, such as types, a click picks or drops one.
+/// ranges clears them. On points, such as types, a click picks or drops one, and a drag works as on a scale.
 final class DimensionChart {
 
    private static final PseudoClass OUTSIDE = PseudoClass.getPseudoClass("outside");
@@ -129,22 +129,20 @@ final class DimensionChart {
       moved = false;
       grabbed = null;
       Set<Integer> before = new HashSet<>(picks);
-      if (!dimension.points()) {
-         for (Run run : runs(picks)) {
-            boolean start = Math.abs(event.getX() - plot.left(run.from)) <= GRAB;
-            boolean end = Math.abs(event.getX() - plot.right(run.to)) <= GRAB;
-            if (start || end) {
-               gesture = Gesture.RESIZE;
-               anchor = start ? run.to : run.from;
-               kept = without(before, run);
-               return;
-            }
-            if (column >= run.from && column <= run.to) {
-               gesture = Gesture.MOVE;
-               grabbed = run;
-               kept = without(before, run);
-               return;
-            }
+      for (Run run : runs(picks)) {
+         boolean start = Math.abs(event.getX() - plot.left(run.from)) <= GRAB;
+         boolean end = Math.abs(event.getX() - plot.right(run.to)) <= GRAB;
+         if (start || end) {
+            gesture = Gesture.RESIZE;
+            anchor = start ? run.to : run.from;
+            kept = without(before, run);
+            return;
+         }
+         if (column >= run.from && column <= run.to) {
+            gesture = Gesture.MOVE;
+            grabbed = run;
+            kept = without(before, run);
+            return;
          }
       }
       gesture = Gesture.NEW;
@@ -198,7 +196,7 @@ final class DimensionChart {
 
    private void hovered(MouseEvent event) {
       boolean edge = false;
-      if (dimension != null && !dimension.points()) {
+      if (dimension != null) {
          for (Run run : runs(picks)) {
             edge |= Math.abs(event.getX() - plot.left(run.from)) <= GRAB
                   || Math.abs(event.getX() - plot.right(run.to)) <= GRAB;
@@ -297,14 +295,11 @@ final class DimensionChart {
             brush.getStyleClass().add("stat-brush");
             brush.setMouseTransparent(true);
             brushes.add(brush);
-            // Points are picked by a click, not resized.
-            if (!dimension.points()) {
-               for (int end = 0; end < 2; end++) {
-                  Region handle = new Region();
-                  handle.getStyleClass().add("stat-handle");
-                  handle.setMouseTransparent(true);
-                  handles.add(handle);
-               }
+            for (int end = 0; end < 2; end++) {
+               Region handle = new Region();
+               handle.getStyleClass().add("stat-handle");
+               handle.setMouseTransparent(true);
+               handles.add(handle);
             }
          }
          placeChildren();
@@ -360,7 +355,6 @@ final class DimensionChart {
             double to = right(runs.get(i).to) + 1;
             brushes.get(i).resizeRelocate(from, top - 2, to - from, axisY - top + 2);
             double handleY = top + (axisY - top - HANDLE_HEIGHT) / 2;
-            if (handles.isEmpty()) continue;
             handles.get(2 * i).resizeRelocate(from - 2, handleY, 4, HANDLE_HEIGHT);
             handles.get(2 * i + 1).resizeRelocate(to - 2, handleY, 4, HANDLE_HEIGHT);
          }

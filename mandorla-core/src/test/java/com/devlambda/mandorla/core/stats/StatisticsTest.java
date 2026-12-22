@@ -18,7 +18,9 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executor;
 
@@ -142,6 +144,42 @@ class StatisticsTest {
       statistics.setBySize(false);
       assertEquals(List.of("big", "small"),
             statistics.icicle().orElseThrow().root().children().stream().map(Block::name).toList());
+   }
+
+   @Test
+   void withSubfoldersAFolderIsAsLargeAsAllItsFilesAndLiesOnTheSizeScale() {
+      file("/p/game/data/pak0.bin", 3000);
+      file("/p/game/data/pak1.bin", 2000);
+      file("/p/game/readme.txt", 500);
+      file("/p/tools/x.exe", 100);
+      file("/p/.hidden/secret.bin", 9000);
+      dir("/p/empty");
+      open("/p");
+      assertEquals(0, entry("game").size());
+      statistics.setDeep(true);
+      Map<String, Long> sizes = new HashMap<>();
+      panel.entries().forEach(e -> sizes.put(e.name(), e.size()));
+      assertEquals(5500L, sizes.get("game"));
+      assertEquals(5000L, sizes.get("data"));
+      assertEquals(100L, sizes.get("tools"));
+      assertEquals(0L, sizes.get("empty"));
+      Dimension size = dimension("size");
+      FileEntry game = panel.entries().stream().filter(e -> e.name().equals("game")).findFirst().orElseThrow();
+      assertTrue(size.column(game) > 1, "folders lie on the scale");
+      assertEquals(0, statistics.counts(size)[0]);
+      // Kept alone, folders size the icicle with all they hold, each byte once.
+      statistics.setPicks(dimension("type"), Set.of(0));
+      Block root = statistics.icicle().orElseThrow().root();
+      assertEquals(5600, root.bytes());
+      assertEquals(List.of("game", "tools"), root.children().stream().map(Block::name).toList());
+      assertEquals(5500, root.children().getFirst().bytes());
+      assertEquals(List.of("data"), root.children().getFirst().children().stream().map(Block::name).toList());
+      statistics.setPicks(dimension("type"), Set.of());
+      assertEquals(5600, statistics.icicle().orElseThrow().root().bytes());
+      assertEquals(500, statistics.icicle().orElseThrow().root().children().getFirst().fileBytes());
+      // Without subfolders, folders are back in their slot.
+      statistics.setDeep(false);
+      assertEquals(3, statistics.counts(dimension("size"))[0]);
    }
 
    @Test

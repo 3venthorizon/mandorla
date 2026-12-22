@@ -2,6 +2,7 @@ package com.devlambda.mandorla.ui.view;
 
 import com.devlambda.mandorla.core.fs.FileEntry;
 import com.devlambda.mandorla.core.fs.UnixAttributes;
+import com.devlambda.mandorla.core.panel.PanelFilter;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.ui.Formats;
 import com.devlambda.mandorla.ui.icon.IconSet;
@@ -101,7 +102,9 @@ final class FileCell extends ListCell<FileEntry> {
       folder.setText(inside);
       folder.setVisible(!inside.isEmpty());
       folder.setManaged(!inside.isEmpty());
-      size.setText(entry.directory() ? "" : Formats.size(entry.size()));
+      // Folders listed with all below them carry the size of what they hold.
+      boolean sized = !entry.directory() || panel.filter().flatMap(PanelFilter::deep).isPresent();
+      size.setText(sized ? Formats.size(entry.size()) : "");
       modified.setText(Formats.date(entry.modified()));
       mode.setText(entry.unix().map(UnixAttributes::symbolic).orElse(""));
       owner.setText(entry.unix().map(Formats::owner).orElse(""));

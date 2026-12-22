@@ -6,10 +6,20 @@ import java.util.List;
 import java.util.OptionalDouble;
 
 /// The size of files, from 1 B to 16 GB in powers of two, so that each step is as many times larger as the last.
-/// Folders have no size of their own.
+/// Folders have no size of their own, unless `foldersSized`: then they have that of all the files below them.
 final class SizeDimension extends ScaleDimension {
 
    private static final int POWERS = 34;
+
+   private final boolean foldersSized;
+
+   SizeDimension() {
+      this(false);
+   }
+
+   SizeDimension(boolean foldersSized) {
+      this.foldersSized = foldersSized;
+   }
 
    @Override
    public String id() {
@@ -23,7 +33,7 @@ final class SizeDimension extends ScaleDimension {
 
    @Override
    OptionalDouble position(FileEntry entry) {
-      if (entry.directory()) return OptionalDouble.empty();
+      if (entry.directory() && !foldersSized) return OptionalDouble.empty();
       return OptionalDouble.of(Math.log(Math.max(1, entry.size())) / Math.log(2) / POWERS);
    }
 

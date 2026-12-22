@@ -368,12 +368,13 @@ public final class Statistics {
       }
       List<FileEntry> source = deep ? surveyed : panel.allEntries();
       base = hidden ? source : source.stream().filter(e -> !e.hidden()).toList();
+      if (deep && location != null) base = sized(base, location);
       baseBytes = base.stream().filter(e -> !e.directory()).mapToLong(FileEntry::size).sum();
       baseFolders = base.stream().filter(FileEntry::directory).map(FileEntry::path).toList();
       Instant now = clock.instant();
       TypeDimension type = TypeDimension.of(base);
       remapTypes(type.labels());
-      List<Dimension> all = new ArrayList<>(List.of(new SizeDimension(), type, new AgeDimension(Time.MODIFIED, now),
+      List<Dimension> all = new ArrayList<>(List.of(new SizeDimension(deep), type, new AgeDimension(Time.MODIFIED, now),
             new AgeDimension(Time.CREATED, now), new AgeDimension(Time.ACCESSED, now)));
       if (deep && location != null) all.add(new DepthDimension(location));
       dimensions = all.stream().sorted((a, b) -> order.indexOf(a.id()) - order.indexOf(b.id())).toList();
@@ -387,6 +388,24 @@ public final class Statistics {
          columns[d] = of;
       }
       recount(push);
+   }
+
+   /// `entries` with each folder as large as all the files of `entries` below it, as they are counted.
+   static List<FileEntry> sized(List<FileEntry> entries, Path root) {
+      Map<Path, Long> totals = new HashMap<>();
+      for (FileEntry entry : entries) {
+         if (entry.directory()) continue;
+         for (Path folder = entry.path().getParent(); folder != null && !folder.equals(root);
+               folder = folder.getParent()) {
+            totals.merge(folder, entry.size(), Long::sum);
+         }
+      }
+      List<FileEntry> sized = new ArrayList<>(entries.size());
+      for (FileEntry e : entries) {
+         sized.add(e.directory() ? new FileEntry(e.path(), e.name(), true, e.link(), totals.getOrDefault(e.path(), 0L),
+               e.modified(), e.hidden(), e.unix(), e.created(), e.accessed()) : e);
+      }
+      return sized;
    }
 
    /// Types are chosen anew from what is counted: picks follow their label.
