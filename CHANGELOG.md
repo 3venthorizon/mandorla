@@ -6,7 +6,7 @@ What changes for the people who use Mandorla Commander, the latest version first
 
 - **Archives open like folders:** Enter goes into zip, jar, 7z, tar, tar.gz, tar.bz2 and tar.xz files, and Backspace comes back out. Inside, you can view files, copy them out, open them in their programs, count them in the statistics and see their properties. Archives are read only for now: nothing in them can be changed, and the footer says so. Ctrl+Page Down looks inside other files that are archives underneath, such as a .docx or .epub, and Shift+Enter opens an archive in its program as before.
 - **Icons for each kind of file:** pictures, videos, music, archives, documents, spreadsheets, presentations, PDFs, code, text and programs each have their own sign, in the panels, the palette, the preview and the properties.
-- **Groups:** Ctrl+G puts headers in the panel: by type, by size from empty to gigantic, or by modified date from today to earlier years, and once more back to none. The palette offers each too. The sort still orders the files within each group, and the panel remembers its grouping.
+- **Groups:** Ctrl+G puts headers in the panel: by type, by size from empty to gigantic, or by modified date from today to earlier years, and once more back to none. The button above the icons, or a right-click on a column title, offers each too, as does the palette; the button turns blue while the panel is grouped. A right-click on a column title also sorts by it. The sort still orders the files within each group, and the panel remembers its grouping.
 
 ## 1.6.0
 

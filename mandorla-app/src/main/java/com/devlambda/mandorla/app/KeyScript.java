@@ -9,6 +9,7 @@ import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -20,7 +21,8 @@ import java.util.Deque;
 import java.util.List;
 
 /// Presses keys one by one, so the running app can be checked without a person at the keyboard. `=text` types,
-/// `@x:y` clicks at that point of the window, and `@x:y>x:y` drags from one point to the other.
+/// `@x:y` clicks at that point of the window, `@x:y>x:y` drags from one point to the other, and `!x:y` clicks
+/// with the right button, which opens the menu there.
 final class KeyScript {
 
    private static final Duration PAUSE = Duration.millis(700);
@@ -45,6 +47,8 @@ final class KeyScript {
          step.substring(1).chars().forEach(c -> fire(KeyEvent.KEY_TYPED, Character.toString(c), NO_KEY));
       } else if (step.startsWith("@")) {
          mouse(step.substring(1));
+      } else if (step.startsWith("!")) {
+         menu(point(step.substring(1)));
       } else {
          fire(KeyEvent.KEY_PRESSED, "", KeyChord.parse(step));
       }
@@ -75,9 +79,26 @@ final class KeyScript {
       if (to.equals(from)) press(MouseEvent.MOUSE_CLICKED, target, to, 1, false);
    }
 
+   private void menu(Point2D at) {
+      Node target = pick(scene.getRoot(), at);
+      if (target == null) return;
+      press(MouseEvent.MOUSE_PRESSED, target, at, MouseButton.SECONDARY, 1, true);
+      press(MouseEvent.MOUSE_RELEASED, target, at, MouseButton.SECONDARY, 1, false);
+      press(MouseEvent.MOUSE_CLICKED, target, at, MouseButton.SECONDARY, 1, false);
+      Point2D screen = target.localToScreen(target.sceneToLocal(at));
+      Event.fireEvent(target, new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED, at.getX(), at.getY(),
+            screen.getX(), screen.getY(), false, null));
+   }
+
    private static void press(EventType<MouseEvent> type, Node target, Point2D at, int clicks, boolean down) {
-      Event.fireEvent(target, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY,
-            clicks, false, false, false, false, down, false, false, false, false, true, null));
+      press(type, target, at, MouseButton.PRIMARY, clicks, down);
+   }
+
+   private static void press(EventType<MouseEvent> type, Node target, Point2D at, MouseButton button, int clicks,
+         boolean down) {
+      Event.fireEvent(target, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(), button, clicks, false,
+            false, false, false, down && button == MouseButton.PRIMARY, false, down && button == MouseButton.SECONDARY,
+            false, false, true, null));
    }
 
    private static Point2D point(String text) {

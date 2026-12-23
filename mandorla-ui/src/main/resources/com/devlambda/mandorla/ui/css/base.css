@@ -662,9 +662,29 @@
    -fx-pref-width: 3;
 }
 
-.columns .icon-space {
+/* It stands over the icons, and keeps their width. */
+.group-button {
    -fx-min-width: 18;
    -fx-pref-width: 18;
+   -fx-max-width: 18;
+   -fx-min-height: 20;
+   -fx-pref-height: 20;
+   -fx-padding: 0;
+   -fx-background-color: transparent;
+   -fx-background-radius: 5;
+   -fx-cursor: hand;
+}
+
+.group-button .icon {
+   -fx-stroke: -mnd-text3;
+}
+
+.group-button:hover {
+   -fx-background-color: -mnd-chrome;
+}
+
+.group-button:grouped .icon {
+   -fx-stroke: -mnd-accent;
 }
 
 .size {
@@ -1881,4 +1901,46 @@
 .panel-view.active .file-cell:selected .file-row .folder-prefix {
    -fx-text-fill: -mnd-on-accent;
    -fx-opacity: 0.7;
+}
+
+/* ---------- menus ---------- */
+
+.context-menu {
+   -fx-background-color: -mnd-card;
+   -fx-background-radius: 8;
+   -fx-background-insets: 0;
+   -fx-border-color: -mnd-border;
+   -fx-border-radius: 8;
+   -fx-padding: 4;
+   -fx-effect: dropshadow(gaussian, -mnd-shadow, 16, 0, 0, 4);
+}
+
+.context-menu .menu-item {
+   -fx-background-color: transparent;
+   -fx-background-radius: 6;
+   -fx-padding: 6 14 6 8;
+}
+
+.context-menu .menu-item .label {
+   -fx-text-fill: -mnd-text;
+   -fx-font-size: 12px;
+}
+
+.context-menu .menu-item:focused {
+   -fx-background-color: -mnd-accent-soft;
+}
+
+.menu-check {
+   -fx-min-width: 12;
+   -fx-pref-width: 12;
+   -fx-min-height: 12;
+}
+
+.menu-check .icon {
+   -fx-stroke: -mnd-accent;
+}
+
+.context-menu .separator:horizontal .line {
+   -fx-border-color: -mnd-border transparent transparent transparent;
+   -fx-border-insets: 3 4 3 4;
 }

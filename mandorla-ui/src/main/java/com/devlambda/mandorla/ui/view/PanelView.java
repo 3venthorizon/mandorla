@@ -21,11 +21,15 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.skin.VirtualFlow;
+import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -49,11 +53,13 @@ public final class PanelView implements View {
    /// Enough for the owner beside all other columns. With less room, the footer shows that of the entry at the cursor.
    private static final double WIDE = 620;
    private static final PseudoClass NARROW_STATE = PseudoClass.getPseudoClass("narrow");
+   private static final PseudoClass GROUPED = PseudoClass.getPseudoClass("grouped");
 
    private final PanelModel panel;
    private final Side side;
    private final Workspace workspace;
    private final Runnable onOpen;
+   private final IconSet icons;
    private final VBox root = new VBox();
    private final ObservableList<Row> items = FXCollections.observableArrayList();
    private final ListView<Row> list = new ListView<>(items);
@@ -65,6 +71,7 @@ public final class PanelView implements View {
    private final Label modifiedHeader = new Label("Modified");
    private final Label modeHeader = new Label("Mode");
    private final Label ownerHeader = new Label("Owner");
+   private final Button groupButton = new Button();
    private final BooleanProperty showMode = new SimpleBooleanProperty();
    private final BooleanProperty showOwner = new SimpleBooleanProperty();
    private final Label cursorOwner = new Label();
@@ -96,6 +103,7 @@ public final class PanelView implements View {
       this.side = side;
       this.workspace = workspace;
       this.onOpen = onOpen;
+      this.icons = icons;
       markIcon = icons.icon("check", 14);
       lock = icons.icon("lock", 12);
       root.getStyleClass().add("panel-view");
@@ -295,23 +303,27 @@ public final class PanelView implements View {
    private HBox columns() {
       Region markSpace = new Region();
       markSpace.getStyleClass().add("mark-space");
-      Region iconSpace = new Region();
-      iconSpace.getStyleClass().add("icon-space");
+      groupButton.setGraphic(icons.icon("groups", 14));
+      groupButton.getStyleClass().add("group-button");
+      groupButton.setFocusTraversable(false);
+      groupButton.setTooltip(new Tooltip());
+      groupButton.setOnAction(e -> groupMenu());
       nameHeader.getStyleClass().addAll("column", "name");
       sizeHeader.getStyleClass().addAll("column", "size");
       modifiedHeader.getStyleClass().addAll("column", "modified");
       nameHeader.setMaxWidth(Double.MAX_VALUE);
       HBox.setHgrow(nameHeader, Priority.ALWAYS);
-      nameHeader.setOnMouseClicked(e -> sortBy(Sort.Key.NAME));
-      sizeHeader.setOnMouseClicked(e -> sortBy(Sort.Key.SIZE));
-      modifiedHeader.setOnMouseClicked(e -> sortBy(Sort.Key.MODIFIED));
       modeHeader.getStyleClass().addAll("column", "mode");
       ownerHeader.getStyleClass().addAll("column", "owner");
-      modeHeader.setOnMouseClicked(e -> sortBy(Sort.Key.MODE));
-      ownerHeader.setOnMouseClicked(e -> sortBy(Sort.Key.OWNER));
+      sortsBy(nameHeader, Sort.Key.NAME, "Sort by name");
+      sortsBy(sizeHeader, Sort.Key.SIZE, "Sort by size");
+      sortsBy(modifiedHeader, Sort.Key.MODIFIED, "Sort by modified date");
+      sortsBy(modeHeader, Sort.Key.MODE, "Sort by mode");
+      sortsBy(ownerHeader, Sort.Key.OWNER, "Sort by owner");
       showWhen(modeHeader, showMode);
       showWhen(ownerHeader, showOwner);
-      HBox columns = new HBox(markSpace, iconSpace, nameHeader, sizeHeader, modifiedHeader, modeHeader, ownerHeader);
+      HBox columns = new HBox(markSpace, groupButton, nameHeader, sizeHeader, modifiedHeader, modeHeader,
+            ownerHeader);
       columns.getStyleClass().add("columns");
       return columns;
    }
@@ -380,9 +392,70 @@ public final class PanelView implements View {
       filterText.setText(panel.filter().map(PanelFilter::description).orElse(""));
    }
 
-   private void sortBy(Sort.Key key) {
+   /// A click sorts by the column, or turns the order round; the right button offers the sort and the groups.
+   private void sortsBy(Label header, Sort.Key key, String sortLabel) {
+      header.setOnMouseClicked(e -> sortClicked(e, key));
+      header.setOnContextMenuRequested(e -> headerMenu(e, header, key, sortLabel));
+   }
+
+   private void sortClicked(MouseEvent event, Sort.Key key) {
+      if (event.getButton() != MouseButton.PRIMARY) return;
       panel.setSort(panel.sort().toggled(key));
       use();
+   }
+
+   private void headerMenu(ContextMenuEvent event, Label header, Sort.Key key, String sortLabel) {
+      event.consume();
+      ContextMenu menu = new ContextMenu();
+      menu.getItems().add(choice(sortLabel, panel.sort().key() == key, () -> sortOn(key)));
+      menu.getItems().add(new SeparatorMenuItem());
+      menu.getItems().addAll(groupChoices());
+      menu.show(header, event.getScreenX(), event.getScreenY());
+   }
+
+   private void groupMenu() {
+      ContextMenu menu = new ContextMenu();
+      menu.getItems().addAll(groupChoices());
+      menu.show(groupButton, javafx.geometry.Side.BOTTOM, 0, 2);
+   }
+
+   private void sortOn(Sort.Key key) {
+      if (panel.sort().key() != key) panel.setSort(panel.sort().toggled(key));
+      use();
+   }
+
+   private List<MenuItem> groupChoices() {
+      List<MenuItem> choices = new ArrayList<>();
+      for (Grouping grouping : Grouping.values()) {
+         String text = grouping == Grouping.NONE ? "No groups" : "Group by " + groupName(grouping);
+         choices.add(choice(text, panel.grouping() == grouping, () -> groupBy(grouping)));
+      }
+      return choices;
+   }
+
+   private void groupBy(Grouping grouping) {
+      panel.setGrouping(grouping);
+      use();
+   }
+
+   private static String groupName(Grouping grouping) {
+      return grouping == Grouping.MODIFIED ? "modified date" : grouping.label().toLowerCase(Locale.ENGLISH);
+   }
+
+   /// The chosen one carries a check; the others keep its room, so that the texts line up.
+   private MenuItem choice(String text, boolean chosen, Runnable action) {
+      StackPane mark = new StackPane();
+      mark.getStyleClass().add("menu-check");
+      if (chosen) mark.getChildren().add(icons.icon("check", 12));
+      MenuItem item = new MenuItem(text, mark);
+      item.setOnAction(e -> action.run());
+      return item;
+   }
+
+   private void updateGroupButton() {
+      boolean grouped = panel.grouping() != Grouping.NONE;
+      groupButton.pseudoClassStateChanged(GROUPED, grouped);
+      groupButton.getTooltip().setText(grouped ? "Grouped by " + groupName(panel.grouping()) : "Group");
    }
 
    private void use() {
@@ -432,6 +505,7 @@ public final class PanelView implements View {
       filter();
       fitColumns();
       updateHeaders();
+      updateGroupButton();
    }
 
    private void cursor() {

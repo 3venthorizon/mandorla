@@ -264,6 +264,8 @@ function list(T, data, active, inner) {
    const colY = FRAME + HEAD_H;
    const unix = data.rows.some((r) => r[4]);
    const sizeX = inner - 190 - (unix ? 80 : 0), dateX = inner - 100 - (unix ? 80 : 0), modeX = inner - 85;
+   // The button that groups the panel, above the icons.
+   kids.push(icon('groups', 14, T.text3, 33, colY + 7));
    kids.push(text('Name', 67, colY + 6, T, { size: 11, color: T.text3 }));
    kids.push({ type: 'vector', name: 'sorted', x: 102, y: colY + 10, path: 'M0 8 L4.5 0 L9 8 Z',
       props: { fill: T.text3, stroke: 'none' } });

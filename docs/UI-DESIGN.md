@@ -28,6 +28,8 @@ The column Mode appears in folders that have Unix attributes, and Owner from a p
 
 The header of a group is a row of its own, 30 high like the others: its name in 12 bold `text2` where the icons start, the count after it in 12 `text3`, and a line in `border` below, from the icons to the end of the row. It takes neither the cursor nor marks.
 
+The groups button stands in the column titles above the icons, 18 wide: the groups icon at 14 in `text3`, in `accent` while the panel is grouped, `chrome` under the mouse. It opens a menu below it with No groups and the three groupings. A right-click on a column title opens the same menu, with the sort by that column above a line. Menus are `card`, rounded 8, with a `border` line and the soft shadow; items in 12 `text`, rounded 6, `accent-soft` under the mouse, a check in `accent` before the one that applies.
+
 In an archive, the footer shows a lock in `text3` and "Read-only archive" in place of the bar and the free space, and the breadcrumb runs from the drive through the folders to the archive, which has the archive icon before its name, and on into the archive.
 
 ## Dragging

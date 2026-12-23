@@ -52,11 +52,17 @@ import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Parent;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.Scene;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.HBox;
+import javafx.scene.paint.Color;
+import javafx.stage.PopupWindow;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import javafx.util.Duration;
 
 import java.io.IOException;
@@ -77,9 +83,9 @@ import java.util.function.Consumer;
 /// The composition root: the only place that chooses implementations.
 ///
 /// Options: `--left=DIR`, `--right=DIR`, `--active=left|right`, `--theme=light|dark` (default: what the user chose),
-/// `--keys=F7,=name,ENTER`, which presses keys (types what follows `=`, clicks at `@x:y` and drags along
-/// `@x:y>x:y`, in pixels of the window) once both panels have loaded,
-/// `--snapshot=FILE.png`, which then renders the window, saves it and exits, `--settings=FILE`, and
+/// `--keys=F7,=name,ENTER`, which presses keys (types what follows `=`, clicks at `@x:y`, drags along
+/// `@x:y>x:y` and right-clicks at `!x:y`, in pixels of the window) once both panels have loaded,
+/// `--snapshot=FILE.png`, which then renders the window with any menu open, saves it and exits, `--settings=FILE`, and
 /// `--ssh=DIR`, the folder with the keys and known servers in place of the user's `.ssh`, and `--version=X`, which
 /// makes the app take itself for version X, as when checking for updates.
 /// A folder or file without an option, also as a `file:` URI, opens in the active panel, as when it is typed into
@@ -317,11 +323,35 @@ public final class Main extends Application {
 
    private static void snapshot(Scene scene, Path file) {
       try {
-         PngWriter.write(scene.snapshot(null), file);
+         PngWriter.write(withPopups(scene), file);
       } catch (IOException e) {
          throw new UncheckedIOException(e);
       } finally {
          Platform.exit();
       }
+   }
+
+   /// Menus open in windows of their own, which the scene's snapshot leaves out.
+   private static Image withPopups(Scene scene) {
+      Image window = scene.snapshot(null);
+      List<PopupWindow> popups = Window.getWindows().stream()
+            .filter(w -> w instanceof PopupWindow && w.isShowing())
+            .map(PopupWindow.class::cast)
+            .toList();
+      if (popups.isEmpty()) return window;
+      Canvas canvas = new Canvas(window.getWidth(), window.getHeight());
+      GraphicsContext graphics = canvas.getGraphicsContext2D();
+      graphics.drawImage(window, 0, 0);
+      double left = scene.getWindow().getX() + scene.getX();
+      double top = scene.getWindow().getY() + scene.getY();
+      // The shadow round a menu is see-through.
+      SnapshotParameters transparent = new SnapshotParameters();
+      transparent.setFill(Color.TRANSPARENT);
+      for (PopupWindow popup : popups) {
+         Scene own = popup.getScene();
+         Image menu = own.getRoot().snapshot(transparent, null);
+         graphics.drawImage(menu, popup.getX() + own.getX() - left, popup.getY() + own.getY() - top);
+      }
+      return canvas.snapshot(null, null);
    }
 }
