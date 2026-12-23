@@ -131,12 +131,24 @@ public final class FolderTree implements View {
       if (workspace.activeSide() == side) tree.getStyleClass().add("active");
    }
 
-   private void reveal(Path target) {
+   /// In an archive, the folder holding it.
+   private void reveal(Path location) {
       long ticket = ++revealTicket;
+      Path target = outside(location);
       tree.getRoot().getChildren().stream()
             .filter(item -> target.startsWith(item.getValue()))
             .findFirst()
             .ifPresent(item -> step((FolderItem) item, target, ticket));
+   }
+
+   private Path outside(Path location) {
+      Path folder = location;
+      Optional<Path> archive = panel.source().container(folder);
+      while (archive.isPresent() && archive.get().getParent() != null) {
+         folder = archive.get().getParent();
+         archive = panel.source().container(folder);
+      }
+      return folder;
    }
 
    private void step(FolderItem item, Path target, long ticket) {

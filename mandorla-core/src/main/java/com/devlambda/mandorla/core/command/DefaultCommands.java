@@ -16,6 +16,8 @@ public final class DefaultCommands {
 
    public static final String SWITCH_PANEL = "panel.switch";
    public static final String OPEN = "panel.open";
+   public static final String LOOK_INSIDE = "panel.lookInside";
+   public static final String OPEN_WITH_PROGRAM = "file.openWithProgram";
    public static final String UP = "panel.up";
    public static final String BACK = "panel.back";
    public static final String FORWARD = "panel.forward";
@@ -73,6 +75,9 @@ public final class DefaultCommands {
       Consumer<Workspace> open = w -> open(w.active(), opener);
       registry.register(command(SWITCH_PANEL, "Switch panel", "swap", Workspace::switchActive, "TAB", "Shift+TAB"));
       registry.register(command(OPEN, "Open", "folder", open, "ENTER"));
+      registry.register(Command.planned(LOOK_INSIDE, "Look inside as an archive", "file-archive",
+            keys("Mod+PAGE_DOWN")));
+      registry.register(Command.planned(OPEN_WITH_PROGRAM, "Open with its program", "file", keys("Shift+ENTER")));
       registry.register(command(UP, "Up one folder", "arrowUp", w -> w.active().up(), "BACK_SPACE"));
       registry.register(new Command(BACK, "Back", "arrowLeft", keys("Alt+LEFT"), w -> w.active().canGoBack(),
             w -> w.active().back()));
@@ -134,7 +139,7 @@ public final class DefaultCommands {
    /// Implements the favourite command, which needs to know the places.
    public static void install(CommandRegistry registry, Places places) {
       Command favourite = registry.find(FAVOURITE).orElseThrow();
-      registry.register(favourite.implemented(w -> w.active().location() != null && !w.active().remote(),
+      registry.register(favourite.implemented(w -> w.active().local(),
             w -> places.toggleFavourite(w.active().location())));
    }
 

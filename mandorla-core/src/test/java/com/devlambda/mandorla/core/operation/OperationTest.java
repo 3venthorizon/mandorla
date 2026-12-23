@@ -2,8 +2,10 @@ package com.devlambda.mandorla.core.operation;
 
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
+import com.devlambda.mandorla.core.fs.FakeArchives;
 import com.devlambda.mandorla.core.fs.FileEntry;
 import com.devlambda.mandorla.core.fs.FileOpener;
+import com.devlambda.mandorla.core.fs.FileSources;
 import com.devlambda.mandorla.core.fs.NioAttributeEditor;
 import com.devlambda.mandorla.core.fs.NioFileSource;
 import com.devlambda.mandorla.core.fs.UnixAttributes;
@@ -20,6 +22,7 @@ import java.nio.file.FileSystem;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -290,6 +293,30 @@ class OperationTest {
       prompts.confirm = true;
       service.start(Job.move(Side.LEFT, List.of(fs.getPath("/a/dir")), fs.getPath("/b")));
       assertEquals(fs.getPath("/a"), workspace.inactive().location());
+   }
+
+   @Test
+   void whatIsInAnArchiveIsCopiedOutButNeverChanged() throws IOException {
+      FileSources sources = new FileSources(source);
+      write(fs, "/b/photos.zip", "zip");
+      FakeArchives archives = new FakeArchives(sources, fs.getPath("/b/photos.zip"));
+      Files.writeString(archives.inside.getPath("/kyoto.jpg"), "jpg");
+      PanelModel archive = new PanelModel(sources, archives, DIRECT, DIRECT, Clock.systemDefaultZone());
+      PanelModel folder = new PanelModel(sources, archives, DIRECT, DIRECT, Clock.systemDefaultZone());
+      Workspace inArchive = new Workspace(archive, folder);
+      CommandRegistry commands = registry();
+      OperationCommands.install(commands, service, prompts, inArchive);
+      archive.navigate(archives.root());
+      folder.navigate(fs.getPath("/b"));
+      archive.setCursor(archives.inside.getPath("/kyoto.jpg"));
+      List<String> enabled = Stream.of(DefaultCommands.COPY, DefaultCommands.MOVE, DefaultCommands.RENAME,
+            DefaultCommands.DELETE, DefaultCommands.NEW_FOLDER)
+            .filter(id -> commands.find(id).orElseThrow().isEnabled(inArchive)).toList();
+      assertEquals(List.of(DefaultCommands.COPY), enabled);
+      inArchive.switchActive();
+      folder.setCursor(fs.getPath("/b/photos.zip"));
+      assertTrue(commands.find(DefaultCommands.DELETE).orElseThrow().isEnabled(inArchive));
+      assertFalse(commands.find(DefaultCommands.COPY).orElseThrow().isEnabled(inArchive));
    }
 
    @Test

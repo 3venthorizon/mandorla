@@ -45,6 +45,8 @@ final class FileDrag implements RowDrags {
 
    private Side source;
    private MouseButton button;
+   /// Out of an archive, the right button copies too: nothing in it can be moved.
+   private boolean copies;
    private Point2D start;
    private List<FileEntry> carried = List.of();
    private boolean begun;
@@ -80,6 +82,7 @@ final class FileDrag implements RowDrags {
       PanelModel panel = workspace.panel(side);
       source = side;
       button = event.getButton();
+      copies = button == MouseButton.PRIMARY || panel.readOnly();
       start = new Point2D(event.getSceneX(), event.getSceneY());
       carried = panel.isMarked(entry) ? panel.markedEntries() : List.of(entry);
       begun = false;
@@ -119,7 +122,7 @@ final class FileDrag implements RowDrags {
       begun = true;
       dragging = true;
       target = null;
-      panels.get(source).showDeleteZone(true);
+      panels.get(source).showDeleteZone(!workspace.panel(source).readOnly());
       ghost.setVisible(true);
       window = event.getSource() instanceof Node node && node.getScene() != null ? node.getScene().getWindow() : null;
       // On the window, so that Esc is seen before the keys of the scene, where it unmarks.
@@ -141,17 +144,18 @@ final class FileDrag implements RowDrags {
 
    private Target targetAt(double sceneX, double sceneY) {
       if (panels.get(source).deleteZoneContains(sceneX, sceneY)) return Target.DELETE;
-      if (panels.get(source.opposite()).containsScene(sceneX, sceneY)) return Target.PANEL;
+      PanelView other = panels.get(source.opposite());
+      boolean open = !workspace.panel(source.opposite()).readOnly();
+      if (open && other.containsScene(sceneX, sceneY)) return Target.PANEL;
       return Target.NONE;
    }
 
    private void describe() {
       boolean delete = target == Target.DELETE;
-      boolean copy = button == MouseButton.PRIMARY;
-      String verb = delete ? "Delete" : copy ? "Copy" : "Move";
+      String verb = delete ? "Delete" : copies ? "Copy" : "Move";
       String what = carried.size() == 1 ? carried.getFirst().name() : carried.size() + " items";
       ghostText.setText(verb + " " + what);
-      ghostText.setGraphic(icons.icon(delete ? "trash" : copy ? "copy" : "move", 14));
+      ghostText.setGraphic(icons.icon(delete ? "trash" : copies ? "copy" : "move", 14));
       ghost.getStyleClass().remove("delete");
       ghost.getStyleClass().remove("away");
       if (delete) ghost.getStyleClass().add("delete");
@@ -177,7 +181,7 @@ final class FileDrag implements RowDrags {
    private void drop(Side from, Target dropped) {
       if (dropped == Target.NONE) return;
       String id = dropped == Target.DELETE ? DefaultCommands.DELETE
-            : button == MouseButton.PRIMARY ? DefaultCommands.COPY : DefaultCommands.MOVE;
+            : copies ? DefaultCommands.COPY : DefaultCommands.MOVE;
       PanelModel panel = workspace.panel(from);
       List<FileEntry> entries = carried;
       workspace.activate(from);

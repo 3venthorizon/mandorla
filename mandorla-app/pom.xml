@@ -23,6 +23,10 @@
          <artifactId>mandorla-sftp</artifactId>
       </dependency>
       <dependency>
+         <groupId>com.devlambda.mandorla</groupId>
+         <artifactId>mandorla-archive</artifactId>
+      </dependency>
+      <dependency>
          <groupId>org.junit.jupiter</groupId>
          <artifactId>junit-jupiter</artifactId>
          <scope>test</scope>

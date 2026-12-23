@@ -166,9 +166,8 @@ final class Session {
 
    private Settings.Panel capture(Side side) {
       PanelModel model = workspace.panel(side);
-      // A folder on a server is not one here, even if it has the same path.
-      Optional<Path> folder = Optional.ofNullable(model.remote() ? null : model.location())
-            .or(() -> saved.panel(side).folder());
+      // A folder on a server is not one here, even if it has the same path. In an archive, the folder that holds it.
+      Optional<Path> folder = model.localFolder().or(() -> saved.panel(side).folder());
       return new Settings.Panel(folder, model.sort(), model.showHidden(), view.treeWidth(side), model.grouping());
    }
 

@@ -50,7 +50,7 @@ public final class FavouriteStar implements View {
    }
 
    private void update() {
-      button.setVisible(!panel.remote());
+      button.setVisible(panel.location() == null || panel.local());
       button.pseudoClassStateChanged(FAVOURITE, places.isFavourite(panel.location()));
    }
 }

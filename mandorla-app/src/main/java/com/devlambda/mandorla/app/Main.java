@@ -1,5 +1,6 @@
 package com.devlambda.mandorla.app;
 
+import com.devlambda.mandorla.archive.CompressArchives;
 import com.devlambda.mandorla.core.command.Command;
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
@@ -92,26 +93,28 @@ public final class Main extends Application {
    private final ExecutorService io = Executors.newVirtualThreadPerTaskExecutor();
    private Session session;
    private SftpServers servers;
+   private CompressArchives archives;
 
    @Override
    public void start(Stage stage) {
       Map<String, String> options = getParameters().getNamed();
       FileSources source = new FileSources(new NioFileSource());
       Clock clock = Clock.systemDefaultZone();
-      PanelModel left = new PanelModel(source, io, this::onUiThread, clock);
-      PanelModel right = new PanelModel(source, io, this::onUiThread, clock);
+      archives = new CompressArchives();
+      PanelModel left = new PanelModel(source, archives, io, this::onUiThread, clock);
+      PanelModel right = new PanelModel(source, archives, io, this::onUiThread, clock);
       Workspace workspace = new Workspace(left, right);
       IconSet icons = new LineIcons();
       InlinePrompts prompts = new InlinePrompts(icons);
       Preferences preferences = new Preferences();
       DesktopTools tools = new DesktopTools(preferences::editor);
       CommandRegistry registry = DefaultCommands.create(
-            ToolCommands.opener(workspace, tools, prompts, io, this::onUiThread));
+            ToolCommands.opener(workspace, tools, archives, prompts, io, this::onUiThread));
       OperationService operations = new OperationService(io, this::onUiThread,
             new LocalTrash(trash(), source::remote), new NioAttributeEditor(), prompts);
       OperationCommands.install(registry, operations, prompts, workspace);
       CompareCommand.install(registry, workspace, prompts);
-      ToolCommands.install(registry, tools, prompts, io, this::onUiThread);
+      ToolCommands.install(registry, tools, archives, prompts, io, this::onUiThread);
       SystemClipboard clipboard = new SystemClipboard();
       PathCommands.install(registry, clipboard);
       Path home = Path.of(System.getProperty("user.home"));
@@ -183,6 +186,7 @@ public final class Main extends Application {
       io.awaitTermination(3, TimeUnit.SECONDS);
       if (session != null) session.close();
       if (servers != null) servers.close();
+      if (archives != null) archives.close();
       instance.close();
    }
 

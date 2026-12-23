@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+   <modelVersion>4.0.0</modelVersion>
+
+   <parent>
+      <groupId>com.devlambda.mandorla</groupId>
+      <artifactId>mandorla-parent</artifactId>
+      <version>1.6.0-SNAPSHOT</version>
+   </parent>
+
+   <artifactId>mandorla-archive</artifactId>
+   <name>Mandorla Archive</name>
+   <description>Zip, tar and 7z archives, as read-only NIO file systems.</description>
+
+   <dependencies>
+      <dependency>
+         <groupId>com.devlambda.mandorla</groupId>
+         <artifactId>mandorla-core</artifactId>
+      </dependency>
+      <!-- Brings commons-io, commons-lang3 and commons-codec. -->
+      <dependency>
+         <groupId>org.apache.commons</groupId>
+         <artifactId>commons-compress</artifactId>
+      </dependency>
+      <!-- For .xz, and for LZMA in 7z: optional in Commons Compress. -->
+      <dependency>
+         <groupId>org.tukaani</groupId>
+         <artifactId>xz</artifactId>
+      </dependency>
+      <dependency>
+         <groupId>org.junit.jupiter</groupId>
+         <artifactId>junit-jupiter</artifactId>
+         <scope>test</scope>
+      </dependency>
+      <dependency>
+         <groupId>com.google.jimfs</groupId>
+         <artifactId>jimfs</artifactId>
+         <scope>test</scope>
+      </dependency>
+   </dependencies>
+</project>

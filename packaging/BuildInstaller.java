@@ -22,7 +22,9 @@ final class BuildInstaller {
    private static final Path LICENSE = Path.of("LICENSE");
    /// Starts the app on Windows where its unsigned launcher is refused.
    private static final Path SCRIPT = Path.of("packaging/launch.cmd");
-   private static final Path JAVAFX_LEGAL = Path.of("packaging/legal/javafx");
+   /// Notices of libraries whose jars lack them, in a folder named as the jar before its version.
+   private static final Path LEGAL = Path.of("packaging/legal");
+   private static final Path JAVAFX_LEGAL = LEGAL.resolve("javafx");
    private static final Path DESCRIPTORS = Path.of("packaging/modules");
    private static final Path LINUX = Path.of("packaging/linux");
    private static final Path LINUX_ICON =
@@ -192,6 +194,15 @@ final class BuildInstaller {
          for (Path file : found.filter(f -> f.getFileName().toString().matches("(LICENSE|NOTICE).*")).toList()) {
             Files.createDirectories(target);
             Files.copy(file, target.resolve(file.getFileName().toString()));
+         }
+      }
+      Path kept = LEGAL.resolve(jar.getFileName().toString().replaceFirst("-[0-9][^-]*\\.jar$", ""));
+      if (!Files.exists(target) && Files.isDirectory(kept)) {
+         Files.createDirectories(target);
+         try (Stream<Path> files = Files.list(kept)) {
+            for (Path file : files.toList()) {
+               Files.copy(file, target.resolve(file.getFileName().toString()));
+            }
          }
       }
       if (!Files.exists(target)) throw new IllegalStateException(jar + " has no license");

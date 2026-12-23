@@ -10,7 +10,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-/// This computer, and the servers that are connected. Which of them a path belongs to is told by its file system.
+/// This computer, the servers that are connected, and the archives that are open. Which of them a path belongs to is
+/// told by its file system.
 /// `add`, `remove` and the listeners are for the UI thread.
 public final class FileSources implements FileSource {
 
@@ -64,6 +65,16 @@ public final class FileSources implements FileSource {
    }
 
    @Override
+   public Optional<Path> container(Path path) {
+      return of(path).container(path);
+   }
+
+   @Override
+   public boolean readOnly(Path path) {
+      return of(path).readOnly(path);
+   }
+
+   @Override
    public void onRootsChanged(Runnable listener) {
       listeners.add(listener);
    }
@@ -74,6 +85,8 @@ public final class FileSources implements FileSource {
    }
 
    private FileSource of(Path path) {
-      return servers.getOrDefault(path.getFileSystem(), local);
+      FileSystem files = path.getFileSystem();
+      if (files instanceof SourcedFileSystem sourced) return sourced.source();
+      return servers.getOrDefault(files, local);
    }
 }

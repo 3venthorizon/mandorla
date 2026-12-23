@@ -54,6 +54,14 @@ Linux and Unix machines open in a panel over SFTP, the file service of SSH, and 
 - Deleting on a server is always permanent, as there is no trash. Open, Edit, Terminal and favourites are for this computer only.
 - Changing the owner or group runs `chown` or `chgrp` on the server. The rest needs SFTP only.
 
+### Archives
+Zip (and jar), 7z, tar, tar.gz, tar.bz2 and tar.xz open like folders: Enter goes in, Backspace at the top comes back out with the cursor on the archive. The path runs through the archive, `C:\Downloads\photos.zip\2024`, and can be copied and typed back. An archive in an archive opens too.
+- **Read only:** what is inside can be viewed, copied out (also by dragging, where the right button then copies too), opened, counted in the statistics and shown in the properties. Nothing in an archive can be moved, renamed, deleted or changed, and nothing can be put in one. The footer says "Read-only archive" in place of the free space.
+- **Open** on a file inside takes out only that file, to a temporary folder, and opens it in its program. The temporary folder is deleted when the app closes.
+- Edit, Terminal and favourites are for the folders of this computer, not for what is inside an archive.
+- **Look inside as an archive** (Mod+Page Down) opens any file that is a zip, 7z or tar underneath, such as a .docx or .epub. **Open with its program** (Shift+Enter) opens an archive in its program in place of going in.
+- An archive changed by another program is read again at the next look. Archives on servers are copied to this computer first.
+
 ### Looking and opening
 - **Open** does what the operating system does by default: it runs a program or script, in its own folder, and opens anything else in the app for its type.
 - **View** shows text, pictures and how many items a folder holds in the opposite panel, and follows the cursor. Its button stays selected while it is open.
@@ -103,6 +111,8 @@ Both folders, sorting, groups, hidden files, tree widths, the window, favourites
 |---|---|
 | Tab | Switch panel |
 | Enter | Open |
+| Shift+Enter | Open with its program, also an archive |
+| Mod+Page Down | Look inside as an archive |
 | Backspace, Alt+←, Alt+→ | Up, back, forward |
 | Back and forward buttons of the mouse | Back, forward, in the panel under the pointer |
 | F2, Shift+F6 | Rename |
@@ -142,7 +152,7 @@ Compare has no key; it is in the toolbar and the palette. Disconnect and Copy fo
 
 ## Next
 
-Ideas, not decided: tabs, changing keys, arranging favourites, more kinds of preview, dragging files to and from other programs, synchronizing folders, looking into archives, opening and editing files on servers.
+Ideas, not decided: tabs, changing keys, arranging favourites, more kinds of preview, dragging files to and from other programs, synchronizing folders, putting files in archives, opening and editing files on servers.
 
 ## Known limits
 

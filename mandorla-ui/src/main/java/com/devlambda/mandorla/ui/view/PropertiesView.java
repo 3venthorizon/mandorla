@@ -227,7 +227,8 @@ public final class PropertiesView implements OppositePane.Sheet {
       symbol.getChildren().add(icons.icon(FileKind.of(entry).icon(), 18));
       name.setText(entry.name());
       details.setText(kind(entry));
-      rename.setVisible(workspace.active().cursorEntry().filter(entry::equals).isPresent());
+      rename.setVisible(!workspace.active().readOnly()
+            && workspace.active().cursorEntry().filter(entry::equals).isPresent());
 
       section("General");
       Path folder = entry.path().getParent();
@@ -394,6 +395,8 @@ public final class PropertiesView implements OppositePane.Sheet {
       Optional.ofNullable(icon).ifPresent(i -> button.setGraphic(icons.icon(i, 13)));
       button.setFocusTraversable(false);
       button.setOnAction(e -> action.run());
+      // Every one changes something, which cannot be done in an archive.
+      button.setDisable(workspace.active().readOnly());
       return button;
    }
 

@@ -28,6 +28,8 @@ The column Mode appears in folders that have Unix attributes, and Owner from a p
 
 The header of a group is a row of its own, 30 high like the others: its name in 12 bold `text2` where the icons start, the count after it in 12 `text3`, and a line in `border` below, from the icons to the end of the row. It takes neither the cursor nor marks.
 
+In an archive, the footer shows a lock in `text3` and "Read-only archive" in place of the bar and the free space, and the breadcrumb runs from the drive through the folders to the archive, which has the archive icon before its name, and on into the archive.
+
 ## Dragging
 
 Once the pointer has moved 6 px with a button held on a row, three things appear. None of them moves anything:

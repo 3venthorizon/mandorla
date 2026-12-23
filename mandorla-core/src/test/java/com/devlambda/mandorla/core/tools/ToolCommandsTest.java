@@ -3,6 +3,10 @@ package com.devlambda.mandorla.core.tools;
 import com.devlambda.mandorla.core.command.Command;
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
+import com.devlambda.mandorla.core.fs.Archives;
+import com.devlambda.mandorla.core.fs.FakeArchives;
+import com.devlambda.mandorla.core.fs.FileOpener;
+import com.devlambda.mandorla.core.fs.FileSources;
 import com.devlambda.mandorla.core.fs.NioFileSource;
 import com.devlambda.mandorla.core.fs.UnixAttributes;
 import com.devlambda.mandorla.core.operation.AttributeChange;
@@ -21,6 +25,7 @@ import java.io.IOException;
 import java.nio.file.FileSystem;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,9 +60,9 @@ class ToolCommandsTest {
       NioFileSource source = new NioFileSource(fs);
       workspace = new Workspace(new PanelModel(source, DIRECT, DIRECT), new PanelModel(source, DIRECT, DIRECT));
       CommandRegistry registry = DefaultCommands.create(
-            ToolCommands.opener(workspace, tools, notices, DIRECT, DIRECT));
+            ToolCommands.opener(workspace, tools, Archives.NONE, notices, DIRECT, DIRECT));
       open = registry.find(DefaultCommands.OPEN).orElseThrow();
-      ToolCommands.install(registry, tools, notices, DIRECT, DIRECT);
+      ToolCommands.install(registry, tools, Archives.NONE, notices, DIRECT, DIRECT);
       edit = registry.find(DefaultCommands.EDIT).orElseThrow();
       terminal = registry.find(DefaultCommands.TERMINAL).orElseThrow();
    }
@@ -106,6 +111,52 @@ class ToolCommandsTest {
       tools.broken = true;
       terminal.run(workspace);
       assertEquals(List.of("The terminal did not start"), notices.titles);
+   }
+
+   @Test
+   void archivesAreGoneIntoAndTheirFilesOpenedFromACopy() throws IOException {
+      Path zip = Files.createFile(fs.getPath("/p/photos.zip"));
+      FileSources sources = new FileSources(new NioFileSource(fs));
+      FakeArchives archives = new FakeArchives(sources, zip);
+      Files.writeString(archives.inside.getPath("/kyoto.jpg"), "jpg");
+      PanelModel panel = new PanelModel(sources, archives, DIRECT, DIRECT, Clock.systemUTC());
+      Workspace inArchives = new Workspace(panel, new PanelModel(sources, DIRECT, DIRECT));
+      CommandRegistry registry = DefaultCommands.create(
+            ToolCommands.opener(inArchives, tools, archives, notices, DIRECT, DIRECT));
+      ToolCommands.install(registry, tools, archives, notices, DIRECT, DIRECT);
+      Command enter = registry.find(DefaultCommands.OPEN).orElseThrow();
+
+      panel.navigate(fs.getPath("/p"));
+      panel.setCursor(zip);
+      enter.run(inArchives);
+      assertEquals(archives.root(), panel.location());
+      assertTrue(tools.started.isEmpty());
+      assertFalse(registry.find(DefaultCommands.EDIT).orElseThrow().isEnabled(inArchives));
+      assertFalse(registry.find(DefaultCommands.TERMINAL).orElseThrow().isEnabled(inArchives));
+
+      panel.setCursor(archives.inside.getPath("/kyoto.jpg"));
+      enter.run(inArchives);
+      assertEquals(List.of("open /p/extracted-kyoto.jpg"), tools.started);
+      assertEquals("jpg", Files.readString(fs.getPath("/p/extracted-kyoto.jpg")));
+
+      panel.up();
+      assertEquals(fs.getPath("/p"), panel.location());
+      assertEquals("photos.zip", panel.cursorEntry().orElseThrow().name());
+      registry.find(DefaultCommands.OPEN_WITH_PROGRAM).orElseThrow().run(inArchives);
+      assertEquals("open /p/photos.zip", tools.started.getLast());
+   }
+
+   @Test
+   void lookingInsideSomethingElseSaysWhyItCannot() {
+      PanelModel panel = workspace.active();
+      panel.navigate(fs.getPath("/p"));
+      panel.setCursor(1);
+      FileOpener nothing = file -> { };
+      CommandRegistry registry = DefaultCommands.create(nothing);
+      ToolCommands.install(registry, tools, Archives.NONE, notices, DIRECT, DIRECT);
+      registry.find(DefaultCommands.LOOK_INSIDE).orElseThrow().run(workspace);
+      assertEquals(List.of("Could not open the archive"), notices.titles);
+      assertEquals(fs.getPath("/p"), panel.location());
    }
 
    private static final class RecordingTools implements Tools {

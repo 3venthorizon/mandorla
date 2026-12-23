@@ -2,11 +2,16 @@ package com.devlambda.mandorla.core.panel;
 
 import com.devlambda.mandorla.core.command.Command;
 import com.devlambda.mandorla.core.command.DefaultCommands;
+import com.devlambda.mandorla.core.fs.FakeArchives;
 import com.devlambda.mandorla.core.fs.FileEntry;
 import com.devlambda.mandorla.core.fs.FileOpener;
+import com.devlambda.mandorla.core.fs.FileSources;
 import com.devlambda.mandorla.core.panel.PanelListener.Change;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -66,6 +71,30 @@ class PanelModelTest {
       assertEquals(List.of("opened"), events);
       panel.back();
       assertEquals(fx.fs.getPath("/p/a"), panel.location());
+   }
+
+   @Test
+   void aPathThroughAnArchiveOpensItAndUpLeavesItOnTheArchive() throws IOException {
+      FileSources sources = new FileSources(fx.source);
+      FakeArchives archives = new FakeArchives(sources, fx.file("/p/photos.zip", 3));
+      Files.createDirectories(archives.inside.getPath("/kyoto"));
+      Files.writeString(archives.inside.getPath("/kyoto/temple.jpg"), "jpg");
+      PanelModel panel = new PanelModel(sources, archives, Fixture.DIRECT, Fixture.DIRECT, Clock.systemDefaultZone());
+      panel.navigate(fx.dir("/q"));
+      List<String> events = new ArrayList<>();
+      panel.goTo("/p/photos.zip/kyoto/temple.jpg", () -> events.add("opened"), events::add);
+      assertEquals(List.of("opened"), events);
+      assertEquals(archives.inside.getPath("/kyoto"), panel.location());
+      assertEquals("temple.jpg", panel.cursorEntry().orElseThrow().name());
+      assertEquals(Optional.of(fx.fs.getPath("/p/photos.zip")), panel.archive());
+      assertEquals(Optional.of(fx.fs.getPath("/p")), panel.localFolder());
+      assertTrue(panel.readOnly());
+      assertFalse(panel.local());
+      panel.up();
+      panel.up();
+      assertEquals(fx.fs.getPath("/p"), panel.location());
+      assertEquals("photos.zip", panel.cursorEntry().orElseThrow().name());
+      assertTrue(panel.local());
    }
 
    @Test

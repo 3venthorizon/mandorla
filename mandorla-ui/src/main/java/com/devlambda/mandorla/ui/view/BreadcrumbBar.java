@@ -131,13 +131,16 @@ public final class BreadcrumbBar implements View {
       showError("");
       Path location = panel.location();
       if (location == null) return;
-      root.getChildren().add(icons.icon(panel.remote() ? "server" : "drive", 16));
-      for (Path p = location; p != null; p = p.getParent()) {
+      // Through the archives that the folder is in, out to the folder of this computer or server holding them.
+      root.getChildren().add(icons.icon(panel.localFolder().isPresent() ? "drive" : "server", 16));
+      for (Path p = location; p != null; p = p.getParent() == null ? container(p) : p.getParent()) {
          chain.addFirst(p);
       }
       for (int i = 0; i < chain.size(); i++) {
          Path path = chain.get(i);
          Button button = crumb(label(path), i == chain.size() - 1);
+         boolean archive = path.getParent() == null && panel.source().container(path).isPresent();
+         if (archive) button.setGraphic(icons.icon("file-archive", 14));
          button.setOnAction(e -> open(path));
          crumbs.add(segment(button, i > 0));
       }
@@ -186,6 +189,11 @@ public final class BreadcrumbBar implements View {
    private static void show(Node node, boolean visible) {
       node.setVisible(visible);
       node.setManaged(visible);
+   }
+
+   /// The folder holding the archive whose root this is.
+   private Path container(Path root) {
+      return panel.source().container(root).map(Path::getParent).orElse(null);
    }
 
    private String label(Path path) {

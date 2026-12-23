@@ -72,6 +72,8 @@ public final class PanelView implements View {
    private final Label summary = new Label();
    private final Region diskUsed = new Region();
    private final Label free = new Label();
+   private final StackPane disk = new StackPane();
+   private final Node lock;
    private final HBox filterBar = new HBox();
    private final Label filterCount = new Label();
    private final Label filterText = new Label();
@@ -95,6 +97,7 @@ public final class PanelView implements View {
       this.workspace = workspace;
       this.onOpen = onOpen;
       markIcon = icons.icon("check", 14);
+      lock = icons.icon("lock", 12);
       root.getStyleClass().add("panel-view");
       root.widthProperty().addListener((o, was, now) -> fitColumns());
 
@@ -339,7 +342,7 @@ public final class PanelView implements View {
       Region track = new Region();
       track.getStyleClass().add("disk-track");
       diskUsed.getStyleClass().add("disk-used");
-      StackPane disk = new StackPane(track, diskUsed);
+      disk.getChildren().setAll(track, diskUsed);
       disk.getStyleClass().add("disk");
       StackPane.setAlignment(diskUsed, Pos.CENTER_LEFT);
       cursorOwner.getStyleClass().add("cursor-owner");
@@ -401,7 +404,12 @@ public final class PanelView implements View {
       if (panel.loading()) placeholder.setText("");
       else placeholder.setText(panel.error().orElse("This folder is empty"));
       Optional<Space> space = panel.space();
-      free.setText(space.map(s -> Formats.size(s.free()) + " free").orElse(""));
+      // Archives tell no free space: nothing can be put in them.
+      boolean readOnly = panel.readOnly();
+      free.setText(readOnly ? "Read-only archive" : space.map(s -> Formats.size(s.free()) + " free").orElse(""));
+      free.setGraphic(readOnly ? lock : null);
+      disk.setVisible(!readOnly);
+      disk.setManaged(!readOnly);
       diskUsed.setMaxWidth(space.map(s -> 80 * s.usedFraction()).orElse(0.0));
    }
 

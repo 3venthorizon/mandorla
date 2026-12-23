@@ -34,13 +34,16 @@ public final class OperationCommands {
          Workspace workspace) {
       OperationCommands commands = new OperationCommands(registry, service, prompts, workspace);
       Predicate<Workspace> selected = w -> usable(w.active()) && !w.active().selection().isEmpty();
-      Predicate<Workspace> transferable = w -> selected.test(w) && usable(w.inactive());
+      // What is in an archive can be copied out, but nothing in it changes.
+      Predicate<Workspace> changeable = w -> selected.test(w) && !w.active().readOnly();
+      Predicate<Workspace> transferable = w -> selected.test(w) && usable(w.inactive()) && !w.inactive().readOnly();
       commands.implement(DefaultCommands.COPY, transferable, commands::copy);
-      commands.implement(DefaultCommands.MOVE, transferable, commands::move);
-      commands.implement(DefaultCommands.NEW_FOLDER, w -> usable(w.active()), commands::newFolder);
-      commands.implement(DefaultCommands.RENAME, selected, commands::rename);
-      commands.implement(DefaultCommands.DELETE, selected, commands::delete);
-      commands.implement(DefaultCommands.PERMISSIONS, w -> usable(w.active()) && !withPermissions(w).isEmpty(),
+      commands.implement(DefaultCommands.MOVE, w -> transferable.test(w) && !w.active().readOnly(), commands::move);
+      commands.implement(DefaultCommands.NEW_FOLDER, w -> usable(w.active()) && !w.active().readOnly(),
+            commands::newFolder);
+      commands.implement(DefaultCommands.RENAME, changeable, commands::rename);
+      commands.implement(DefaultCommands.DELETE, changeable, commands::delete);
+      commands.implement(DefaultCommands.PERMISSIONS, w -> changeable.test(w) && !withPermissions(w).isEmpty(),
             commands::permissions);
       UndoCommand.install(registry, service, prompts, workspace);
       service.onFinished(commands::finished);

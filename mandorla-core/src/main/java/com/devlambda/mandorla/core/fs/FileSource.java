@@ -25,6 +25,16 @@ public interface FileSource {
       return false;
    }
 
+   /// The archive file that the path lies in; empty outside archives.
+   default Optional<Path> container(Path path) {
+      return Optional.empty();
+   }
+
+   /// Whether nothing at the path can be changed, created or deleted.
+   default boolean readOnly(Path path) {
+      return false;
+   }
+
    /// `listener` runs when `roots` has another result.
    default void onRootsChanged(Runnable listener) {
       return;

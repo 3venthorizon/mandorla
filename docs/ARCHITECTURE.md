@@ -7,19 +7,21 @@ What the app does is in `DESIGN.md`, how it looks in `UI-DESIGN.md`.
 ## Modules
 
 ```
-mandorla-core   models, file access, commands; no JavaFX, no OS code
-mandorla-ui     JavaFX views, icons, themes (CSS); depends on core
-mandorla-sftp   servers over SFTP, with Apache MINA SSHD; depends on core
-mandorla-app    main(): the composition root that picks every implementation
+mandorla-core     models, file access, commands; no JavaFX, no OS code
+mandorla-ui       JavaFX views, icons, themes (CSS); depends on core
+mandorla-sftp     servers over SFTP, with Apache MINA SSHD; depends on core
+mandorla-archive  zip, 7z and tar archives, with Apache Commons Compress; depends on core
+mandorla-app      main(): the composition root that picks every implementation
 ```
 
-Dependencies point one way: `app → ui → core` and `app → sftp → core`. Core is tested without a toolkit, on in-memory file systems (jimfs).
+Dependencies point one way: `app → ui → core`, `app → sftp → core` and `app → archive → core`. Core is tested without a toolkit, on in-memory file systems (jimfs).
 
 ## Replaceable parts (the seams)
 
 | Seam | Contract | Current implementation | Typical replacement |
 |---|---|---|---|
-| Where entries come from | `core.fs.FileSource` | `FileSources`, which picks the source by the file system of a path: `NioFileSource` for this computer, `sftp.RemoteFileSource` per server | archive or test source |
+| Where entries come from | `core.fs.FileSource`; it also tells whether a path is on another computer, in an archive (`container`) or read only | `FileSources`, which picks the source by the file system of a path: `NioFileSource` for this computer, `sftp.RemoteFileSource` per server, and the one a `SourcedFileSystem` brings along, as each archive does | test source |
+| Archives | `core.fs.Archives` opens an archive file as a file system and takes single files out of one; `PanelModel` goes into and out of archives, also along a typed path | `archive.CompressArchives`; `Archives.NONE` opens nothing | writing into archives, more formats |
 | Servers | `core.server.Servers` connects and sets up keys, asking through `SignIn` | `sftp.SftpServers`; `core.server.ServerCommands` holds the dialogue with the user | another protocol |
 | Mode, owner and group | `core.fs.AttributeEditor` changes them; `FileSource` lists them in `FileEntry.unix`, empty where there are none | `NioAttributeEditor` (the `unix` view of the JDK) | – |
 | Opening a file | `core.fs.FileOpener` | `ToolCommands.opener`, which uses `core.tools.Tools` and reports failures | "open with" |
@@ -76,6 +78,17 @@ A server is an NIO `FileSystem` (`sftp.RemoteFileSystem`), so `Transfer`, `Delet
 - Owner and group come as numbers; their names are read from the line for people that a listing also has. If that line is not as expected, the numbers are shown.
 - Names for `chown` are put in single quotes after `--`. Nothing else is ever run on the server.
 - MINA SSHD 2 has no module descriptors, which jpackage needs. Ours are in `packaging/modules`, and `BuildInstaller` adds them to copies of the jars. Its Ed25519 needs Bouncy Castle.
+
+## Archives
+
+An archive is a read-only NIO `FileSystem` (`archive.ArchiveFileSystem`), as a server is, so `Transfer`, the preview, the properties and the statistics read it without knowing. Every write throws `ReadOnlyFileSystemException`, and the commands that would change something are faded beforehand through `PanelModel.readOnly()`.
+
+- There is one file system per archive file while the app runs, so paths in the history stay valid. It reads the archive again when its size or modified time has changed.
+- `ArchiveIndex` is the tree of entries, read once. It adds the folders a zip leaves out, and drops names with `..`, so nothing lies outside the root.
+- Zip, 7z and tar are read where they lie. A tar that was compressed is decompressed once to a temporary `.tar`. An archive that is not on this computer's disks, such as one inside another or on a server, is copied there first. `CompressArchives.close` deletes these copies.
+- The archive is held open while it is read and closed a few seconds after, so that Windows does not keep it locked. One reader is shared, because reading the entries of a 7z or tar in order is much faster with one; a stream opened while another is open gets its own.
+- An absolute path reads as the archive's own path followed by the names inside, so that "Copy path" and typing it back both work. `PanelModel` finds the archive in a typed path by looking for the longest part that is an existing file.
+- Commons Compress and the libraries it needs (commons-io, commons-lang3, commons-codec, and xz for .xz and 7z) have module descriptors. The jar of xz has no license notice, so its own is in `packaging/legal/xz`.
 
 ## Installer
 
