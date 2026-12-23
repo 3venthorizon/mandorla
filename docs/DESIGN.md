@@ -20,6 +20,7 @@ Mandorla is released under the MIT License, see `LICENSE`.
 - Where files have a Unix mode, owner and group, a panel shows them in two more columns. With too little room for both, the owner of the file at the cursor is in the footer instead.
 - Each panel has a breadcrumb path, sorting by any column, and a history (back and forward). Folders come first.
 - Each file has the icon of its kind: picture, video, music, archive, document, spreadsheet, presentation, PDF, code, text or program, told by its extension.
+- **Groups** put headers in a panel, as Explorer does: by type (the kinds above), by size (empty, tiny under 16 KB, small to 1 MB, medium to 128 MB, large to 1 GB, huge to 4 GB, gigantic), or by modified date (today, yesterday, earlier this week, last week, earlier this month, last month, earlier this year, then each year). Mod+G goes from one to the next and back to none; the palette offers each. The groups keep their order whatever the sort, which orders the files within each group. The cursor and marks pass over the headers.
 - A folder tree stands on each outer side and follows its panel. Both trees read from left to right.
 - Favourite folders get a star. Recent folders are remembered.
 - The **command palette** searches favourites, commands (recently used first), recent folders and the files of the active panel.
@@ -92,7 +93,7 @@ A few seconds after the window opens, the app asks GitHub for its latest release
 A card below the logo: the version, the story of the app, links to the project and to what is new, **Check for updates**, and a Bitcoin address for donations, which its button copies. The same story is in `README.md`. Also in the palette.
 
 ### Remembered between runs
-Both folders, sorting, hidden files, tree widths, the window, favourites, recent folders and commands, servers, and the settings. Of a panel that shows a server, the last folder on this computer is remembered. These are in `%APPDATA%\Mandorla\settings.properties` on Windows and in `~/.config/mandorla/settings.properties` on Linux.
+Both folders, sorting, groups, hidden files, tree widths, the window, favourites, recent folders and commands, servers, and the settings. Of a panel that shows a server, the last folder on this computer is remembered. These are in `%APPDATA%\Mandorla\settings.properties` on Windows and in `~/.config/mandorla/settings.properties` on Linux.
 
 ## Keys
 
@@ -129,6 +130,7 @@ Both folders, sorting, hidden files, tree widths, the window, favourites, recent
 | Drag to the red strip | Delete |
 | Mod+D | Add or remove favourite |
 | Mod+. | Show hidden files |
+| Mod+G | Group by type, size, modified date, or not |
 | Mod+R | Refresh |
 | Mod+L, click beside the path | Type a folder to go to |
 | Mod+K | Connect to server |

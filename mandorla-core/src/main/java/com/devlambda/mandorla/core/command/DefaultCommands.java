@@ -2,6 +2,7 @@ package com.devlambda.mandorla.core.command;
 
 import com.devlambda.mandorla.core.fs.FileEntry;
 import com.devlambda.mandorla.core.fs.FileOpener;
+import com.devlambda.mandorla.core.panel.Grouping;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Places;
 import com.devlambda.mandorla.core.panel.Workspace;
@@ -22,6 +23,11 @@ public final class DefaultCommands {
    public static final String GO_TO = "panel.goTo";
    public static final String FAVOURITE = "panel.favourite";
    public static final String TOGGLE_HIDDEN = "panel.hidden";
+   public static final String GROUP = "panel.group";
+   public static final String GROUP_BY_TYPE = "panel.groupByType";
+   public static final String GROUP_BY_SIZE = "panel.groupBySize";
+   public static final String GROUP_BY_MODIFIED = "panel.groupByModified";
+   public static final String UNGROUP = "panel.ungroup";
    public static final String MARK = "mark.toggle";
    public static final String MARK_ALL = "mark.all";
    public static final String MARK_NONE = "mark.none";
@@ -77,6 +83,12 @@ public final class DefaultCommands {
       registry.register(Command.planned(FAVOURITE, "Add or remove favourite", "star", keys("Mod+D")));
       registry.register(command(TOGGLE_HIDDEN, "Show hidden files", "eye", DefaultCommands::toggleHidden,
             "Mod+PERIOD"));
+      registry.register(command(GROUP, "Next grouping", "groups",
+            w -> w.active().setGrouping(w.active().grouping().next()), "Mod+G"));
+      registry.register(grouping(GROUP_BY_TYPE, "Group by type", Grouping.TYPE));
+      registry.register(grouping(GROUP_BY_SIZE, "Group by size", Grouping.SIZE));
+      registry.register(grouping(GROUP_BY_MODIFIED, "Group by modified date", Grouping.MODIFIED));
+      registry.register(grouping(UNGROUP, "No groups", Grouping.NONE));
       registry.register(command(MARK, "Mark", "check", w -> w.active().toggleMark(), "SPACE", "INSERT"));
       registry.register(command(MARK_ALL, "Mark all", "check", w -> w.active().markAll(), "Mod+A"));
       registry.register(command(MARK_NONE, "Unmark all", "close", w -> w.active().clearMarks(), "Mod+Shift+A",
@@ -124,6 +136,12 @@ public final class DefaultCommands {
       Command favourite = registry.find(FAVOURITE).orElseThrow();
       registry.register(favourite.implemented(w -> w.active().location() != null && !w.active().remote(),
             w -> places.toggleFavourite(w.active().location())));
+   }
+
+   /// Faded when the panel is already grouped that way.
+   private static Command grouping(String id, String label, Grouping grouping) {
+      return new Command(id, label, "groups", List.of(), w -> w.active().grouping() != grouping,
+            w -> w.active().setGrouping(grouping));
    }
 
    private static void extendBy(PanelModel panel, int rows) {

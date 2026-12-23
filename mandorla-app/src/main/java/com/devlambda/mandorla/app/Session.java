@@ -93,6 +93,7 @@ final class Session {
       view.setTreeWidth(side, panel.treeWidth());
       model.setSort(panel.sort());
       model.setShowHidden(panel.showHidden());
+      model.setGrouping(panel.grouping());
       Path home = Path.of(System.getProperty("user.home"));
       if (folder.isPresent()) {
          model.navigate(folder.get());
@@ -168,7 +169,7 @@ final class Session {
       // A folder on a server is not one here, even if it has the same path.
       Optional<Path> folder = Optional.ofNullable(model.remote() ? null : model.location())
             .or(() -> saved.panel(side).folder());
-      return new Settings.Panel(folder, model.sort(), model.showHidden(), view.treeWidth(side));
+      return new Settings.Panel(folder, model.sort(), model.showHidden(), view.treeWidth(side), model.grouping());
    }
 
    private void place(Settings.Window w) {

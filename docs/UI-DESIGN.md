@@ -26,6 +26,8 @@ A connected server stands in the trees below the drives, with an icon of its own
 
 The column Mode appears in folders that have Unix attributes, and Owner from a panel width of 620. Date and Mode go when the panel is narrower than 380.
 
+The header of a group is a row of its own, 30 high like the others: its name in 12 bold `text2` where the icons start, the count after it in 12 `text3`, and a line in `border` below, from the icons to the end of the row. It takes neither the cursor nor marks.
+
 ## Dragging
 
 Once the pointer has moved 6 px with a button held on a row, three things appear. None of them moves anything:

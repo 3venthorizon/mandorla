@@ -1,6 +1,7 @@
 package com.devlambda.mandorla.core.settings;
 
 import com.devlambda.mandorla.core.panel.Side;
+import com.devlambda.mandorla.core.panel.Grouping;
 import com.devlambda.mandorla.core.panel.Sort;
 import com.devlambda.mandorla.core.server.Server;
 
@@ -73,7 +74,8 @@ public final class PropertiesStore implements SettingsStore {
       double treeWidth = number(p, prefix + "treeWidth").orElse(Settings.DEFAULT_TREE_WIDTH);
       return new Settings.Panel(path(p.getProperty(prefix + "folder")), sort,
             Boolean.parseBoolean(p.getProperty(prefix + "showHidden")),
-            treeWidth > 0 ? treeWidth : Settings.DEFAULT_TREE_WIDTH);
+            treeWidth > 0 ? treeWidth : Settings.DEFAULT_TREE_WIDTH,
+            constant(Grouping.class, p, prefix + "grouping", Grouping.NONE));
    }
 
    private static Optional<Settings.Window> window(Properties p) {
@@ -137,6 +139,7 @@ public final class PropertiesStore implements SettingsStore {
       p.setProperty(prefix + "ascending", String.valueOf(panel.sort().ascending()));
       p.setProperty(prefix + "showHidden", String.valueOf(panel.showHidden()));
       p.setProperty(prefix + "treeWidth", String.valueOf(panel.treeWidth()));
+      p.setProperty(prefix + "grouping", panel.grouping().name());
    }
 
    private static void put(Properties p, String prefix, List<Path> paths) {

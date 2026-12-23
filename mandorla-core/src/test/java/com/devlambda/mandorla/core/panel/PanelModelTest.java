@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -235,6 +236,37 @@ class PanelModelTest {
       pending.get(0).run();
       assertEquals(fx.fs.getPath("/q"), panel.location());
       assertEquals(List.of("new"), names(panel));
+   }
+
+   @Test
+   void groupsComeFirstAndTheSortOrdersWithinThem() {
+      fx.file("/p/b.jpg", 1);
+      fx.file("/p/notes.txt", 1);
+      fx.file("/p/a.png", 3);
+      fx.dir("/p/zeta");
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p"));
+      panel.setSort(new Sort(Sort.Key.SIZE, false));
+      panel.setCursor(fx.fs.getPath("/p/notes.txt"));
+      panel.setGrouping(Grouping.TYPE);
+      assertEquals(List.of("zeta", "a.png", "b.jpg", "notes.txt"), names(panel));
+      assertEquals(List.of(new Grouping.Run("Folders", 0, 1), new Grouping.Run("Pictures", 1, 2),
+            new Grouping.Run("Text", 3, 1)), panel.groups());
+      assertEquals("notes.txt", panel.cursorEntry().orElseThrow().name());
+      panel.setGrouping(Grouping.NONE);
+      assertEquals(List.of(), panel.groups());
+      assertEquals(List.of("zeta", "a.png", "notes.txt", "b.jpg"), names(panel));
+   }
+
+   @Test
+   void groupsFollowTheFilter() {
+      fx.file("/p/b.jpg", 1);
+      fx.file("/p/notes.txt", 1);
+      PanelModel panel = fx.panel();
+      panel.navigate(fx.fs.getPath("/p"));
+      panel.setGrouping(Grouping.TYPE);
+      panel.setFilter(new PanelFilter(Optional.empty(), e -> e.name().endsWith(".txt"), "text"));
+      assertEquals(List.of(new Grouping.Run("Text", 0, 1)), panel.groups());
    }
 
    private static List<String> names(PanelModel panel) {

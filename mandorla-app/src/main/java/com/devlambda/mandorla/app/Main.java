@@ -97,8 +97,9 @@ public final class Main extends Application {
    public void start(Stage stage) {
       Map<String, String> options = getParameters().getNamed();
       FileSources source = new FileSources(new NioFileSource());
-      PanelModel left = new PanelModel(source, io, this::onUiThread);
-      PanelModel right = new PanelModel(source, io, this::onUiThread);
+      Clock clock = Clock.systemDefaultZone();
+      PanelModel left = new PanelModel(source, io, this::onUiThread, clock);
+      PanelModel right = new PanelModel(source, io, this::onUiThread, clock);
       Workspace workspace = new Workspace(left, right);
       IconSet icons = new LineIcons();
       InlinePrompts prompts = new InlinePrompts(icons);
@@ -138,7 +139,7 @@ public final class Main extends Application {
       updates.ifPresent(u -> activity.getChildren().add(u.node()));
       MainView view = new MainView(workspace, registry, icons, palette, places, new FilePreviewer(source),
             new NioPropertyReader(), operations::start, prompts, () -> activity, settings,
-            about, clipboard, preferences, Clock.systemDefaultZone(), io, this::onUiThread);
+            about, clipboard, preferences, clock, io, this::onUiThread);
 
       Scene scene = new Scene((Parent) view.node(), 1440, 900);
       session = new Session(store(options), workspace, view, commands, places, preferences, serverCommands,

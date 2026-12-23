@@ -5,6 +5,7 @@ What changes for the people who use Mandorla Commander, the latest version first
 ## 1.7.0
 
 - **Icons for each kind of file:** pictures, videos, music, archives, documents, spreadsheets, presentations, PDFs, code, text and programs each have their own sign, in the panels, the palette, the preview and the properties.
+- **Groups:** Ctrl+G puts headers in the panel: by type, by size from empty to gigantic, or by modified date from today to earlier years, and once more back to none. The palette offers each too. The sort still orders the files within each group, and the panel remembers its grouping.
 
 ## 1.6.0
 

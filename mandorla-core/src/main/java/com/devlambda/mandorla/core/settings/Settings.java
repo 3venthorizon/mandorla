@@ -1,5 +1,6 @@
 package com.devlambda.mandorla.core.settings;
 
+import com.devlambda.mandorla.core.panel.Grouping;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Sort;
 import com.devlambda.mandorla.core.server.Server;
@@ -27,9 +28,10 @@ public record Settings(Panel left, Panel right, Side active, Optional<Window> wi
 
    public enum Theme { SYSTEM, LIGHT, DARK }
 
-   public record Panel(Optional<Path> folder, Sort sort, boolean showHidden, double treeWidth) {
+   public record Panel(Optional<Path> folder, Sort sort, boolean showHidden, double treeWidth, Grouping grouping) {
 
-      public static final Panel DEFAULT = new Panel(Optional.empty(), Sort.DEFAULT, false, DEFAULT_TREE_WIDTH);
+      public static final Panel DEFAULT = new Panel(Optional.empty(), Sort.DEFAULT, false, DEFAULT_TREE_WIDTH,
+            Grouping.NONE);
    }
 
    /// The bounds are those of the window when it is not maximized.

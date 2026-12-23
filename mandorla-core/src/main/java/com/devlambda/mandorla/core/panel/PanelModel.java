@@ -11,9 +11,11 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +24,7 @@ import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /// One panel's state. Listing runs on `io`; results and all notifications are delivered on `ui`.
 /// Every method other than the listener callbacks must be called on the `ui` thread.
@@ -30,6 +33,7 @@ public final class PanelModel {
    private final FileSource source;
    private final Executor io;
    private final Executor ui;
+   private final Clock clock;
    private final List<PanelListener> listeners = new ArrayList<>();
    private final Deque<Path> back = new ArrayDeque<>();
    private final Deque<Path> forward = new ArrayDeque<>();
@@ -47,6 +51,8 @@ public final class PanelModel {
    private List<FileEntry> entries = List.of();
    private int cursor = -1;
    private Sort sort = Sort.DEFAULT;
+   private Grouping grouping = Grouping.NONE;
+   private List<Grouping.Run> groups = List.of();
    private boolean showHidden;
    private boolean loading;
    private String error;
@@ -55,9 +61,15 @@ public final class PanelModel {
    private int unfiltered;
 
    public PanelModel(FileSource source, Executor io, Executor ui) {
+      this(source, io, ui, Clock.systemDefaultZone());
+   }
+
+   /// `clock` tells which day it is, for the groups by date.
+   public PanelModel(FileSource source, Executor io, Executor ui, Clock clock) {
       this.source = source;
       this.io = io;
       this.ui = ui;
+      this.clock = clock;
    }
 
    public void addListener(PanelListener listener) {
@@ -339,6 +351,21 @@ public final class PanelModel {
       applyEntries(keep);
    }
 
+   public Grouping grouping() {
+      return grouping;
+   }
+
+   /// The groups of `entries`, one after the other; empty without grouping.
+   public List<Grouping.Run> groups() {
+      return groups;
+   }
+
+   public void setGrouping(Grouping next) {
+      grouping = next;
+      String keep = cursorEntry().map(FileEntry::name).orElse(null);
+      applyEntries(keep);
+   }
+
    public void setShowHidden(boolean show) {
       showHidden = show;
       String keep = cursorEntry().map(FileEntry::name).orElse(null);
@@ -456,8 +483,12 @@ public final class PanelModel {
       List<FileEntry> base = filter == null ? all : filter.deep().orElse(all);
       List<FileEntry> visible = base.stream().filter(e -> showHidden || !e.hidden()).toList();
       unfiltered = visible.size();
+      Function<FileEntry, Grouping.Group> grouper = grouping.grouper(clock);
+      Comparator<FileEntry> order = Comparator.comparingInt((FileEntry e) -> grouper.apply(e).order())
+            .thenComparing(sort.comparator());
       entries = (filter == null ? visible.stream() : visible.stream().filter(filter.matches()))
-            .sorted(sort.comparator()).toList();
+            .sorted(order).toList();
+      groups = grouping == Grouping.NONE ? List.of() : runs(grouper);
       Set<Path> shown = new HashSet<>();
       entries.forEach(e -> shown.add(e.path()));
       marked.retainAll(shown);
@@ -467,6 +498,19 @@ public final class PanelModel {
       fire(Change.ENTRIES);
       fire(Change.CURSOR);
       fire(Change.MARKS);
+   }
+
+   private List<Grouping.Run> runs(Function<FileEntry, Grouping.Group> grouper) {
+      List<Grouping.Run> runs = new ArrayList<>();
+      int start = 0;
+      for (int i = 1; i <= entries.size(); i++) {
+         String label = grouper.apply(entries.get(start)).label();
+         if (i == entries.size() || !grouper.apply(entries.get(i)).label().equals(label)) {
+            runs.add(new Grouping.Run(label, start, i - start));
+            start = i;
+         }
+      }
+      return List.copyOf(runs);
    }
 
    private int indexOf(String name) {

@@ -2,6 +2,7 @@ package com.devlambda.mandorla.ui.view;
 
 import com.devlambda.mandorla.core.fs.FileEntry;
 import com.devlambda.mandorla.core.fs.FileSource.Space;
+import com.devlambda.mandorla.core.panel.Grouping;
 import com.devlambda.mandorla.core.panel.PanelFilter;
 import com.devlambda.mandorla.core.panel.PanelListener.Change;
 import com.devlambda.mandorla.core.panel.PanelModel;
@@ -35,6 +36,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -52,8 +55,10 @@ public final class PanelView implements View {
    private final Workspace workspace;
    private final Runnable onOpen;
    private final VBox root = new VBox();
-   private final ObservableList<FileEntry> items = FXCollections.observableArrayList();
-   private final ListView<FileEntry> list = new ListView<>(items);
+   private final ObservableList<Row> items = FXCollections.observableArrayList();
+   private final ListView<Row> list = new ListView<>(items);
+   /// The row of each entry, by its index among the panel's entries.
+   private int[] entryRows = new int[0];
    private final Label placeholder = new Label();
    private final Label nameHeader = new Label("Name");
    private final Label sizeHeader = new Label("Size");
@@ -100,6 +105,7 @@ public final class PanelView implements View {
       placeholder.getStyleClass().add("placeholder");
       list.getSelectionModel().selectedIndexProperty().addListener((o, was, now) -> selected(now.intValue()));
       list.addEventFilter(KeyEvent.KEY_PRESSED, this::markPage);
+      list.addEventFilter(KeyEvent.KEY_PRESSED, this::moveCursor);
       list.focusedProperty().addListener((o, was, now) -> focused(now));
       VBox.setVgrow(list, Priority.ALWAYS);
       deleteZone = deleteZone(icons);
@@ -180,7 +186,7 @@ public final class PanelView implements View {
       return zone;
    }
 
-   private ListCell<FileEntry> cell(IconSet icons) {
+   private ListCell<Row> cell(IconSet icons) {
       FileCell cell = new FileCell(panel, icons, showMode, showOwner);
       cell.addEventFilter(MouseEvent.MOUSE_PRESSED, e -> pressed(cell, e));
       cell.addEventFilter(MouseEvent.MOUSE_DRAGGED, this::dragged);
@@ -192,12 +198,18 @@ public final class PanelView implements View {
    private void pressed(FileCell cell, MouseEvent event) {
       rightPressed = -1;
       if (cell.isEmpty()) return;
+      if (cell.entry().isEmpty()) {
+         // A group's header takes neither the cursor nor marks.
+         event.consume();
+         focus();
+         return;
+      }
       if (event.getButton() == MouseButton.SECONDARY) {
          // Marks when released without dragging: a drag moves instead.
          event.consume();
          focus();
-         rightPressed = cell.getIndex();
-         if (drags != null) drags.pressed(side, cell.getItem(), event);
+         rightPressed = cell.entryIndex();
+         if (drags != null) drags.pressed(side, cell.entry().orElseThrow(), event);
          return;
       }
       if (event.getButton() != MouseButton.PRIMARY) return;
@@ -207,8 +219,8 @@ public final class PanelView implements View {
          focus();
          mark(cell, event);
       } else {
-         clicked = cell.getItem();
-         if (drags != null) drags.pressed(side, cell.getItem(), event);
+         clicked = cell.entry().orElseThrow();
+         if (drags != null) drags.pressed(side, cell.entry().orElseThrow(), event);
       }
    }
 
@@ -225,19 +237,19 @@ public final class PanelView implements View {
    }
 
    private void mark(FileCell cell, MouseEvent event) {
-      boolean addClicked = event.isShortcutDown() && clicked != null && clicked != cell.getItem()
+      boolean addClicked = event.isShortcutDown() && clicked != null && clicked != cell.entry().orElse(null)
             && panel.markedEntries().isEmpty() && panel.cursorEntry().filter(e -> e == clicked).isPresent();
       clicked = null;
       if (event.isShiftDown()) {
-         panel.extendMarks(cell.getIndex());
+         panel.extendMarks(cell.entryIndex());
          return;
       }
       if (addClicked) panel.toggleMark(panel.cursor());
-      panel.toggleMark(cell.getIndex());
+      panel.toggleMark(cell.entryIndex());
    }
 
    private void clickedCell(FileCell cell, MouseEvent event) {
-      if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && !cell.isEmpty()
+      if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2 && cell.entry().isPresent()
             && !isMarking(cell, event)) {
          onOpen.run();
       }
@@ -251,9 +263,30 @@ public final class PanelView implements View {
       int direction = event.getCode() == KeyCode.PAGE_DOWN ? 1 : event.getCode() == KeyCode.PAGE_UP ? -1 : 0;
       if (direction != 0 && event.isShiftDown()) {
          event.consume();
-         int rows = Math.max(1, (int) (list.getHeight() / ROW_HEIGHT) - 1);
-         panel.extendMarks(panel.cursor() + direction * rows);
+         panel.extendMarks(panel.cursor() + direction * pageRows());
       }
+   }
+
+   /// The list moves the cursor itself, in rows, where the headers of groups would take it.
+   private void moveCursor(KeyEvent event) {
+      if (event.isShiftDown() || event.isShortcutDown() || event.isAltDown() || panel.entries().isEmpty()) return;
+      int cursor = panel.cursor();
+      int target = switch (event.getCode()) {
+         case UP -> cursor - 1;
+         case DOWN -> cursor + 1;
+         case PAGE_UP -> cursor - pageRows();
+         case PAGE_DOWN -> cursor + pageRows();
+         case HOME -> 0;
+         case END -> panel.entries().size() - 1;
+         default -> Integer.MIN_VALUE;
+      };
+      if (target == Integer.MIN_VALUE) return;
+      event.consume();
+      panel.setCursor(Math.clamp(target, 0, panel.entries().size() - 1));
+   }
+
+   private int pageRows() {
+      return Math.max(1, (int) (list.getHeight() / ROW_HEIGHT) - 1);
    }
 
    private HBox columns() {
@@ -373,8 +406,20 @@ public final class PanelView implements View {
    }
 
    private void entries() {
+      List<FileEntry> entries = panel.entries();
+      List<Row> built = new ArrayList<>(entries.size() + panel.groups().size());
+      entryRows = new int[entries.size()];
+      List<Grouping.Run> groups = panel.groups().isEmpty()
+            ? List.of(new Grouping.Run("", 0, entries.size())) : panel.groups();
+      for (Grouping.Run group : groups) {
+         if (!panel.groups().isEmpty()) built.add(new Row.Header(group.label(), group.count()));
+         for (int i = group.start(); i < group.start() + group.count(); i++) {
+            entryRows[i] = built.size();
+            built.add(new Row.Item(entries.get(i), i));
+         }
+      }
       syncing = true;
-      items.setAll(panel.entries());
+      items.setAll(built);
       syncing = false;
       filter();
       fitColumns();
@@ -384,17 +429,22 @@ public final class PanelView implements View {
    private void cursor() {
       updateCursorOwner();
       int index = panel.cursor();
-      if (list.getSelectionModel().getSelectedIndex() != index) {
+      int row = index >= 0 && index < entryRows.length ? entryRows[index] : -1;
+      if (list.getSelectionModel().getSelectedIndex() != row) {
          syncing = true;
-         if (index < 0) {
+         if (row < 0) {
             list.getSelectionModel().clearSelection();
          } else {
-            list.getSelectionModel().clearAndSelect(index);
-            list.getFocusModel().focus(index);
+            list.getSelectionModel().clearAndSelect(row);
+            list.getFocusModel().focus(row);
          }
          syncing = false;
       }
-      if (index >= 0 && list.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) flow.scrollTo(index);
+      if (row >= 0 && list.lookup(".virtual-flow") instanceof VirtualFlow<?> flow) {
+         // The first of a group brings its header into view too.
+         if (row > 0 && items.get(row - 1) instanceof Row.Header) flow.scrollTo(row - 1);
+         flow.scrollTo(row);
+      }
    }
 
    private void marks() {
@@ -411,8 +461,10 @@ public final class PanelView implements View {
       if (any) summary.getStyleClass().add("has-marks");
    }
 
-   private void selected(int index) {
-      if (!syncing && index >= 0) panel.setCursor(index);
+   private void selected(int row) {
+      if (syncing || row < 0 || row >= items.size()) return;
+      if (items.get(row) instanceof Row.Item item) panel.setCursor(item.index());
+      else cursor();
    }
 
    private void focused(boolean focused) {
