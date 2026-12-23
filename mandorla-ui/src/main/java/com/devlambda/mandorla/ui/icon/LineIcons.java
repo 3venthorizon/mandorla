@@ -15,6 +15,8 @@ public final class LineIcons implements IconSet {
 
    private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
    private static final Set<String> FILLED = Set.of("folder");
+   /// The outline that every icon of a kind of file starts with.
+   private static final String FILE = "M6 3 L14 3 L19 8 L19 21 L6 21 Z M14 3 L14 8 L19 8";
    private static final Map<String, String> PATHS = Map.ofEntries(
          Map.entry("arrowRight", "M4 12 L20 12 M14 6 L20 12 L14 18"),
          Map.entry("arrowLeft", "M20 12 L4 12 M10 6 L4 12 L10 18"),
@@ -44,7 +46,23 @@ public final class LineIcons implements IconSet {
          Map.entry("chevRight", "M9 6 L15 12 L9 18"),
          Map.entry("chevDown", "M6 9 L12 15 L18 9"),
          Map.entry("folder", "M3 5 L9 5 L11 7 L21 7 L21 19 L3 19 Z"),
-         Map.entry("file", "M6 3 L14 3 L19 8 L19 21 L6 21 Z M14 3 L14 8 L19 8"),
+         Map.entry("file", FILE),
+         Map.entry("file-picture", FILE + " M8.5 18.5 L11.5 14 L13.5 16.5 L15 15 L16.5 18.5 Z M10 11 L10.2 11"),
+         Map.entry("file-video", FILE + " M10.5 12 L15.5 15 L10.5 18 Z"),
+         Map.entry("file-audio", FILE + " M11 18 L11 12 L16 11 L16 17 M11 18 C11 18.6 10.6 19 10 19 "
+               + "C9.4 19 9 18.6 9 18 C9 17.4 9.4 17 10 17 C10.6 17 11 17.4 11 18 Z M16 17 C16 17.6 15.6 18 15 18 "
+               + "C14.4 18 14 17.6 14 17 C14 16.4 14.4 16 15 16 C15.6 16 16 16.4 16 17 Z"),
+         Map.entry("file-archive", FILE + " M11 5 L12 5 M11 7.5 L12 7.5 M11 10 L12 10 M10.5 13 L12.5 13 "
+               + "L12.5 16.5 L10.5 16.5 Z"),
+         Map.entry("file-document", FILE + " M9 11.5 L13 11.5 M9 15 L16 15 M9 18 L16 18"),
+         Map.entry("file-sheet", FILE + " M8.5 12 L16.5 12 M8.5 15.25 L16.5 15.25 M8.5 18.5 L16.5 18.5 "
+               + "M12.5 12 L12.5 18.5"),
+         Map.entry("file-slides", FILE + " M12.5 11 L12.5 15 L16.5 15 C16.5 17.2 14.7 19 12.5 19 "
+               + "C10.3 19 8.5 17.2 8.5 15 C8.5 12.8 10.3 11 12.5 11 Z"),
+         Map.entry("file-pdf", FILE + " M10 11 L15 11 L15 19 L12.5 17 L10 19 Z"),
+         Map.entry("file-code", FILE + " M10.5 12 L8.5 14.75 L10.5 17.5 M14.5 12 L16.5 14.75 L14.5 17.5"),
+         Map.entry("file-text", FILE + " M9 12 L16 12 M9 15 L16 15 M9 18 L13 18"),
+         Map.entry("file-program", FILE + " M13.5 10.5 L10.5 15 L14 15 L11.5 19.5"),
          Map.entry("info", "M12 4 C16.4 4 20 7.6 20 12 C20 16.4 16.4 20 12 20 C7.6 20 4 16.4 4 12 C4 7.6 7.6 4 12 4 Z "
                + "M12 11 L12 16 M12 8 L12 8.2"),
          Map.entry("drive", "M3 14 L21 14 L21 19 L3 19 Z M5 14 L8 5 L16 5 L19 14"),

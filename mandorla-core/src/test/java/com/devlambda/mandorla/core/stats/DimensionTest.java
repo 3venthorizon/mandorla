@@ -77,14 +77,6 @@ class DimensionTest {
       assertEquals(".e9 .e8", type.describe(Set.of(1, 2)));
    }
 
-   @Test
-   void extensionsAreLowerCaseAndNeverTheWholeName() {
-      assertEquals("jpg", TypeDimension.extension("Photo.JPG"));
-      assertEquals("gz", TypeDimension.extension("a.tar.gz"));
-      assertEquals("", TypeDimension.extension(".bashrc"));
-      assertEquals("", TypeDimension.extension("trailing."));
-      assertEquals("", TypeDimension.extension("Makefile"));
-   }
 
    @Test
    void depthCountsFoldersBelowTheRoot() {

@@ -1,6 +1,7 @@
 package com.devlambda.mandorla.ui.view;
 
 import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.fs.FileKind;
 import com.devlambda.mandorla.core.fs.UnixAttributes;
 import com.devlambda.mandorla.core.panel.PanelFilter;
 import com.devlambda.mandorla.core.panel.PanelModel;
@@ -19,6 +20,8 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
 import java.nio.file.Path;
+import java.util.EnumMap;
+import java.util.Map;
 
 final class FileCell extends ListCell<FileEntry> {
 
@@ -28,8 +31,9 @@ final class FileCell extends ListCell<FileEntry> {
    private final PanelModel panel;
    private final HBox row = new HBox();
    private final StackPane markZone = new StackPane();
-   private final Node folderIcon;
-   private final Node fileIcon;
+   private final IconSet icons;
+   private final StackPane iconSlot = new StackPane();
+   private final Map<FileKind, Node> kindIcons = new EnumMap<>(FileKind.class);
    private final Label folder = new Label();
    private final Label name = new Label();
    private final Label size = new Label();
@@ -39,8 +43,8 @@ final class FileCell extends ListCell<FileEntry> {
 
    FileCell(PanelModel panel, IconSet icons, ObservableBooleanValue showMode, ObservableBooleanValue showOwner) {
       this.panel = panel;
-      folderIcon = icons.icon("folder", 18);
-      fileIcon = icons.icon("file", 18);
+      this.icons = icons;
+      iconSlot.getStyleClass().add("kind-icon");
       Region markBar = new Region();
       markBar.getStyleClass().add("mark-bar");
       markZone.getStyleClass().add("mark-zone");
@@ -61,7 +65,7 @@ final class FileCell extends ListCell<FileEntry> {
       named.setMinWidth(0);
       named.setMaxWidth(Double.MAX_VALUE);
       HBox.setHgrow(named, Priority.ALWAYS);
-      HBox content = new HBox(folderIcon, fileIcon, named, size, modified, mode, owner);
+      HBox content = new HBox(iconSlot, named, size, modified, mode, owner);
       content.getStyleClass().add("file-content");
       HBox.setHgrow(content, Priority.ALWAYS);
       row.getStyleClass().add("file-row");
@@ -93,10 +97,10 @@ final class FileCell extends ListCell<FileEntry> {
          pseudoClassStateChanged(MARKED, false);
          return;
       }
-      folderIcon.setVisible(entry.directory());
-      folderIcon.setManaged(entry.directory());
-      fileIcon.setVisible(!entry.directory());
-      fileIcon.setManaged(!entry.directory());
+      Node icon = kindIcons.computeIfAbsent(FileKind.of(entry), k -> icons.icon(k.icon(), 18));
+      if (iconSlot.getChildren().isEmpty() || iconSlot.getChildren().getFirst() != icon) {
+         iconSlot.getChildren().setAll(icon);
+      }
       name.setText(entry.name());
       String inside = inside(entry);
       folder.setText(inside);

@@ -1,6 +1,7 @@
 package com.devlambda.mandorla.core.stats;
 
 import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.fs.FileKind;
 import com.devlambda.mandorla.core.panel.PanelFilter;
 import com.devlambda.mandorla.core.panel.PanelListener.Change;
 import com.devlambda.mandorla.core.panel.PanelModel;
@@ -506,7 +507,7 @@ public final class Statistics {
       Predicate<String> named = named(name.strip());
       Set<String> wanted = Set.copyOf(wantedExtensions());
       if (wanted.isEmpty()) return e -> named.test(e.name());
-      return e -> !e.directory() && wanted.contains(TypeDimension.extension(e.name())) && named.test(e.name());
+      return e -> !e.directory() && wanted.contains(FileKind.extension(e.name())) && named.test(e.name());
    }
 
    private List<String> wantedExtensions() {

@@ -3,6 +3,7 @@ package com.devlambda.mandorla.ui.view;
 import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.fs.FileKind;
 import com.devlambda.mandorla.core.panel.PanelListener.Change;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Side;
@@ -167,7 +168,7 @@ public final class PreviewView implements OppositePane.Sheet {
       name.setText(entry == null ? "" : entry.name());
       details.setText("");
       if (entry == null) return;
-      String icon = entry.directory() ? "folder" : "file";
+      String icon = FileKind.of(entry).icon();
       symbol.getChildren().add(icons.icon(icon, 18));
       String size = Formats.size(entry.size());
       switch (loaded.preview()) {

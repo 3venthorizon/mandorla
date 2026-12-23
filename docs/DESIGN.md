@@ -19,6 +19,7 @@ Mandorla is released under the MIT License, see `LICENSE`.
 ### Finding your way
 - Where files have a Unix mode, owner and group, a panel shows them in two more columns. With too little room for both, the owner of the file at the cursor is in the footer instead.
 - Each panel has a breadcrumb path, sorting by any column, and a history (back and forward). Folders come first.
+- Each file has the icon of its kind: picture, video, music, archive, document, spreadsheet, presentation, PDF, code, text or program, told by its extension.
 - A folder tree stands on each outer side and follows its panel. Both trees read from left to right.
 - Favourite folders get a star. Recent folders are remembered.
 - The **command palette** searches favourites, commands (recently used first), recent folders and the files of the active panel.

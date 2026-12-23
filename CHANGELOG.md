@@ -2,6 +2,10 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
+## 1.7.0
+
+- **Icons for each kind of file:** pictures, videos, music, archives, documents, spreadsheets, presentations, PDFs, code, text and programs each have their own sign, in the panels, the palette, the preview and the properties.
+
 ## 1.6.0
 
 - **Open folders from the statistics:** double-click a folder in the blocks that stand in for the folder tree, and the panel opens it, while the charts count again everything below it. What you typed in the boxes and chose on the charts stays, so you can narrow down one folder at a time. A click on the top block goes back up.

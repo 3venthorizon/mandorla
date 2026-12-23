@@ -1,6 +1,7 @@
 package com.devlambda.mandorla.core.stats;
 
 import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.fs.FileKind;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -37,7 +38,7 @@ final class TypeDimension implements Dimension {
       boolean none = false;
       for (FileEntry entry : entries) {
          if (entry.directory()) continue;
-         String extension = extension(entry.name());
+         String extension = FileKind.extension(entry.name());
          if (extension.isEmpty()) none = true;
          else counts.merge(extension, 1, Integer::sum);
       }
@@ -50,12 +51,6 @@ final class TypeDimension implements Dimension {
       if (none) labels.add(NONE);
       if (counts.size() > TOP) labels.add(OTHER);
       return new TypeDimension(List.copyOf(labels));
-   }
-
-   /// Lower case, without the dot; empty for `README` and `.gitignore`.
-   static String extension(String name) {
-      int dot = name.lastIndexOf('.');
-      return dot > 0 && dot < name.length() - 1 ? name.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
    }
 
    List<String> labels() {
@@ -85,7 +80,7 @@ final class TypeDimension implements Dimension {
    @Override
    public int column(FileEntry entry) {
       if (entry.directory()) return 0;
-      String extension = extension(entry.name());
+      String extension = FileKind.extension(entry.name());
       if (extension.isEmpty()) return none;
       return columns.getOrDefault("." + extension, other);
    }

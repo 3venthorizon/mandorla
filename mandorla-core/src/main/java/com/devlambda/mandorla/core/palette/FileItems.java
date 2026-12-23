@@ -1,6 +1,7 @@
 package com.devlambda.mandorla.core.palette;
 
 import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.fs.FileKind;
 import com.devlambda.mandorla.core.panel.PanelModel;
 import com.devlambda.mandorla.core.panel.Workspace;
 
@@ -22,7 +23,7 @@ public final class FileItems implements PaletteSource {
    }
 
    private static PaletteItem item(PanelModel panel, FileEntry entry) {
-      return new PaletteItem(entry.name(), entry.directory() ? "folder" : "file", "",
+      return new PaletteItem(entry.name(), FileKind.of(entry).icon(), "",
             () -> panel.setCursor(entry.path()));
    }
 }

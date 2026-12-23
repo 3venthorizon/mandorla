@@ -42,6 +42,25 @@ const T = {
 };
 
 // ---- icons: 24x24 stroke paths, absolute M/L/C/Z only, scaled by rewriting numbers ----
+// The outline that every icon of a kind of file starts with.
+const FILE = 'M6 3 L14 3 L19 8 L19 21 L6 21 Z M14 3 L14 8 L19 8';
+
+// The icon of a file by its name, as core.fs.FileKind tells it (only the extensions the mockups use).
+function kindIcon(name) {
+   const lower = name.toLowerCase();
+   if (/\.(zip|jar|7z|tar|tgz|tar\.gz|tar\.bz2|tar\.xz)$/.test(lower)) return 'file-archive';
+   const dot = lower.lastIndexOf('.');
+   const ext = dot > 0 ? lower.slice(dot + 1) : '';
+   const kinds = {
+      'file-picture': ['jpg', 'jpeg', 'png', 'gif', 'svg', 'heic', 'webp', 'raw', 'psd'],
+      'file-video': ['mp4', 'mov', 'mkv'], 'file-audio': ['mp3', 'wav', 'flac'],
+      'file-document': ['doc', 'docx', 'odt'], 'file-sheet': ['xls', 'xlsx', 'csv'], 'file-slides': ['ppt', 'pptx'],
+      'file-pdf': ['pdf'], 'file-code': ['java', 'js', 'ts', 'py', 'sh', 'html', 'css', 'json', 'xml', 'yml', 'yaml'],
+      'file-text': ['txt', 'md', 'log', 'ini'], 'file-program': ['exe', 'msi', 'dll', 'deb'],
+   };
+   return Object.keys(kinds).find((k) => kinds[k].includes(ext)) || 'file';
+}
+
 const ICON = {
    arrowRight: 'M4 12 L20 12 M14 6 L20 12 L14 18',
    arrowLeft: 'M20 12 L4 12 M10 6 L4 12 L10 18',
@@ -64,7 +83,21 @@ const ICON = {
    chevRight: 'M9 6 L15 12 L9 18',
    chevDown: 'M6 9 L12 15 L18 9',
    folder: 'M3 5 L9 5 L11 7 L21 7 L21 19 L3 19 Z',
-   file: 'M6 3 L14 3 L19 8 L19 21 L6 21 Z M14 3 L14 8 L19 8',
+   file: FILE,
+   'file-picture': FILE + ' M8.5 18.5 L11.5 14 L13.5 16.5 L15 15 L16.5 18.5 Z M10 11 L10.2 11',
+   'file-video': FILE + ' M10.5 12 L15.5 15 L10.5 18 Z',
+   'file-audio': FILE + ' M11 18 L11 12 L16 11 L16 17 M11 18 C11 18.6 10.6 19 10 19 C9.4 19 9 18.6 9 18 '
+      + 'C9 17.4 9.4 17 10 17 C10.6 17 11 17.4 11 18 Z M16 17 C16 17.6 15.6 18 15 18 C14.4 18 14 17.6 14 17 '
+      + 'C14 16.4 14.4 16 15 16 C15.6 16 16 16.4 16 17 Z',
+   'file-archive': FILE + ' M11 5 L12 5 M11 7.5 L12 7.5 M11 10 L12 10 M10.5 13 L12.5 13 L12.5 16.5 L10.5 16.5 Z',
+   'file-document': FILE + ' M9 11.5 L13 11.5 M9 15 L16 15 M9 18 L16 18',
+   'file-sheet': FILE + ' M8.5 12 L16.5 12 M8.5 15.25 L16.5 15.25 M8.5 18.5 L16.5 18.5 M12.5 12 L12.5 18.5',
+   'file-slides': FILE + ' M12.5 11 L12.5 15 L16.5 15 C16.5 17.2 14.7 19 12.5 19 C10.3 19 8.5 17.2 8.5 15 '
+      + 'C8.5 12.8 10.3 11 12.5 11 Z',
+   'file-pdf': FILE + ' M10 11 L15 11 L15 19 L12.5 17 L10 19 Z',
+   'file-code': FILE + ' M10.5 12 L8.5 14.75 L10.5 17.5 M14.5 12 L16.5 14.75 L14.5 17.5',
+   'file-text': FILE + ' M9 12 L16 12 M9 15 L16 15 M9 18 L13 18',
+   'file-program': FILE + ' M13.5 10.5 L10.5 15 L14 15 L11.5 19.5',
    drive: 'M3 14 L21 14 L21 19 L3 19 Z M5 14 L8 5 L16 5 L19 14',
    server: 'M4 4 L20 4 L20 11 L4 11 Z M4 13 L20 13 L20 20 L4 20 Z M7.5 7.5 L8 7.5 M7.5 16.5 L8 16.5',
    sliders: 'M4 6 L20 6 M4 12 L20 12 M4 18 L20 18 M8 4 L8 8 M15 10 L15 14 M10 16 L10 20',
@@ -259,7 +292,7 @@ function list(T, data, active, inner) {
       const rk = [];
       rk.push(r[0] === 'd'
          ? icon('folder', 18, onCursor ? T.onAccent : T.folder, 23, 5, { filled: true })
-         : icon('file', 18, onCursor ? T.onAccent : T.text3, 23, 5));
+         : icon(kindIcon(r[1]), 18, onCursor ? T.onAccent : T.text3, 23, 5));
       const name = text(r[1], 0, 0, T, { color: nameColor, weight: isMarked || onCursor ? 600 : 400 });
       // From a subfolder: its folder, relative to the panel's, dimmed before the name.
       rk.push(r[5]
@@ -291,7 +324,7 @@ function list(T, data, active, inner) {
 function previewOf(T, preview, inner) {
    const y = FRAME + HEAD_H;
    return [
-      icon('file', 18, T.text3, 28, y + 11),
+      icon(kindIcon(preview.name), 18, T.text3, 28, y + 11),
       text(preview.name, 57, y + 10, T, { weight: 600 }),
       text(preview.size, inner - 130, y + 11, T, { size: 12, color: T.text3, width: 70, align: 'right' }),
       icon('close', 14, T.text3, inner - 38, y + 13),

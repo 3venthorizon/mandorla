@@ -4,6 +4,7 @@ import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.core.fs.DosFlag;
 import com.devlambda.mandorla.core.fs.FileEntry;
+import com.devlambda.mandorla.core.fs.FileKind;
 import com.devlambda.mandorla.core.fs.UnixAttributes;
 import com.devlambda.mandorla.core.operation.Job;
 import com.devlambda.mandorla.core.operation.PropertyChange;
@@ -223,7 +224,7 @@ public final class PropertiesView implements OppositePane.Sheet {
    private void show(FileProperties p) {
       FileEntry entry = p.entry();
       List<FileEntry> entries = List.of(entry);
-      symbol.getChildren().add(icons.icon(entry.directory() ? "folder" : "file", 18));
+      symbol.getChildren().add(icons.icon(FileKind.of(entry).icon(), 18));
       name.setText(entry.name());
       details.setText(kind(entry));
       rename.setVisible(workspace.active().cursorEntry().filter(entry::equals).isPresent());

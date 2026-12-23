@@ -79,3 +79,4 @@ The values are in `light.css` and `dark.css` and nowhere else. The design file r
 - Corners: 10 for panels and cards, 8 for rows and buttons in cards. The toolbar and the search box are fully round.
 - Text: the system's own font at 13. 14 bold for titles, 12 for details, 11 for column titles and hints. Previewed text is in a monospaced font.
 - Icons: lines of 1.6 on a grid of 24, in `LineIcons`. Only folders and favourite stars are filled.
+- A file shows the icon of its kind (`core.fs.FileKind`): the outline of a page with a small sign in its lower half: mountains for pictures, play for videos, a note for music, a zipper for archives, a heading over lines for documents, a table for spreadsheets, a pie for presentations, a ribbon for PDF, `<>` for code, lines for text, a bolt for programs. Other files keep the empty page.
