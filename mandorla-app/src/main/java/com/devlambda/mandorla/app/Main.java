@@ -77,7 +77,8 @@ import java.util.function.Consumer;
 /// The composition root: the only place that chooses implementations.
 ///
 /// Options: `--left=DIR`, `--right=DIR`, `--active=left|right`, `--theme=light|dark` (default: what the user chose),
-/// `--keys=F7,=name,ENTER`, which presses keys (and types what follows `=`) once both panels have loaded,
+/// `--keys=F7,=name,ENTER`, which presses keys (types what follows `=`, clicks at `@x:y` and drags along
+/// `@x:y>x:y`, in pixels of the window) once both panels have loaded,
 /// `--snapshot=FILE.png`, which then renders the window, saves it and exits, `--settings=FILE`, and
 /// `--ssh=DIR`, the folder with the keys and known servers in place of the user's `.ssh`, and `--version=X`, which
 /// makes the app take itself for version X, as when checking for updates.

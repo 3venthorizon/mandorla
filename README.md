@@ -4,7 +4,7 @@ A file manager with two panels, for people who like their tools quiet. Free and 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dark.png">
-  <img alt="Two panels side by side: a projects folder with two invoices marked, and a backup folder. Between them a toolbar, and on each side a folder tree" src="docs/images/light.png">
+  <img alt="Two panels side by side: a projects folder with two invoices marked, and a backup folder, each file with the icon of its kind. Between them a toolbar, and on each side a folder tree" src="docs/images/light.png">
 </picture>
 
 ## The story
@@ -19,6 +19,8 @@ A file manager with two panels, for people who like their tools quiet. Free and 
 - **Keyboard first, mouse welcome.** F5 copies, F6 moves, Tab switches sides. Ctrl+Shift+P finds any command, folder or file. Or drag files across: the left mouse button copies, the right one moves, and the red strip that appears below deletes.
 - **Careful with your files.** Nothing is overwritten without asking, deleting goes to the Recycle Bin, and Ctrl+Z takes back a copy, move or rename.
 - **A look before you open.** F3 shows text and pictures in the other panel, F9 the properties: size, times, owner, permissions and attributes. Compare marks what is missing or older on either side.
+- **Archives as folders.** Enter goes into zip, 7z and tar files, and Backspace comes back out. View, copy out and open what is inside; archives are read only for now.
+- **Groups.** Ctrl+G puts headers in the panel, by type, by size or by date, as Explorer does. Each file has the icon of its kind.
 - **Find by the numbers.** F12 charts the folder, and everything below it, by size, type, age and depth. Drag across a chart, or type a name or extension, and the panel shows only what matches.
 - **Servers as if they were drives.** Press Ctrl+K and type `user@host` to open a Linux or Unix machine over SFTP, the file service of SSH.
 - **Unix permissions.** See and change mode, owner and group, on servers and on Linux.
@@ -36,6 +38,17 @@ The charts are also the search. Drag across one to keep a range, such as photos 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/statistics-dark.png">
   <img alt="The statistics of a photos folder with its subfolders: jpg files modified between 3 weeks and 14 months ago are kept, 122 of 535. The panel lists them with their folders, the charts of size, type, created, accessed and depth count only those, and in place of the folder tree, blocks show that most lie in 2026, in Kyoto" src="docs/images/statistics-light.png">
+</picture>
+
+## Archives and groups
+
+Zip, 7z and tar files (also .tar.gz, .tar.bz2 and .tar.xz) open like folders, as in File Explorer. The path runs through the archive, the files inside can be viewed, copied out, opened, and counted by the statistics, and the footer reminds you that the archive is read only. Ctrl+Page Down looks into other files that are zips underneath, such as a .docx or .epub.
+
+Ctrl+G sorts a panel under headers: by type, by size from tiny to gigantic, or by date from today to earlier years. The sort still orders the files within each group.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/archive-dark.png">
+  <img alt="On the left a projects folder grouped by type, under the headers Folders, Pictures, Videos, Archives, Documents, Spreadsheets, PDF, Code and Text. On the right the inside of the archive Documents 2025.zip, with its folders Invoices, Reports and Taxes and three files, and Read-only archive in the footer" src="docs/images/archive-light.png">
 </picture>
 
 ## Install
