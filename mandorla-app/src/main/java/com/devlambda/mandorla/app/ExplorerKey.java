@@ -109,8 +109,9 @@ final class ExplorerKey implements SystemChoice {
    /// The program that a command line starts, with or without quotes.
    static Optional<Path> program(String command) {
       String line = command.strip();
-      String program = line.startsWith("\"") ? line.substring(1, Math.max(1, line.indexOf('"', 1)))
-            : line.split(" ", 2)[0];
+      String program;
+      if (line.startsWith("\"")) program = line.substring(1, Math.max(1, line.indexOf('"', 1)));
+      else program = line.split(" ", 2)[0];
       try {
          return program.isEmpty() ? Optional.empty() : Optional.of(Path.of(program));
       } catch (InvalidPathException _) {

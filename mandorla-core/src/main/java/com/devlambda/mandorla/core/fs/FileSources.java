@@ -46,7 +46,9 @@ public final class FileSources implements FileSource {
 
    @Override
    public List<Path> roots() {
-      return Stream.concat(Stream.of(local), servers.values().stream()).flatMap(s -> s.roots().stream()).toList();
+      return Stream.concat(Stream.of(local), servers.values().stream())
+            .flatMap(s -> s.roots().stream())
+            .toList();
    }
 
    @Override

@@ -65,7 +65,10 @@ class NioPropertyReaderTest {
       assertTrue(p.unix().isPresent());
       assertEquals(p.unix().map(u -> u.owner()), p.owner());
       assertTrue(p.changed().isPresent());
-      assertEquals(List.of("Inode", "Device", "Hard links"), p.details().stream().map(Detail::label).toList());
+      assertEquals(List.of("Inode", "Device", "Hard links"),
+            p.details().stream()
+                  .map(Detail::label)
+                  .toList());
       assertEquals(Optional.of("/srv/deploy.sh"), reader.read(entry(link)).target());
    }
 
@@ -103,6 +106,8 @@ class NioPropertyReaderTest {
 
    private static FileEntry entry(Path path) throws IOException {
       return new NioFileSource(path.getFileSystem()).list(path.getParent()).stream()
-            .filter(e -> e.path().equals(path)).findFirst().orElseThrow();
+            .filter(e -> e.path().equals(path))
+            .findFirst()
+            .orElseThrow();
    }
 }

@@ -87,11 +87,16 @@ final class TypeDimension implements Dimension {
 
    @Override
    public List<Tick> ticks() {
-      return IntStream.range(0, labels.size()).mapToObj(i -> new Tick(i + 0.5, labels.get(i))).toList();
+      return IntStream.range(0, labels.size())
+            .mapToObj(i -> new Tick(i + 0.5, labels.get(i)))
+            .toList();
    }
 
    @Override
    public String describe(int from, int to) {
-      return String.join(" ", labels.subList(from, to + 1).stream().map(l -> l.toLowerCase(Locale.ROOT)).toList());
+      return String.join(" ",
+            labels.subList(from, to + 1).stream()
+                  .map(l -> l.toLowerCase(Locale.ROOT))
+                  .toList());
    }
 }

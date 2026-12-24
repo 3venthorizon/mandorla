@@ -71,6 +71,22 @@
       <message key="matchxpath.match"
               value="Block-bodied lambda should not be used directly as a method/constructor argument. Extract it to a variable or use an expression lambda when possible."/>
     </module>
+    <module name="MatchXpath">
+      <property name="query" value="//QUESTION//QUESTION"/>
+      <message key="matchxpath.match" value="Ternary expressions should not be nested. Use if statements instead."/>
+    </module>
+    <!-- Finds a ternary that is broken before or after its ? or :, but not one broken inside an operand. -->
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="^\s*[?:]\s|\s\?\s*$"/>
+      <property name="ignoreComments" value="true"/>
+      <property name="message" value="A ternary expression should be on a single line. Use if statements instead."/>
+    </module>
+    <!-- The second half names methods that only streams have, or that follow one, so Optional is left alone. -->
+    <module name="RegexpSinglelineJava">
+      <property name="format" value="\.(stream|parallelStream)\(\)\.|\)\.(sorted|distinct|limit|skip|boxed|toList|collect|mapTo(Int|Long|Double|Obj)|(any|all|none)Match|find(First|Any))\("/>
+      <property name="ignoreComments" value="true"/>
+      <property name="message" value="Put each call after a stream on a line of its own."/>
+    </module>
   </module>
   <module name="LineLength">
     <property name="max" value="120"/>

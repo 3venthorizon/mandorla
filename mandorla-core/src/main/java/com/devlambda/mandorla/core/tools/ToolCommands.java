@@ -117,7 +117,10 @@ public final class ToolCommands {
 
    /// Folders among the marked entries are passed over.
    private static List<Path> files(PanelModel panel) {
-      return panel.selection().stream().filter(e -> !e.directory()).map(FileEntry::path).toList();
+      return panel.selection().stream()
+            .filter(e -> !e.directory())
+            .map(FileEntry::path)
+            .toList();
    }
 
    @FunctionalInterface

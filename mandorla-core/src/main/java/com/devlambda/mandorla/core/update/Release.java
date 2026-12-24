@@ -12,6 +12,8 @@ public record Release(Version version, URI page, String notes, List<Asset> asset
    }
 
    public Optional<Asset> asset(String name) {
-      return assets.stream().filter(a -> a.name().equals(name)).findFirst();
+      return assets.stream()
+            .filter(a -> a.name().equals(name))
+            .findFirst();
    }
 }

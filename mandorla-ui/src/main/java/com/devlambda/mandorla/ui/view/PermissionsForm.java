@@ -81,8 +81,8 @@ final class PermissionsForm implements View {
 
    Optional<String> problem() {
       boolean untouched = mode.getText().isEmpty() && mixed();
-      return untouched || valid(mode.getText()) ? Optional.empty()
-            : Optional.of("The mode has three or four digits from 0 to 7");
+      if (untouched || valid(mode.getText())) return Optional.empty();
+      return Optional.of("The mode has three or four digits from 0 to 7");
    }
 
    AttributeChange change() {
@@ -170,7 +170,10 @@ final class PermissionsForm implements View {
    }
 
    private static <T> Optional<T> common(List<UnixAttributes> all, Function<UnixAttributes, T> value) {
-      List<T> values = all.stream().map(value).distinct().toList();
+      List<T> values = all.stream()
+            .map(value)
+            .distinct()
+            .toList();
       return values.size() == 1 ? Optional.of(values.getFirst()) : Optional.empty();
    }
 }

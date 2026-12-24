@@ -256,7 +256,9 @@ class LayoutStabilityTest {
    }
 
    private static long visible(Region root, String selector) {
-      return root.lookupAll(selector).stream().filter(Node::isVisible).count();
+      return root.lookupAll(selector).stream()
+            .filter(Node::isVisible)
+            .count();
    }
 
    @Test
@@ -292,8 +294,13 @@ class LayoutStabilityTest {
       assertEquals("", mode.getText());
       // Whether the owner and group may run it, and others read it.
       assertEquals(3, root.lookupAll(".permission:mixed").size());
-      List<TextField> names = root.lookupAll(".permission-name").stream().map(TextField.class::cast).toList();
-      assertEquals(List.of("dewald", ""), names.stream().map(TextField::getText).toList());
+      List<TextField> names = root.lookupAll(".permission-name").stream()
+            .map(TextField.class::cast)
+            .toList();
+      assertEquals(List.of("dewald", ""),
+            names.stream()
+                  .map(TextField::getText)
+                  .toList());
       names.getFirst().requestFocus();
       click(names.getFirst(), MouseButton.PRIMARY);
       assertEquals(names.getFirst(), root.getScene().getFocusOwner(), "the card took the keyboard from a field");
@@ -505,8 +512,12 @@ class LayoutStabilityTest {
 
       // The modified time is asked for in a card, and changed by a job.
       int jobs = JOBS.size();
-      root.lookupAll(".property-button").stream().map(Button.class::cast)
-            .filter(b -> b.getText().contains(",")).findFirst().orElseThrow().fire();
+      root.lookupAll(".property-button").stream()
+            .map(Button.class::cast)
+            .filter(b -> b.getText().contains(","))
+            .findFirst()
+            .orElseThrow()
+            .fire();
       TextField field = (TextField) root.lookup(".prompt-slot .text-field");
       field.setText("not a time");
       press(root, KeyCode.ENTER);
@@ -543,7 +554,10 @@ class LayoutStabilityTest {
       assertEquals(5, root.lookupAll(".stat-chart").size(), "all but depth");
 
       name.setText("FILE");
-      assertEquals(List.of("file.txt"), left.entries().stream().map(e -> e.name()).toList());
+      assertEquals(List.of("file.txt"),
+            left.entries().stream()
+                  .map(e -> e.name())
+                  .toList());
       assertTrue(root.lookup(".filter-bar").isVisible());
       assertEquals("1 of 3", ((Label) root.lookup(".filter-count")).getText());
       press(root, KeyCode.ESCAPE);
@@ -556,7 +570,9 @@ class LayoutStabilityTest {
       Node type = List.copyOf(root.lookupAll(".stat-plot")).get(1);
       clickAt(type, 3, 10);
       assertEquals(2, left.entries().size());
-      assertTrue(left.entries().stream().allMatch(e -> e.directory()));
+      assertTrue(
+            left.entries().stream()
+                  .allMatch(e -> e.directory()));
       assertEquals(1, root.lookupAll(".stat-brush").size(), "the picked type is framed");
       assertEquals(2, root.lookupAll(".stat-handle").size(), "with a handle at each end");
       ((Button) root.lookup(".filter-clear")).fire();
@@ -589,7 +605,9 @@ class LayoutStabilityTest {
    }
 
    private static List<String> values(Region root) {
-      return root.lookupAll(".property-value").stream().map(n -> ((Label) n).getText()).toList();
+      return root.lookupAll(".property-value").stream()
+            .map(n -> ((Label) n).getText())
+            .toList();
    }
 
    @Test
@@ -615,16 +633,22 @@ class LayoutStabilityTest {
       assertEquals("Found", ((Label) root.lookup(".settings-editor-name")).getText());
 
       List<ToggleButton> themes = root.lookupAll(".settings-choices .settings-choice").stream()
-            .map(ToggleButton.class::cast).toList();
+            .map(ToggleButton.class::cast)
+            .toList();
       for (int i : new int[]{2, 2, 1}) {
          themes.get(i).fire();
          assertEquals(Settings.Theme.values()[i == 2 ? 2 : 1], preferences.theme());
          assertTrue(themes.get(i).isSelected());
-         assertEquals(1, themes.stream().filter(ToggleButton::isSelected).count());
+         assertEquals(1,
+               themes.stream()
+                     .filter(ToggleButton::isSelected)
+                     .count());
          assertTrue(scene.getStylesheets().getLast().endsWith(i == 2 ? "dark.css" : "light.css"));
       }
 
-      Button reset = (Button) root.lookupAll(".settings-choice.small").stream().filter(Node::isDisabled).findFirst()
+      Button reset = (Button) root.lookupAll(".settings-choice.small").stream()
+            .filter(Node::isDisabled)
+            .findFirst()
             .orElseThrow();
       preferences.setEditor(Optional.of(Path.of("tools", "My.Editor.exe")));
       assertEquals("My.Editor", ((Label) root.lookup(".settings-editor-name")).getText());
@@ -790,7 +814,9 @@ class LayoutStabilityTest {
       for (String region : List.of(".panel-view#0", ".panel-view#1", ".folder-tree#0", ".center-toolbar#0")) {
          assertEquals(before.get(region), after.get(region), region);
       }
-      assertTrue(root.lookupAll(".folder-tree .scroll-bar:horizontal").stream().anyMatch(Node::isVisible));
+      assertTrue(
+            root.lookupAll(".folder-tree .scroll-bar:horizontal").stream()
+                  .anyMatch(Node::isVisible));
 
       Region current = (Region) root.lookup(".crumb.current");
       double crumbEnd = current.localToScene(current.getLayoutBounds()).getMaxX();

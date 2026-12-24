@@ -33,7 +33,9 @@ public record Icicle(Block root, List<String> without) {
          }
       }
       Set<Path> whole = new HashSet<>();
-      counted.stream().filter(e -> e.directory() && !holding.contains(e.path())).forEach(e -> whole.add(e.path()));
+      counted.stream()
+            .filter(e -> e.directory() && !holding.contains(e.path()))
+            .forEach(e -> whole.add(e.path()));
       for (FileEntry entry : counted) {
          if (!entry.path().startsWith(root) || entry.path().equals(root)) continue;
          Path relative = root.relativize(entry.path());
@@ -41,7 +43,9 @@ public record Icicle(Block root, List<String> without) {
          boolean file = !entry.directory();
          long own = !file && whole.contains(entry.path()) ? entry.size() : 0;
          // Into the folders above it, only if none of them counts with all it holds already.
-         long size = file ? entry.size() : inside(entry.path(), whole, root) ? 0 : own;
+         long size = 0;
+         if (file) size = entry.size();
+         else if (!inside(entry.path(), whole, root)) size = own;
          Tally at = top;
          at.add(size, true, file && names == 1);
          for (int level = 0; level < Math.min(LEVELS, names - 1); level++) {

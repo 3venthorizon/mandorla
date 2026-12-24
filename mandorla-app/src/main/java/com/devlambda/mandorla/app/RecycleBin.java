@@ -80,8 +80,8 @@ final class RecycleBin {
          boolean found = (int) VOLUME_PATH.invokeExact(text(arena, path.toString()), mount, PATH_LENGTH) != 0
                && (int) VOLUME_NAME.invokeExact(mount, name, PATH_LENGTH) != 0;
          String volume = found ? name.getString(0, StandardCharsets.UTF_16LE) : "";
-         return volume.contains("{")
-               ? Optional.of(volume.substring(volume.indexOf('{'), volume.indexOf('}') + 1)) : Optional.empty();
+         if (!volume.contains("{")) return Optional.empty();
+         return Optional.of(volume.substring(volume.indexOf('{'), volume.indexOf('}') + 1));
       } catch (RuntimeException | Error e) {
          throw e;
       } catch (Throwable e) {

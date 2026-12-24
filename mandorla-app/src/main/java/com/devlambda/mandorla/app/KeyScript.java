@@ -44,7 +44,8 @@ final class KeyScript {
       }
       String step = steps.remove();
       if (step.startsWith("=")) {
-         step.substring(1).chars().forEach(c -> fire(KeyEvent.KEY_TYPED, Character.toString(c), NO_KEY));
+         step.substring(1).chars()
+               .forEach(c -> fire(KeyEvent.KEY_TYPED, Character.toString(c), NO_KEY));
       } else if (step.startsWith("@")) {
          mouse(step.substring(1));
       } else if (step.startsWith("!")) {

@@ -19,8 +19,9 @@ public final class Measures {
          value /= 1024;
          unit++;
       }
-      String number = unit == 0 || value >= 100 ? String.valueOf(Math.round(value))
-            : String.format(Locale.ENGLISH, "%.1f", value);
+      String number;
+      if (unit == 0 || value >= 100) number = String.valueOf(Math.round(value));
+      else number = String.format(Locale.ENGLISH, "%.1f", value);
       return number + " " + UNITS[unit];
    }
 

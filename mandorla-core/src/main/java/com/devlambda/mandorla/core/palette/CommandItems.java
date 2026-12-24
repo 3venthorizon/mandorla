@@ -31,13 +31,19 @@ public final class CommandItems implements PaletteSource {
    }
 
    public void setRecent(List<String> ids) {
-      recent = ids.stream().distinct().limit(MOST_RECENT).toList();
+      recent = ids.stream()
+            .distinct()
+            .limit(MOST_RECENT)
+            .toList();
    }
 
    @Override
    public List<PaletteItem> items() {
       Set<Command> commands = new LinkedHashSet<>();
-      recent.stream().map(registry::find).flatMap(Optional::stream).forEach(commands::add);
+      recent.stream()
+            .map(registry::find)
+            .flatMap(Optional::stream)
+            .forEach(commands::add);
       commands.addAll(registry.all());
       return commands.stream()
             .filter(c -> !c.id().equals(DefaultCommands.PALETTE) && c.isEnabled(workspace))

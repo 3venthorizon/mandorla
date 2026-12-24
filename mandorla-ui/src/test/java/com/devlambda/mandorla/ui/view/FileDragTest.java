@@ -154,8 +154,7 @@ class FileDragTest {
    }
 
    private void record(CommandRegistry registry, String id, String name) {
-      Consumer<Workspace> action = w -> ran.add(name + " " + w.active().selection().stream()
-            .map(FileEntry::name).toList());
+      Consumer<Workspace> action = w -> ran.add(name + " " + selected(w));
       registry.register(new Command(id, name, "copy", List.of(), w -> true, action));
    }
 
@@ -220,7 +219,15 @@ class FileDragTest {
       return taken;
    }
 
+   private static List<String> selected(Workspace workspace) {
+      return workspace.active().selection().stream()
+            .map(FileEntry::name)
+            .toList();
+   }
+
    private List<String> marks() {
-      return left.markedEntries().stream().map(FileEntry::name).toList();
+      return left.markedEntries().stream()
+            .map(FileEntry::name)
+            .toList();
    }
 }

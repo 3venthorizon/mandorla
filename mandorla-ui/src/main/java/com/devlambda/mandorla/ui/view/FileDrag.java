@@ -152,10 +152,15 @@ final class FileDrag implements RowDrags {
 
    private void describe() {
       boolean delete = target == Target.DELETE;
-      String verb = delete ? "Delete" : copies ? "Copy" : "Move";
+      String verb = copies ? "Copy" : "Move";
+      String icon = copies ? "copy" : "move";
+      if (delete) {
+         verb = "Delete";
+         icon = "trash";
+      }
       String what = carried.size() == 1 ? carried.getFirst().name() : carried.size() + " items";
       ghostText.setText(verb + " " + what);
-      ghostText.setGraphic(icons.icon(delete ? "trash" : copies ? "copy" : "move", 14));
+      ghostText.setGraphic(icons.icon(icon, 14));
       ghost.getStyleClass().remove("delete");
       ghost.getStyleClass().remove("away");
       if (delete) ghost.getStyleClass().add("delete");
@@ -180,8 +185,8 @@ final class FileDrag implements RowDrags {
 
    private void drop(Side from, Target dropped) {
       if (dropped == Target.NONE) return;
-      String id = dropped == Target.DELETE ? DefaultCommands.DELETE
-            : copies ? DefaultCommands.COPY : DefaultCommands.MOVE;
+      String id = copies ? DefaultCommands.COPY : DefaultCommands.MOVE;
+      if (dropped == Target.DELETE) id = DefaultCommands.DELETE;
       PanelModel panel = workspace.panel(from);
       List<FileEntry> entries = carried;
       workspace.activate(from);

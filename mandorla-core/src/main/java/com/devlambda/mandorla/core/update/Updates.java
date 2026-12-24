@@ -53,7 +53,9 @@ public final class Updates {
    public Optional<Asset> installer(Release release) {
       boolean checkable = release.asset(CHECKSUMS).isPresent();
       if (installation != Installation.WINDOWS_INSTALLER || !checkable) return Optional.empty();
-      return release.assets().stream().filter(a -> a.name().endsWith(".exe")).findFirst();
+      return release.assets().stream()
+            .filter(a -> a.name().endsWith(".exe"))
+            .findFirst();
    }
 
    /// Downloads `asset` into a folder of its own and checks it against the release's checksums. A damaged download is
@@ -111,7 +113,9 @@ public final class Updates {
 
    private String checksum(Release release, String name) throws IOException {
       Asset sums = release.asset(CHECKSUMS).orElseThrow(() -> new IOException("The release has no checksums"));
-      for (String line : read(sums.url()).lines().toList()) {
+      List<String> lines = read(sums.url()).lines()
+            .toList();
+      for (String line : lines) {
          // `sha256sum` writes `HASH  NAME`, or `HASH *NAME` for files it read as binary.
          String[] parts = line.strip().split("\\s+\\*?", 2);
          if (parts.length == 2 && parts[1].equals(name)) return parts[0];

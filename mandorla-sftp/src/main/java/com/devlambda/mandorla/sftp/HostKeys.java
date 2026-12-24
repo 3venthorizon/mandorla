@@ -33,12 +33,16 @@ final class HostKeys {
    void check(Server server, PublicKey key) throws IOException {
       List<KnownHostEntry> entries = entries(server);
       String shown = PublicKeyEntry.toString(key);
-      if (entries.stream().anyMatch(e -> REVOKED.equals(e.getMarker()) && text(e).equals(shown))) {
-         throw ServerKeyException.refused("The key of this server was revoked in " + file);
-      }
-      List<KnownHostEntry> keys = entries.stream().filter(e -> isEmpty(e.getMarker())).toList();
+      boolean revoked = entries.stream()
+            .anyMatch(e -> REVOKED.equals(e.getMarker()) && text(e).equals(shown));
+      if (revoked) throw ServerKeyException.refused("The key of this server was revoked in " + file);
+      List<KnownHostEntry> keys = entries.stream()
+            .filter(e -> isEmpty(e.getMarker()))
+            .toList();
       if (keys.isEmpty()) throw ServerKeyException.unknown(key);
-      if (keys.stream().noneMatch(e -> text(e).equals(shown))) {
+      boolean known = keys.stream()
+            .anyMatch(e -> text(e).equals(shown));
+      if (!known) {
          throw ServerKeyException.refused("It shows another key than before, so it may be another computer posing as "
                + server.host() + ".\nIf it was set up anew, remove its line from " + file);
       }
@@ -52,7 +56,9 @@ final class HostKeys {
    /// A server has keys of several kinds. The kind we know has to be asked for first, or a known server would look
    /// like another one.
    List<NamedFactory<Signature>> inOrderFor(Server server, List<NamedFactory<Signature>> kinds) throws IOException {
-      Set<String> known = entries(server).stream().map(e -> e.getKeyEntry().getKeyType()).collect(Collectors.toSet());
+      Set<String> known = entries(server).stream()
+            .map(e -> e.getKeyEntry().getKeyType())
+            .collect(Collectors.toSet());
       List<NamedFactory<Signature>> ordered = new ArrayList<>(kinds);
       ordered.sort(Comparator.comparing(k -> !known.contains(KeyUtils.getCanonicalKeyType(k.getName()))));
       return ordered;

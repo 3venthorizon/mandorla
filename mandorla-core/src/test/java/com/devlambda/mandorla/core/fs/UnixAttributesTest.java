@@ -35,11 +35,17 @@ class UnixAttributesTest {
       assertEquals("bca", sorted(entries, Sort.Key.MODE));
       assertEquals("cba", sorted(entries, Sort.Key.OWNER));
       FileEntry plain = new FileEntry(Path.of("d"), "d", false, false, 0, Instant.EPOCH, false);
-      assertEquals("dbca", sorted(Stream.concat(entries.stream(), Stream.of(plain)).toList(), Sort.Key.MODE));
+      assertEquals("dbca", sorted(
+            Stream.concat(entries.stream(), Stream.of(plain))
+                  .toList(), Sort.Key.MODE));
    }
 
    private static String sorted(List<FileEntry> entries, Sort.Key key) {
-      return String.join("", entries.stream().sorted(new Sort(key, true).comparator()).map(FileEntry::name).toList());
+      return String.join("",
+            entries.stream()
+                  .sorted(new Sort(key, true).comparator())
+                  .map(FileEntry::name)
+                  .toList());
    }
 
    private static FileEntry entry(String name, int mode, String owner, String group) {

@@ -79,7 +79,10 @@ final class UndoCommand {
       switch (job.kind()) {
          case UNDO -> undone(job);
          case TRASH, DELETE -> {
-            if (!job.failures().stream().map(Job.Failure::path).toList().containsAll(job.sources())) remember(job);
+            List<Path> failed = job.failures().stream()
+                  .map(Job.Failure::path)
+                  .toList();
+            if (!failed.containsAll(job.sources())) remember(job);
          }
          default -> remember(job);
       }
@@ -98,7 +101,8 @@ final class UndoCommand {
    }
 
    private boolean shown(Path folder) {
-      return Arrays.stream(Side.values()).anyMatch(s -> folder.equals(workspace.panel(s).location()));
+      return Arrays.stream(Side.values())
+            .anyMatch(s -> folder.equals(workspace.panel(s).location()));
    }
 
    private static String describe(List<Path> paths) {

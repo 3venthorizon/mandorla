@@ -72,15 +72,17 @@ final class DefaultFileManager implements SystemChoice {
    }
 
    private void switchOff() throws IOException {
-      Optional<String> before = Files.exists(previous) ? Optional.of(Files.readString(previous).strip())
-            : Optional.empty();
+      Optional<String> before = Optional.empty();
+      if (Files.exists(previous)) before = Optional.of(Files.readString(previous).strip());
       if (before.filter(b -> !b.isEmpty()).isPresent()) makeDefault(before.get());
       else forget(userList());
       Files.deleteIfExists(previous);
       // Without a default of the system's own, GLib takes the first that can open folders, which may be this.
       String now = gio("mime", FOLDER_TYPE);
       if (defaultIn(now).filter(DESKTOP_FILE::equals).isEmpty()) return;
-      Optional<String> other = registeredIn(now).stream().filter(d -> !d.equals(DESKTOP_FILE)).findFirst();
+      Optional<String> other = registeredIn(now).stream()
+            .filter(d -> !d.equals(DESKTOP_FILE))
+            .findFirst();
       if (other.isPresent()) makeDefault(other.get());
    }
 
@@ -94,15 +96,20 @@ final class DefaultFileManager implements SystemChoice {
 
    /// What `gio mime` names as the default, in English.
    static Optional<String> defaultIn(String output) {
-      return output.lines().filter(l -> l.startsWith(DEFAULT_LINE)).findFirst()
-            .map(l -> l.substring(l.lastIndexOf(": ") + 2).strip()).filter(d -> !d.isEmpty());
+      return output.lines()
+            .filter(l -> l.startsWith(DEFAULT_LINE))
+            .findFirst()
+            .map(l -> l.substring(l.lastIndexOf(": ") + 2).strip())
+            .filter(d -> !d.isEmpty());
    }
 
    /// The programs that `gio mime` lists as able to open the type.
    static List<String> registeredIn(String output) {
       List<String> found = new ArrayList<>();
       boolean registered = false;
-      for (String line : output.lines().toList()) {
+      List<String> lines = output.lines()
+            .toList();
+      for (String line : lines) {
          if (!line.startsWith("\t")) registered = line.startsWith("Registered applications");
          else if (registered) found.add(line.strip());
       }
@@ -134,8 +141,9 @@ final class DefaultFileManager implements SystemChoice {
 
    private static Path userList() {
       String config = System.getenv("XDG_CONFIG_HOME");
-      Path folder = config == null || config.isBlank() ? Path.of(System.getProperty("user.home"), ".config")
-            : Path.of(config);
+      Path folder;
+      if (config == null || config.isBlank()) folder = Path.of(System.getProperty("user.home"), ".config");
+      else folder = Path.of(config);
       return folder.resolve("mimeapps.list");
    }
 

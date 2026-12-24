@@ -111,7 +111,9 @@ class PaletteTest {
       assertFalse(labels("").contains("p"), "offers the folder that is already open");
 
       assertEquals("clock", palette.search("reports").getFirst().icon());
-      assertTrue(palette.search("p reports").stream().anyMatch(i -> i.icon().equals("clock")), "parent not searched");
+      assertTrue(
+            palette.search("p reports").stream()
+                  .anyMatch(i -> i.icon().equals("clock")), "parent not searched");
       run("favourite");
       assertEquals(List.of(), places.favourites());
    }
@@ -133,6 +135,8 @@ class PaletteTest {
    }
 
    private List<String> labels(String query) {
-      return palette.search(query).stream().map(PaletteItem::label).toList();
+      return palette.search(query).stream()
+            .map(PaletteItem::label)
+            .toList();
    }
 }

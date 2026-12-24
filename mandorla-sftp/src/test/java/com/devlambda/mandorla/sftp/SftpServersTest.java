@@ -241,6 +241,9 @@ class SftpServersTest {
 
    private static List<String> names(Path directory) throws IOException {
       RemoteFileSource source = new RemoteFileSource((RemoteFileSystem) directory.getFileSystem(), () -> "");
-      return source.list(directory).stream().map(FileEntry::name).sorted().toList();
+      return source.list(directory).stream()
+            .map(FileEntry::name)
+            .sorted()
+            .toList();
    }
 }

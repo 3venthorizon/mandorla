@@ -97,11 +97,13 @@ public final class OperationsView implements View {
       List<Job.Failure> failures = job.failures();
       if (failures.isEmpty()) return;
       Job.Failure first = failures.getFirst();
-      problemText.setText(failures.size() == 1 ? name(first) + ": " + first.reason()
-            : failures.size() + " items could not be " + participle(job.kind()));
-      problemDetails.setText(failures.stream().limit(MAX_LISTED)
-            .map(f -> f.path() + "\n   " + f.reason())
-            .collect(Collectors.joining("\n", "", failures.size() > MAX_LISTED ? "\n…" : "")));
+      if (failures.size() == 1) problemText.setText(name(first) + ": " + first.reason());
+      else problemText.setText(failures.size() + " items could not be " + participle(job.kind()));
+      problemDetails.setText(
+            failures.stream()
+                  .limit(MAX_LISTED)
+                  .map(f -> f.path() + "\n   " + f.reason())
+                  .collect(Collectors.joining("\n", "", failures.size() > MAX_LISTED ? "\n…" : "")));
       root.getChildren().remove(problem);
       root.getChildren().add(problem);
    }

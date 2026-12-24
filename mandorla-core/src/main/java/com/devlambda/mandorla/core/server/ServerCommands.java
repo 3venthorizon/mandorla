@@ -67,7 +67,10 @@ public final class ServerCommands {
    }
 
    public void setKnown(List<Server> used) {
-      known = used.stream().distinct().limit(MOST_KNOWN).toList();
+      known = used.stream()
+            .distinct()
+            .limit(MOST_KNOWN)
+            .toList();
    }
 
    /// Opens the server in the active panel.
@@ -98,7 +101,9 @@ public final class ServerCommands {
    }
 
    private void forget(Server server) {
-      known = known.stream().filter(s -> !s.equals(server)).toList();
+      known = known.stream()
+            .filter(s -> !s.equals(server))
+            .toList();
    }
 
    private void failed(Attempt attempt, Exception reason) {

@@ -16,7 +16,9 @@ public final class ServerItems implements PaletteSource {
 
    @Override
    public List<PaletteItem> items() {
-      return servers.known().stream().map(this::item).toList();
+      return servers.known().stream()
+            .map(this::item)
+            .toList();
    }
 
    @Override

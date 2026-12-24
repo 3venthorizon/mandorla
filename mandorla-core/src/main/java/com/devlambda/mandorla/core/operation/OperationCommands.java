@@ -84,15 +84,21 @@ public final class OperationCommands {
    private void permissions(Workspace w) {
       Side side = w.activeSide();
       List<FileEntry> entries = withPermissions(w);
-      List<Path> paths = entries.stream().map(FileEntry::path).toList();
+      List<Path> paths = entries.stream()
+            .map(FileEntry::path)
+            .toList();
       prompts.permissions(side, "Permissions of " + describe(paths),
-            entries.stream().flatMap(e -> e.unix().stream()).toList(),
+            entries.stream()
+                  .flatMap(e -> e.unix().stream())
+                  .toList(),
             change -> service.start(Job.attributes(side, paths, change)));
    }
 
    /// Links are passed over: they have no permissions of their own, and what they point to was not chosen.
    private static List<FileEntry> withPermissions(Workspace w) {
-      return w.active().selection().stream().filter(e -> !e.link() && e.unix().isPresent()).toList();
+      return w.active().selection().stream()
+            .filter(e -> !e.link() && e.unix().isPresent())
+            .toList();
    }
 
    private void delete(Workspace w) {
@@ -108,9 +114,11 @@ public final class OperationCommands {
          return;
       }
       List<Path> permanent = List.copyOf(objections.keySet());
-      List<Path> recyclable = paths.stream().filter(p -> !objections.containsKey(p)).toList();
-      String rest = recyclable.isEmpty() ? ""
-            : "\nGoes to the " + service.trashName() + ": " + describe(recyclable);
+      List<Path> recyclable = paths.stream()
+            .filter(p -> !objections.containsKey(p))
+            .toList();
+      String rest = "";
+      if (!recyclable.isEmpty()) rest = "\nGoes to the " + service.trashName() + ": " + describe(recyclable);
       prompts.confirmPermanent(side, "Delete " + describe(permanent) + " permanently?",
             String.join("\n", new LinkedHashSet<>(objections.values())) + rest, "Delete permanently",
             () -> startDelete(side, recyclable, permanent));
@@ -148,6 +156,8 @@ public final class OperationCommands {
    }
 
    private static List<Path> paths(PanelModel panel) {
-      return panel.selection().stream().map(FileEntry::path).toList();
+      return panel.selection().stream()
+            .map(FileEntry::path)
+            .toList();
    }
 }

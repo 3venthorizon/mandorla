@@ -109,9 +109,13 @@ public final class UpdateNotice implements View {
       offered = release;
       boolean installs = updates.installer(release).isPresent();
       text.setText("Version " + release.version() + " is available");
-      action.setText(installs ? "Update" : "Release page");
-      action.setTooltip(new Tooltip(installs ? "Download and install it; Mandorla Commander closes"
-            : "Open the page to download it"));
+      if (installs) {
+         action.setText("Update");
+         action.setTooltip(new Tooltip("Download and install it; Mandorla Commander closes"));
+      } else {
+         action.setText("Release page");
+         action.setTooltip(new Tooltip("Open the page to download it"));
+      }
       notes.setText(release.notes().isBlank() ? release.page().toString() : release.notes().strip());
       Tooltip.install(text, notes);
       show("download", text, action, close());

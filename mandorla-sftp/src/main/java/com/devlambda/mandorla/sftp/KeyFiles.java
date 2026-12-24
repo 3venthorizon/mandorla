@@ -52,7 +52,9 @@ final class KeyFiles {
 
    /// All that can be used without asking, our own first. Servers allow only a few attempts.
    List<KeyPair> ready() {
-      List<KeyPair> keys = new ArrayList<>(own().stream().toList());
+      List<KeyPair> keys = new ArrayList<>(
+            own().stream()
+                  .toList());
       USUAL.forEach(name -> load(name, FilePasswordProvider.EMPTY).ifPresent(keys::add));
       return keys;
    }

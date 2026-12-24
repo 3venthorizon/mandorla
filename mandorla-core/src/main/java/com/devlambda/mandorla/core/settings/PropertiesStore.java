@@ -113,7 +113,10 @@ public final class PropertiesStore implements SettingsStore {
    }
 
    private static List<String> list(String text) {
-      return Arrays.stream(text.split(",")).map(String::strip).filter(s -> !s.isEmpty()).toList();
+      return Arrays.stream(text.split(","))
+            .map(String::strip)
+            .filter(s -> !s.isEmpty())
+            .toList();
    }
 
    private static OptionalDouble number(Properties p, String key) {

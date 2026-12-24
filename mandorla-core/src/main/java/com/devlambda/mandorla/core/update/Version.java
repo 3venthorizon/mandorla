@@ -47,6 +47,8 @@ public record Version(List<Integer> parts) implements Comparable<Version> {
 
    @Override
    public String toString() {
-      return parts.stream().map(String::valueOf).collect(Collectors.joining("."));
+      return parts.stream()
+            .map(String::valueOf)
+            .collect(Collectors.joining("."));
    }
 }

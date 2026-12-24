@@ -50,7 +50,9 @@ final class DepthDimension implements Dimension {
 
    @Override
    public List<Tick> ticks() {
-      return IntStream.rangeClosed(0, DEEPEST).mapToObj(i -> new Tick(i + 0.5, depth(i))).toList();
+      return IntStream.rangeClosed(0, DEEPEST)
+            .mapToObj(i -> new Tick(i + 0.5, depth(i)))
+            .toList();
    }
 
    @Override

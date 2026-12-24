@@ -45,7 +45,9 @@ final class DesktopTools implements Tools {
    @Override
    public void edit(List<Path> files) throws IOException {
       Path folder = files.getFirst().getParent();
-      List<String> names = files.stream().map(Path::toString).toList();
+      List<String> names = files.stream()
+            .map(Path::toString)
+            .toList();
       Optional<Path> program = editor.get().or(DesktopTools::visualStudioCode);
       if (program.isPresent()) {
          start(folder, List.of(program.get().toString()), names);

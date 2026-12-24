@@ -159,7 +159,9 @@ public final class DefaultCommands {
    }
 
    private static List<KeyChord> keys(String... keys) {
-      return Arrays.stream(keys).map(KeyChord::parse).toList();
+      return Arrays.stream(keys)
+            .map(KeyChord::parse)
+            .toList();
    }
 
    private static void open(PanelModel panel, FileOpener opener) {

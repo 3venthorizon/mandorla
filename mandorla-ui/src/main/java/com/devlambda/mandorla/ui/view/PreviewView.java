@@ -148,8 +148,8 @@ public final class PreviewView implements OppositePane.Sheet {
    private static Loaded decode(Preview preview) {
       if (preview instanceof Preview.Picture(byte[] data, int rotation)) {
          Image image = new Image(new ByteArrayInputStream(data));
-         return image.isError() ? new Loaded(new Preview.None("No preview"), null)
-               : new Loaded(new Preview.Picture(new byte[0], rotation), image);
+         if (image.isError()) return new Loaded(new Preview.None("No preview"), null);
+         return new Loaded(new Preview.Picture(new byte[0], rotation), image);
       }
       return new Loaded(preview, null);
    }
@@ -174,8 +174,10 @@ public final class PreviewView implements OppositePane.Sheet {
       switch (loaded.preview()) {
          case Preview.Text text -> present(text(text), size);
          case Preview.Picture picture -> showPicture(new PictureView(loaded.image(), picture.rotation()), size);
-         case Preview.Folder folder -> present(message(icon, folder.entries() == 1 ? "1 item"
-               : folder.entries() + " items"), "");
+         case Preview.Folder folder -> {
+            String items = folder.entries() == 1 ? "1 item" : folder.entries() + " items";
+            present(message(icon, items), "");
+         }
          case Preview.None none -> present(message(icon, none.reason()), size);
       }
    }

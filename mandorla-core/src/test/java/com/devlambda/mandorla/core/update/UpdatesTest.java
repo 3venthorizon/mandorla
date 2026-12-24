@@ -138,7 +138,10 @@ class UpdatesTest {
 
    private static List<Path> updateFolders(Path temp) throws IOException {
       try (var listing = Files.list(temp)) {
-         return listing.filter(p -> p.getFileName().toString().startsWith("mandorla-update")).sorted().toList();
+         return listing
+               .filter(p -> p.getFileName().toString().startsWith("mandorla-update"))
+               .sorted()
+               .toList();
       }
    }
 }

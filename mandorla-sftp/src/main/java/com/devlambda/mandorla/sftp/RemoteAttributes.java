@@ -26,7 +26,9 @@ record RemoteAttributes(Attributes raw) implements PosixFileAttributes {
    }
 
    static int mode(Set<PosixFilePermission> permissions) {
-      return permissions.stream().mapToInt(p -> HIGHEST >> p.ordinal()).sum();
+      return permissions.stream()
+            .mapToInt(p -> HIGHEST >> p.ordinal())
+            .sum();
    }
 
    @Override

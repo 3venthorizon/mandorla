@@ -70,7 +70,10 @@ class ArchivesTest {
       Path root = archives.open(file);
       FileSource source = ((SourcedFileSystem) root.getFileSystem()).source();
       List<FileEntry> entries = source.list(root);
-      assertEquals(List.of("docs", ".hid"), entries.stream().map(FileEntry::name).toList());
+      assertEquals(List.of("docs", ".hid"),
+            entries.stream()
+                  .map(FileEntry::name)
+                  .toList());
       assertTrue(entries.getFirst().directory());
       assertTrue(entries.getLast().hidden());
       assertEquals(Optional.of(file), source.container(root.resolve("docs")));
@@ -197,7 +200,10 @@ class ArchivesTest {
 
    private static List<String> names(Path directory) throws IOException {
       try (Stream<Path> paths = Files.list(directory)) {
-         return paths.map(p -> p.getFileName().toString()).sorted().toList();
+         return paths
+               .map(p -> p.getFileName().toString())
+               .sorted()
+               .toList();
       }
    }
 

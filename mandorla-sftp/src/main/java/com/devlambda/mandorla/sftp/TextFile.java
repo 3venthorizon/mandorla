@@ -24,7 +24,9 @@ final class TextFile {
    }
 
    static List<String> lines(Path file) throws IOException {
-      return Files.exists(file) ? text(file).lines().toList() : List.of();
+      if (!Files.exists(file)) return List.of();
+      return text(file).lines()
+            .toList();
    }
 
    /// Adds a line and leaves the others as they are.

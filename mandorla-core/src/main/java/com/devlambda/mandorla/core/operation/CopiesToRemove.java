@@ -84,7 +84,7 @@ final class CopiesToRemove {
       if (now.isDirectory() || now.size() != copy.size() || !now.lastModifiedTime().equals(copy.modified())) {
          return Optional.of("Changed after copying, so it was kept");
       }
-      return Files.exists(copy.from(), LinkOption.NOFOLLOW_LINKS) ? Optional.empty()
-            : Optional.of("Kept, because the original is gone");
+      if (Files.exists(copy.from(), LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
+      return Optional.of("Kept, because the original is gone");
    }
 }

@@ -19,8 +19,8 @@ public record Server(String user, String host, int port) {
       if (!matcher.matches()) return Optional.empty();
       int port = matcher.group("port") == null ? USUAL_PORT : Integer.parseInt(matcher.group("port"));
       String host = matcher.group("ip") == null ? matcher.group("host") : matcher.group("ip");
-      return port < 1 || port > 65535 ? Optional.empty()
-            : Optional.of(new Server(matcher.group("user"), host.toLowerCase(Locale.ROOT), port));
+      if (port < 1 || port > 65535) return Optional.empty();
+      return Optional.of(new Server(matcher.group("user"), host.toLowerCase(Locale.ROOT), port));
    }
 
    @Override

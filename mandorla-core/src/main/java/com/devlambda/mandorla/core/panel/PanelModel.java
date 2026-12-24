@@ -26,6 +26,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /// One panel's state. Listing runs on `io`; results and all notifications are delivered on `ui`.
 /// Every method other than the listener callbacks must be called on the `ui` thread.
@@ -151,7 +152,8 @@ public final class PanelModel {
 
    /// Whether the folder is on a file system with modes, owners and groups.
    public boolean hasUnixAttributes() {
-      return all.stream().anyMatch(e -> e.unix().isPresent());
+      return all.stream()
+            .anyMatch(e -> e.unix().isPresent());
    }
 
    public int cursor() {
@@ -285,7 +287,10 @@ public final class PanelModel {
 
    /// Does nothing if the entry is no longer shown.
    public void setCursor(Path path) {
-      entries.stream().filter(e -> e.path().equals(path)).findFirst().ifPresent(e -> setCursor(entries.indexOf(e)));
+      entries.stream()
+            .filter(e -> e.path().equals(path))
+            .findFirst()
+            .ifPresent(e -> setCursor(entries.indexOf(e)));
    }
 
    private void placeCursor(int index) {
@@ -305,18 +310,24 @@ public final class PanelModel {
    }
 
    public List<FileEntry> markedEntries() {
-      return entries.stream().filter(this::isMarked).toList();
+      return entries.stream()
+            .filter(this::isMarked)
+            .toList();
    }
 
    /// What a command acts on: the marked entries, or else the one under the cursor.
    public List<FileEntry> selection() {
       if (actingOn != null) return actingOn;
       List<FileEntry> selected = markedEntries();
-      return selected.isEmpty() ? cursorEntry().stream().toList() : selected;
+      if (!selected.isEmpty()) return selected;
+      return cursorEntry().stream()
+            .toList();
    }
 
    public long markedSize() {
-      return markedEntries().stream().mapToLong(FileEntry::size).sum();
+      return markedEntries().stream()
+            .mapToLong(FileEntry::size)
+            .sum();
    }
 
    /// Marks or unmarks the entry under the cursor and moves down, as commanders do.
@@ -376,7 +387,10 @@ public final class PanelModel {
    public void setMarks(Collection<Path> paths) {
       markedBeforeRange = null;
       marked.clear();
-      entries.stream().map(FileEntry::path).filter(Set.copyOf(paths)::contains).forEach(marked::add);
+      entries.stream()
+            .map(FileEntry::path)
+            .filter(Set.copyOf(paths)::contains)
+            .forEach(marked::add);
       fire(Change.MARKS);
    }
 
@@ -547,13 +561,18 @@ public final class PanelModel {
    private void applyEntries(String focusName) {
       markedBeforeRange = null;
       List<FileEntry> base = filter == null ? all : filter.deep().orElse(all);
-      List<FileEntry> visible = base.stream().filter(e -> showHidden || !e.hidden()).toList();
+      List<FileEntry> visible = base.stream()
+            .filter(e -> showHidden || !e.hidden())
+            .toList();
       unfiltered = visible.size();
       Function<FileEntry, Grouping.Group> grouper = grouping.grouper(clock);
       Comparator<FileEntry> order = Comparator.comparingInt((FileEntry e) -> grouper.apply(e).order())
             .thenComparing(sort.comparator());
-      entries = (filter == null ? visible.stream() : visible.stream().filter(filter.matches()))
-            .sorted(order).toList();
+      Predicate<FileEntry> matches = filter == null ? e -> true : filter.matches();
+      entries = visible.stream()
+            .filter(matches)
+            .sorted(order)
+            .toList();
       groups = grouping == Grouping.NONE ? List.of() : runs(grouper);
       Set<Path> shown = new HashSet<>();
       entries.forEach(e -> shown.add(e.path()));

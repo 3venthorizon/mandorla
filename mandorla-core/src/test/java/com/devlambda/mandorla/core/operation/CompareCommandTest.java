@@ -135,6 +135,8 @@ class CompareCommandTest {
    }
 
    private List<String> marks(Side side) {
-      return workspace.panel(side).markedEntries().stream().map(FileEntry::name).toList();
+      return workspace.panel(side).markedEntries().stream()
+            .map(FileEntry::name)
+            .toList();
    }
 }

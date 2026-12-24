@@ -46,12 +46,25 @@ public final class NioPropertyReader implements PropertyReader {
 
    @Override
    public Summary summarize(List<FileEntry> entries) throws IOException {
-      int folders = (int) entries.stream().filter(FileEntry::directory).count();
-      long size = entries.stream().filter(e -> !e.directory()).mapToLong(FileEntry::size).sum();
+      int folders = (int) entries.stream()
+            .filter(FileEntry::directory)
+            .count();
+      long size = entries.stream()
+            .filter(e -> !e.directory())
+            .mapToLong(FileEntry::size)
+            .sum();
       Comparator<Instant> order = Comparator.naturalOrder();
-      Instant earliest = entries.stream().map(FileEntry::modified).min(order).orElse(Instant.EPOCH);
-      Instant latest = entries.stream().map(FileEntry::modified).max(order).orElse(Instant.EPOCH);
-      List<UnixAttributes> unix = entries.stream().flatMap(e -> e.unix().stream()).toList();
+      Instant earliest = entries.stream()
+            .map(FileEntry::modified)
+            .min(order)
+            .orElse(Instant.EPOCH);
+      Instant latest = entries.stream()
+            .map(FileEntry::modified)
+            .max(order)
+            .orElse(Instant.EPOCH);
+      List<UnixAttributes> unix = entries.stream()
+            .flatMap(e -> e.unix().stream())
+            .toList();
       return new Summary(List.copyOf(entries), entries.size() - folders, folders, size, earliest, latest,
             settings(entries), unix);
    }
@@ -151,7 +164,10 @@ public final class NioPropertyReader implements PropertyReader {
       try {
          UserDefinedFileAttributeView view = Files.getFileAttributeView(path, UserDefinedFileAttributeView.class,
                NOFOLLOW);
-         return view == null ? List.of() : view.list().stream().sorted().toList();
+         if (view == null) return List.of();
+         return view.list().stream()
+               .sorted()
+               .toList();
       } catch (IOException | UnsupportedOperationException | SecurityException _) {
          return List.of();
       }

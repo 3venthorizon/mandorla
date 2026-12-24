@@ -266,7 +266,9 @@ public final class PropertiesView implements OppositePane.Sheet {
 
       section("General");
       value("Folder", String.valueOf(workspace.active().location()));
-      List<FileEntry> folders = entries.stream().filter(FileEntry::directory).toList();
+      List<FileEntry> folders = entries.stream()
+            .filter(FileEntry::directory)
+            .toList();
       if (folders.isEmpty()) {
          value("Size", Formats.exactSize(s.size()));
       } else {
@@ -279,10 +281,16 @@ public final class PropertiesView implements OppositePane.Sheet {
       String range = earliest.equals(latest) ? latest : earliest + "  –  " + latest;
       line("Modified", button(range, "edit", () -> editModified(entries, s.latest())));
 
-      boolean unix = !s.unix().isEmpty() && entries.stream().noneMatch(FileEntry::link);
+      boolean linked = entries.stream()
+            .anyMatch(FileEntry::link);
+      boolean unix = !linked && !s.unix().isEmpty();
       if (unix || !s.flags().isEmpty()) section("Access");
       if (unix) {
-         boolean same = s.unix().stream().map(UnixAttributes::mode).distinct().count() == 1;
+         long modes = s.unix().stream()
+               .map(UnixAttributes::mode)
+               .distinct()
+               .count();
+         boolean same = modes == 1;
          line("Permissions", same ? permissions(s.unix().getFirst()) : button("Differ", "lock", this::permissions));
       }
       if (!s.flags().isEmpty()) line("Attributes", flags(entries, flag -> s.flag(flag).orElse(Setting.OFF)));
@@ -292,8 +300,8 @@ public final class PropertiesView implements OppositePane.Sheet {
       if (entry.directory()) return entry.link() ? "Link to a folder" : "Folder";
       if (entry.link()) return "Link";
       int dot = entry.name().lastIndexOf('.');
-      return dot > 0 && dot < entry.name().length() - 1
-            ? entry.name().substring(dot + 1).toUpperCase(Locale.ROOT) + " file" : "File";
+      if (dot <= 0 || dot == entry.name().length() - 1) return "File";
+      return entry.name().substring(dot + 1).toUpperCase(Locale.ROOT) + " file";
    }
 
    private static String amount(long n, String noun) {
@@ -303,7 +311,9 @@ public final class PropertiesView implements OppositePane.Sheet {
    /// Counts what the folders hold, showing the totals as they grow. `files` is the size of the other entries.
    private void count(List<FileEntry> folders, Label contains, Label size, long files) {
       int ticket = ++counting;
-      List<Path> paths = folders.stream().map(FileEntry::path).toList();
+      List<Path> paths = folders.stream()
+            .map(FileEntry::path)
+            .toList();
       contains.getStyleClass().add("dim");
       size.getStyleClass().add("dim");
       Consumer<Totals> progress = t -> ui.execute(() -> counted(t, ticket, contains, size, files));
@@ -361,7 +371,10 @@ public final class PropertiesView implements OppositePane.Sheet {
    }
 
    private void change(List<FileEntry> entries, PropertyChange change) {
-      jobs.accept(Job.properties(workspace.activeSide(), entries.stream().map(FileEntry::path).toList(), change));
+      jobs.accept(Job.properties(workspace.activeSide(),
+            entries.stream()
+                  .map(FileEntry::path)
+                  .toList(), change));
    }
 
    private void run(String command) {

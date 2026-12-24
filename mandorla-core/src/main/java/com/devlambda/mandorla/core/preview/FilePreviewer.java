@@ -87,7 +87,9 @@ public final class FilePreviewer implements Previewer {
 
    private static List<String> lines(String text) {
       String content = text.startsWith("﻿") ? text.substring(1) : text;
-      return content.lines().map(l -> l.length() > LONGEST_LINE ? l.substring(0, LONGEST_LINE) + "…" : l).toList();
+      return content.lines()
+            .map(l -> l.length() > LONGEST_LINE ? l.substring(0, LONGEST_LINE) + "…" : l)
+            .toList();
    }
 
    private static boolean startsWith(byte[] b, int... expected) {

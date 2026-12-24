@@ -92,7 +92,10 @@ class GroupHeaderTest {
       press(2, false);
       assertEquals("c.jpg", cursor());
       press(4, true);
-      assertEquals(List.of("c.jpg", "b.txt"), panel.markedEntries().stream().map(FileEntry::name).toList());
+      assertEquals(List.of("c.jpg", "b.txt"),
+            panel.markedEntries().stream()
+                  .map(FileEntry::name)
+                  .toList());
       press(0, true);
       assertEquals(2, panel.markedEntries().size(), "a header was marked");
    }
@@ -135,7 +138,8 @@ class GroupHeaderTest {
    }
 
    private static boolean grouped(Button button) {
-      return button.getPseudoClassStates().stream().anyMatch(p -> "grouped".equals(p.getPseudoClassName()));
+      return button.getPseudoClassStates().stream()
+            .anyMatch(p -> "grouped".equals(p.getPseudoClassName()));
    }
 
    /// Picks from the menu that is open, and closes it.
@@ -145,7 +149,10 @@ class GroupHeaderTest {
             .map(ContextMenu.class::cast)
             .findFirst()
             .orElseThrow();
-      MenuItem item = menu.getItems().stream().filter(i -> text.equals(i.getText())).findFirst().orElseThrow();
+      MenuItem item = menu.getItems().stream()
+            .filter(i -> text.equals(i.getText()))
+            .findFirst()
+            .orElseThrow();
       menu.hide();
       item.fire();
    }
@@ -175,8 +182,16 @@ class GroupHeaderTest {
    }
 
    private List<String> rows() {
-      return list().getItems().stream().map(r -> r instanceof Row.Item item ? item.entry().name()
-            : ((Row.Header) r).label()).toList();
+      return list().getItems().stream()
+            .map(GroupHeaderTest::text)
+            .toList();
+   }
+
+   private static String text(Row row) {
+      return switch (row) {
+         case Row.Item item -> item.entry().name();
+         case Row.Header header -> header.label();
+      };
    }
 
    @SuppressWarnings("unchecked")

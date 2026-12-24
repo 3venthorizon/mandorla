@@ -207,12 +207,17 @@ class OperationTest {
       open("/a", "/b");
       workspace.active().setShowHidden(true);
       workspace.active().markAll();
-      List<Path> sources = workspace.active().selection().stream().map(FileEntry::path).toList();
+      List<Path> sources = workspace.active().selection().stream()
+            .map(FileEntry::path)
+            .toList();
       service.start(Job.copy(Side.LEFT, sources, target));
       assertEquals(3, jobs.getFirst().failures().size());
       try (Stream<Path> all = Files.walk(windows.getPath("C:\\home"))) {
-         assertEquals(List.of("fine.txt"), all.filter(Files::isRegularFile).map(p -> p.getFileName().toString())
-               .toList());
+         assertEquals(List.of("fine.txt"),
+               all
+                     .filter(Files::isRegularFile)
+                     .map(p -> p.getFileName().toString())
+                     .toList());
       }
    }
 
@@ -311,7 +316,8 @@ class OperationTest {
       archive.setCursor(archives.inside.getPath("/kyoto.jpg"));
       List<String> enabled = Stream.of(DefaultCommands.COPY, DefaultCommands.MOVE, DefaultCommands.RENAME,
             DefaultCommands.DELETE, DefaultCommands.NEW_FOLDER)
-            .filter(id -> commands.find(id).orElseThrow().isEnabled(inArchive)).toList();
+            .filter(id -> commands.find(id).orElseThrow().isEnabled(inArchive))
+            .toList();
       assertEquals(List.of(DefaultCommands.COPY), enabled);
       inArchive.switchActive();
       folder.setCursor(fs.getPath("/b/photos.zip"));
@@ -345,12 +351,17 @@ class OperationTest {
    }
 
    private List<String> names(Side side) {
-      return workspace.panel(side).entries().stream().map(FileEntry::name).toList();
+      return workspace.panel(side).entries().stream()
+            .map(FileEntry::name)
+            .toList();
    }
 
    private List<String> list(String directory) throws IOException {
       try (Stream<Path> paths = Files.list(fs.getPath(directory))) {
-         return paths.map(p -> p.getFileName().toString()).sorted().toList();
+         return paths
+               .map(p -> p.getFileName().toString())
+               .sorted()
+               .toList();
       }
    }
 

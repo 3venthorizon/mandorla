@@ -101,8 +101,8 @@ final class WindowsShell {
          info.set(JAVA_INT, SHOW, SHOW_NORMAL);
          MemorySegment state = arena.allocate(CALL_STATE);
          boolean started = (int) EXECUTE.invokeExact(state, info) != 0;
-         return started ? 0 : state.get(JAVA_INT, CALL_STATE.byteOffset(
-               MemoryLayout.PathElement.groupElement("GetLastError")));
+         if (started) return 0;
+         return state.get(JAVA_INT, CALL_STATE.byteOffset(MemoryLayout.PathElement.groupElement("GetLastError")));
       }
    }
 

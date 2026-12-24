@@ -12,7 +12,10 @@ enum Match {
       String typed = query.strip().toLowerCase(Locale.ROOT);
       Match whole = ofWord(typed, text);
       if (whole.compareTo(INSIDE) <= 0 || typed.indexOf(' ') < 0) return whole;
-      return Arrays.stream(typed.split("\\s+")).map(w -> ofWord(w, text)).max(Match::compareTo).orElse(NONE);
+      return Arrays.stream(typed.split("\\s+"))
+            .map(w -> ofWord(w, text))
+            .max(Match::compareTo)
+            .orElse(NONE);
    }
 
    private static Match ofWord(String typed, String text) {

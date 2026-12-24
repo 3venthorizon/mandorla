@@ -146,6 +146,8 @@ class PanelMouseTest {
    }
 
    private List<String> marks() {
-      return panel.markedEntries().stream().map(FileEntry::name).toList();
+      return panel.markedEntries().stream()
+            .map(FileEntry::name)
+            .toList();
    }
 }

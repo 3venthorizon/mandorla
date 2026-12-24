@@ -32,7 +32,8 @@ public record UnixAttributes(int mode, String owner, String group) {
 
    private static String triple(int bits, boolean special, char mark) {
       boolean run = (bits & 1) != 0;
-      char last = special ? run ? mark : Character.toUpperCase(mark) : run ? 'x' : '-';
+      char last = run ? 'x' : '-';
+      if (special) last = run ? mark : Character.toUpperCase(mark);
       return "" + ((bits & 4) != 0 ? 'r' : '-') + ((bits & 2) != 0 ? 'w' : '-') + last;
    }
 }

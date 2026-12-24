@@ -271,7 +271,9 @@ public final class PanelView implements View {
    }
 
    private void markPage(KeyEvent event) {
-      int direction = event.getCode() == KeyCode.PAGE_DOWN ? 1 : event.getCode() == KeyCode.PAGE_UP ? -1 : 0;
+      int direction = 0;
+      if (event.getCode() == KeyCode.PAGE_DOWN) direction = 1;
+      else if (event.getCode() == KeyCode.PAGE_UP) direction = -1;
       if (direction != 0 && event.isShiftDown()) {
          event.consume();
          panel.extendMarks(panel.cursor() + direction * pageRows());
@@ -490,8 +492,8 @@ public final class PanelView implements View {
       List<FileEntry> entries = panel.entries();
       List<Row> built = new ArrayList<>(entries.size() + panel.groups().size());
       entryRows = new int[entries.size()];
-      List<Grouping.Run> groups = panel.groups().isEmpty()
-            ? List.of(new Grouping.Run("", 0, entries.size())) : panel.groups();
+      List<Grouping.Run> groups = panel.groups();
+      if (groups.isEmpty()) groups = List.of(new Grouping.Run("", 0, entries.size()));
       for (Grouping.Run group : groups) {
          if (!panel.groups().isEmpty()) built.add(new Row.Header(group.label(), group.count()));
          for (int i = group.start(); i < group.start() + group.count(); i++) {
@@ -535,10 +537,14 @@ public final class PanelView implements View {
       boolean any = count > 0;
       markIcon.setVisible(any);
       markIcon.setManaged(any);
-      // The size of a folder is unknown, so a total including one would be wrong.
-      boolean sized = panel.markedEntries().stream().noneMatch(FileEntry::directory);
-      summary.setText(any ? count + " marked" + (sized ? " · " + Formats.size(panel.markedSize()) : "")
-            : panel.entries().size() + (panel.entries().size() == 1 ? " item" : " items"));
+      if (any) {
+         // The size of a folder is unknown, so a total including one would be wrong.
+         boolean sized = panel.markedEntries().stream()
+               .noneMatch(FileEntry::directory);
+         summary.setText(count + " marked" + (sized ? " · " + Formats.size(panel.markedSize()) : ""));
+      } else {
+         summary.setText(panel.entries().size() + (panel.entries().size() == 1 ? " item" : " items"));
+      }
       summary.getStyleClass().remove("has-marks");
       if (any) summary.getStyleClass().add("has-marks");
    }

@@ -124,7 +124,8 @@ final class PromptCard implements View {
       collectControls(content, controls);
       if (controls.size() < 2) return false;
       int now = controls.indexOf(root.getScene().getFocusOwner());
-      int next = now < 0 ? 0 : Math.floorMod(now + (back ? -1 : 1), controls.size());
+      int step = back ? -1 : 1;
+      int next = now < 0 ? 0 : Math.floorMod(now + step, controls.size());
       controls.get(next).requestFocus();
       return true;
    }

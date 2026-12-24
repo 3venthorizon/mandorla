@@ -33,7 +33,9 @@ final class Jobs implements Prompts {
    /// Returns what went wrong.
    List<String> run(Job job) {
       service.start(job);
-      return job.failures().stream().map(f -> f.path().getFileName() + ": " + f.reason()).toList();
+      return job.failures().stream()
+            .map(f -> f.path().getFileName() + ": " + f.reason())
+            .toList();
    }
 
    @Override

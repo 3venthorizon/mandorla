@@ -121,7 +121,9 @@ class OpenSshTest {
       assertEquals(new UnixAttributes(0644, "only", "www-data"), editor.read(file));
       editor.setOwner(file, "4321");
       assertEquals("4321", editor.read(file).owner());
-      assertEquals(List.of(ODD), list(amy, work).keySet().stream().toList());
+      assertEquals(List.of(ODD),
+            list(amy, work).keySet().stream()
+                  .toList());
       assertFalse(list(amy, amy.home()).containsKey("pwned"));
       assertFalse(list(root, root.home()).containsKey("pwned"));
    }
@@ -238,7 +240,8 @@ class OpenSshTest {
    }
 
    private static Map<String, FileEntry> list(Connected server, Path folder) throws IOException {
-      return server.source().list(folder).stream().collect(Collectors.toMap(FileEntry::name, Function.identity()));
+      return server.source().list(folder).stream()
+            .collect(Collectors.toMap(FileEntry::name, Function.identity()));
    }
 
    private static Path write(Path file, String text) throws IOException {

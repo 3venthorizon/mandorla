@@ -52,8 +52,13 @@ public final class SftpServers implements Servers, AutoCloseable {
    @Override
    public void setUpKey(Server server, Optional<String> passphrase) throws IOException {
       RemoteFileSystem files = systems.get(server);
-      KeyPair key = keys.hasOwn() ? keys.own().orElseThrow(() -> new IOException(
-            "It is protected. Connect again and enter its passphrase first")) : keys.create(passphrase);
+      KeyPair key;
+      if (keys.hasOwn()) {
+         key = keys.own().orElseThrow(
+               () -> new IOException("It is protected. Connect again and enter its passphrase first"));
+      } else {
+         key = keys.create(passphrase);
+      }
       String line = KeyFiles.publicLine(key);
       Path accepted = files.realPath(files.getPath(".")).resolve(".ssh").resolve("authorized_keys");
       if (!TextFile.lines(accepted).contains(line)) TextFile.append(accepted, line);
@@ -76,8 +81,10 @@ public final class SftpServers implements Servers, AutoCloseable {
 
    private boolean opensWithKey(RemoteFileSystem files, SignIn questions) throws IOException {
       if (opens(files, Credentials.of(keys.ready()), questions)) return true;
-      return keys.hasOwn() && keys.own().isEmpty() && unlocks(questions)
-            && opens(files, Credentials.of(keys.own().stream().toList()), questions);
+      if (!keys.hasOwn() || keys.own().isPresent() || !unlocks(questions)) return false;
+      List<KeyPair> unlocked = keys.own().stream()
+            .toList();
+      return opens(files, Credentials.of(unlocked), questions);
    }
 
    private boolean unlocks(SignIn questions) {
@@ -122,7 +129,8 @@ public final class SftpServers implements Servers, AutoCloseable {
    /// The host is enough, unless it is connected more than once.
    private String name(Server server) {
       long same = systems.values().stream()
-            .filter(f -> f.server().host().equals(server.host()) && f.connection().isOpen()).count();
+            .filter(f -> f.server().host().equals(server.host()) && f.connection().isOpen())
+            .count();
       return same > 1 ? server.toString() : server.host();
    }
 }

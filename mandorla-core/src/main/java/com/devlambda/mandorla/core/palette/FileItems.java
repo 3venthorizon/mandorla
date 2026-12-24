@@ -19,7 +19,9 @@ public final class FileItems implements PaletteSource {
    @Override
    public List<PaletteItem> items() {
       PanelModel panel = workspace.active();
-      return panel.entries().stream().map(e -> item(panel, e)).toList();
+      return panel.entries().stream()
+            .map(e -> item(panel, e))
+            .toList();
    }
 
    private static PaletteItem item(PanelModel panel, FileEntry entry) {

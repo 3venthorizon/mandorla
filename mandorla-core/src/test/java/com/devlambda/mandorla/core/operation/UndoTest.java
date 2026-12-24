@@ -91,7 +91,10 @@ class UndoTest {
       service.start(Job.rename(Side.LEFT, windows.getPath("C:\\a\\name"), "NAME"));
       undo();
       try (Stream<Path> paths = Files.list(windows.getPath("C:\\a"))) {
-         assertEquals(List.of("name"), paths.map(p -> p.getFileName().toString()).toList());
+         assertEquals(List.of("name"),
+               paths
+                     .map(p -> p.getFileName().toString())
+                     .toList());
       }
    }
 
@@ -149,7 +152,11 @@ class UndoTest {
          assertEquals("new", Files.readString(fs.getPath("/a/dir/sub/new")));
          assertEquals("new", Files.readString(fs.getPath("/a/dir/new")));
          try (Stream<Path> left = Files.list(target.getPath("/b/dir"))) {
-            assertEquals(List.of("clash", "old"), left.map(p -> p.getFileName().toString()).sorted().toList());
+            assertEquals(List.of("clash", "old"),
+                  left
+                        .map(p -> p.getFileName().toString())
+                        .sorted()
+                        .toList());
          }
       }
    }
@@ -205,7 +212,9 @@ class UndoTest {
       write(fs, "/b/dir/added", "my file");
       undo(false);
       assertEquals(List.of("/b/dir/added", "/b/dir/edited"),
-            files(fs).keySet().stream().filter(p -> p.startsWith("/b")).toList());
+            files(fs).keySet().stream()
+                  .filter(p -> p.startsWith("/b"))
+                  .toList());
       assertEquals(2, jobs.getLast().failures().size());
    }
 
@@ -317,7 +326,9 @@ class UndoTest {
    }
 
    private List<Path> sources(String... names) {
-      return Stream.of(names).map(n -> fs.getPath("/a", n)).toList();
+      return Stream.of(names)
+            .map(n -> fs.getPath("/a", n))
+            .toList();
    }
 
    private void undo() {
@@ -344,7 +355,10 @@ class UndoTest {
       Map<String, String> files = new TreeMap<>();
       for (String root : List.of("/a", "/b")) {
          try (Stream<Path> paths = Files.walk(fs.getPath(root))) {
-            for (Path path : paths.filter(Files::isRegularFile).toList()) {
+            List<Path> found = paths
+                  .filter(Files::isRegularFile)
+                  .toList();
+            for (Path path : found) {
                files.put(path.toString(), Files.readString(path));
             }
          }

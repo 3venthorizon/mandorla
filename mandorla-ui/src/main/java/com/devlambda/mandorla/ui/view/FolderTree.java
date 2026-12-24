@@ -85,9 +85,10 @@ public final class FolderTree implements View {
       Map<Path, TreeItem<Path>> known = new HashMap<>();
       tree.getRoot().getChildren().forEach(r -> known.put(r.getValue(), r));
       revealing = true;
-      tree.getRoot().getChildren().setAll(panel.source().roots().stream()
-            .map(r -> known.getOrDefault(r, new FolderItem(r)))
-            .toList());
+      tree.getRoot().getChildren().setAll(
+            panel.source().roots().stream()
+                  .map(r -> known.getOrDefault(r, new FolderItem(r)))
+                  .toList());
       revealing = false;
       if (panel.location() != null) reveal(panel.location());
    }
@@ -262,13 +263,16 @@ public final class FolderTree implements View {
       private void update(List<Path> folders, long ticket) {
          Map<String, TreeItem<Path>> known = new LinkedHashMap<>();
          getChildren().forEach(c -> known.put(c.getValue().toString(), c));
-         List<String> names = folders.stream().map(Path::toString).toList();
+         List<String> names = folders.stream()
+               .map(Path::toString)
+               .toList();
          if (ticket != reloadTicket || names.equals(List.copyOf(known.keySet()))) return;
          TreeItem<Path> selected = tree.getSelectionModel().getSelectedItem();
          revealing = true;
-         getChildren().setAll(folders.stream()
-               .map(f -> known.getOrDefault(f.toString(), new FolderItem(f)))
-               .toList());
+         getChildren().setAll(
+               folders.stream()
+                     .map(f -> known.getOrDefault(f.toString(), new FolderItem(f)))
+                     .toList());
          boolean kept = selected != null && tree.getRow(selected) >= 0;
          if (kept) tree.getSelectionModel().select(selected);
          revealing = false;
@@ -284,7 +288,10 @@ public final class FolderTree implements View {
       }
 
       private void apply(List<Path> folders) {
-         getChildren().setAll(folders.stream().map(FolderItem::new).toList());
+         getChildren().setAll(
+               folders.stream()
+                     .map(FolderItem::new)
+                     .toList());
          done = true;
          loaded.complete(null);
       }
@@ -308,7 +315,8 @@ public final class FolderTree implements View {
          }
          boolean root = path.getParent() == null;
          label.setText(root ? panel.source().rootName(path) : path.getFileName().toString());
-         String icon = !root ? "folder" : panel.source().remote(path) ? "server" : "drive";
+         String icon = "folder";
+         if (root) icon = panel.source().remote(path) ? "server" : "drive";
          HBox box = new HBox(icons.icon(icon, 16), label);
          box.getStyleClass().add("tree-row");
          setGraphic(box);

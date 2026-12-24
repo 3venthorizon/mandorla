@@ -36,7 +36,9 @@ public final class Places {
    }
 
    public void setFavourites(List<Path> folders) {
-      favourites = folders.stream().distinct().toList();
+      favourites = folders.stream()
+            .distinct()
+            .toList();
       listeners.forEach(Runnable::run);
    }
 
@@ -57,7 +59,10 @@ public final class Places {
    }
 
    public void setRecent(List<Path> folders) {
-      recent = folders.stream().distinct().limit(MOST_RECENT).toList();
+      recent = folders.stream()
+            .distinct()
+            .limit(MOST_RECENT)
+            .toList();
    }
 
    /// Only arriving in a folder counts, not listing it again. One that cannot be opened is forgotten.

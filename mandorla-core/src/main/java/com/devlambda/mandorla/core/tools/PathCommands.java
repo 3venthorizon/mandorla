@@ -33,13 +33,17 @@ public final class PathCommands {
    private static void copyPaths(Workspace workspace, Clipboard clipboard) {
       List<FileEntry> entries = entries(workspace.active());
       if (entries.isEmpty()) return;
-      String text = entries.stream().map(e -> e.path().toString()).collect(Collectors.joining(System.lineSeparator()));
+      String text = entries.stream()
+            .map(e -> e.path().toString())
+            .collect(Collectors.joining(System.lineSeparator()));
       clipboard.copy(workspace.activeSide(), text);
    }
 
    /// The marked entries, or else the one under the cursor.
    private static List<FileEntry> entries(PanelModel panel) {
       List<FileEntry> marked = panel.markedEntries();
-      return marked.isEmpty() ? panel.cursorEntry().stream().toList() : marked;
+      if (!marked.isEmpty()) return marked;
+      return panel.cursorEntry().stream()
+            .toList();
    }
 }

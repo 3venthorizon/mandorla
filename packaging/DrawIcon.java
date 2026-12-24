@@ -63,8 +63,10 @@ final class DrawIcon {
    /// A directory of 16 bytes for each image, followed by the images.
    private static byte[] ico(Map<Integer, byte[]> images) {
       int offset = 6 + 16 * images.size();
-      ByteBuffer ico = ByteBuffer.allocate(offset + images.values().stream().mapToInt(i -> i.length).sum())
-            .order(ByteOrder.LITTLE_ENDIAN);
+      int length = images.values().stream()
+            .mapToInt(i -> i.length)
+            .sum();
+      ByteBuffer ico = ByteBuffer.allocate(offset + length).order(ByteOrder.LITTLE_ENDIAN);
       ico.putShort((short) 0).putShort((short) 1).putShort((short) images.size());
       for (Map.Entry<Integer, byte[]> image : images.entrySet()) {
          byte side = (byte) (image.getKey() % 256);

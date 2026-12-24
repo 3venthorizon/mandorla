@@ -65,7 +65,10 @@ final class BuildInstaller {
       // it runs, so does the launcher. Without them, the installer is as --strip-native-commands would make it.
       Files.delete(script);
       try (Stream<Path> commands = Files.list(image.resolve("runtime", "bin"))) {
-         for (Path command : commands.filter(c -> c.toString().endsWith(".exe")).toList()) {
+         List<Path> programs = commands
+               .filter(c -> c.toString().endsWith(".exe"))
+               .toList();
+         for (Path command : programs) {
             Files.delete(command);
          }
       }
@@ -83,7 +86,11 @@ final class BuildInstaller {
    private static void zip(Path folder, Path zip) throws IOException {
       try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip));
            Stream<Path> files = Files.walk(folder)) {
-         for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
+         List<Path> sorted = files
+               .filter(Files::isRegularFile)
+               .sorted()
+               .toList();
+         for (Path file : sorted) {
             String name = folder.getFileName().resolve(folder.relativize(file)).toString().replace('\\', '/');
             out.putNextEntry(new ZipEntry(name));
             Files.copy(file, out);
@@ -176,7 +183,8 @@ final class BuildInstaller {
       Files.copy(LICENSE, app.resolve("LICENSE"));
       Path target = Files.createDirectories(app.resolve("legal", "javafx"));
       try (Stream<Path> files = Files.list(JAVAFX_LEGAL)) {
-         for (Path file : files.toList()) {
+         List<Path> listed = files.toList();
+         for (Path file : listed) {
             Files.copy(file, target.resolve(file.getFileName()));
          }
       }
@@ -191,7 +199,10 @@ final class BuildInstaller {
    private static void copyLicense(Path jar, Path target) throws IOException {
       try (FileSystem files = FileSystems.newFileSystem(jar);
             Stream<Path> found = Files.list(files.getPath("META-INF"))) {
-         for (Path file : found.filter(f -> f.getFileName().toString().matches("(LICENSE|NOTICE).*")).toList()) {
+         List<Path> licenses = found
+               .filter(f -> f.getFileName().toString().matches("(LICENSE|NOTICE).*"))
+               .toList();
+         for (Path file : licenses) {
             Files.createDirectories(target);
             Files.copy(file, target.resolve(file.getFileName().toString()));
          }
@@ -200,7 +211,8 @@ final class BuildInstaller {
       if (!Files.exists(target) && Files.isDirectory(kept)) {
          Files.createDirectories(target);
          try (Stream<Path> files = Files.list(kept)) {
-            for (Path file : files.toList()) {
+            List<Path> listed = files.toList();
+            for (Path file : listed) {
                Files.copy(file, target.resolve(file.getFileName().toString()));
             }
          }
@@ -210,7 +222,9 @@ final class BuildInstaller {
 
    private static List<Path> modules(String start) throws IOException {
       try (Stream<Path> jars = Files.list(MODULES)) {
-         return jars.filter(j -> j.getFileName().toString().startsWith(start)).toList();
+         return jars
+               .filter(j -> j.getFileName().toString().startsWith(start))
+               .toList();
       }
    }
 
@@ -234,7 +248,10 @@ final class BuildInstaller {
             "-q", "package", "dependency:copy-dependencies",
             "-DincludeScope=runtime", "-DoutputDirectory=${project.build.directory}/installer-modules"));
       try (Stream<Path> jars = Files.list(Path.of("mandorla-app/target"))) {
-         for (Path jar : jars.filter(j -> j.toString().endsWith(".jar")).toList()) {
+         List<Path> built = jars
+               .filter(j -> j.toString().endsWith(".jar"))
+               .toList();
+         for (Path jar : built) {
             Files.copy(jar, MODULES.resolve(jar.getFileName()));
          }
       }
@@ -249,7 +266,8 @@ final class BuildInstaller {
    /// an installed one is only replaced by a higher one.
    private static String version() throws Exception {
       Optional<String> tag = git("tag", "--points-at", "HEAD").lines()
-            .filter(t -> t.matches("v\\d+\\.\\d+\\.\\d+")).findFirst();
+            .filter(t -> t.matches("v\\d+\\.\\d+\\.\\d+"))
+            .findFirst();
       if (tag.isPresent()) return tag.get().substring(1);
       String pom = Files.readString(Path.of("pom.xml"));
       String release = pom.substring(pom.indexOf("<version>") + 9).split("\\.\\d+(-SNAPSHOT)?</version>", 2)[0];
@@ -322,7 +340,8 @@ final class BuildInstaller {
    }
 
    private static List<String> with(List<String> command, String... more) {
-      return Stream.concat(command.stream(), Stream.of(more)).toList();
+      return Stream.concat(command.stream(), Stream.of(more))
+            .toList();
    }
 
    private static void run(List<String> command) throws Exception {
@@ -339,7 +358,9 @@ final class BuildInstaller {
 
    private static List<Path> results(String type) throws IOException {
       try (Stream<Path> files = Files.list(DIST)) {
-         return files.filter(f -> f.toString().endsWith(type)).toList();
+         return files
+               .filter(f -> f.toString().endsWith(type))
+               .toList();
       }
    }
 
@@ -358,7 +379,10 @@ final class BuildInstaller {
    private static void delete(Path path) throws IOException {
       if (!Files.exists(path)) return;
       try (Stream<Path> files = Files.walk(path)) {
-         for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
+         List<Path> deepestFirst = files
+               .sorted(Comparator.reverseOrder())
+               .toList();
+         for (Path file : deepestFirst) {
             // jpackage makes its launcher and installer read-only, which Windows does not delete.
             file.toFile().setWritable(true);
             Files.delete(file);

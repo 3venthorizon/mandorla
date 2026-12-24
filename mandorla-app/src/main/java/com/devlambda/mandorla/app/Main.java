@@ -237,7 +237,9 @@ public final class Main extends Application {
    /// The path given to open, absolute, as the copy that gets it may run in another folder.
    static Optional<String> opened(List<String> arguments) {
       try {
-         return arguments.stream().filter(a -> !a.startsWith("--")).findFirst()
+         return arguments.stream()
+               .filter(a -> !a.startsWith("--"))
+               .findFirst()
                .map(a -> a.startsWith("file:") ? Path.of(URI.create(a)) : Path.of(a).toAbsolutePath())
                .map(Path::toString);
       } catch (IllegalArgumentException _) {
@@ -295,8 +297,8 @@ public final class Main extends Application {
 
    private static SettingsStore store(Map<String, String> options) {
       if (options.containsKey("settings")) return new PropertiesStore(Path.of(options.get("settings")));
-      return scripted(options) ? SettingsStore.NONE
-            : new PropertiesStore(settingsFolder().resolve("settings.properties"));
+      if (scripted(options)) return SettingsStore.NONE;
+      return new PropertiesStore(settingsFolder().resolve("settings.properties"));
    }
 
    private static boolean scripted(Map<String, String> options) {
@@ -313,8 +315,8 @@ public final class Main extends Application {
       if (os.startsWith("Windows")) {
          return environmentFolder("APPDATA", home.resolve("AppData/Roaming")).resolve("Mandorla");
       }
-      return os.startsWith("Mac") ? home.resolve("Library/Application Support/Mandorla")
-            : environmentFolder("XDG_CONFIG_HOME", home.resolve(".config")).resolve("mandorla");
+      if (os.startsWith("Mac")) return home.resolve("Library/Application Support/Mandorla");
+      return environmentFolder("XDG_CONFIG_HOME", home.resolve(".config")).resolve("mandorla");
    }
 
    private static Path environmentFolder(String variable, Path fallback) {

@@ -134,7 +134,10 @@ class PanelModelTest {
       assertEquals(30, panel.markedSize());
       panel.setCursor(0);
       panel.toggleMark();
-      assertEquals(List.of("b.txt"), panel.markedEntries().stream().map(FileEntry::name).toList());
+      assertEquals(List.of("b.txt"),
+            panel.markedEntries().stream()
+                  .map(FileEntry::name)
+                  .toList());
    }
 
    @Test
@@ -161,7 +164,9 @@ class PanelModelTest {
    }
 
    private static List<String> marks(PanelModel panel) {
-      return panel.markedEntries().stream().map(FileEntry::name).toList();
+      return panel.markedEntries().stream()
+            .map(FileEntry::name)
+            .toList();
    }
 
    @Test
@@ -204,7 +209,10 @@ class PanelModelTest {
       panel.actOn(List.of(b), () -> seen.add(panel.selection()));
       assertEquals(List.of(List.of(b)), seen);
       assertEquals(List.of("a"), marks(panel));
-      assertEquals(List.of("a"), panel.selection().stream().map(FileEntry::name).toList());
+      assertEquals(List.of("a"),
+            panel.selection().stream()
+                  .map(FileEntry::name)
+                  .toList());
    }
 
    @Test
@@ -299,6 +307,8 @@ class PanelModelTest {
    }
 
    private static List<String> names(PanelModel panel) {
-      return panel.entries().stream().map(FileEntry::name).toList();
+      return panel.entries().stream()
+            .map(FileEntry::name)
+            .toList();
    }
 }

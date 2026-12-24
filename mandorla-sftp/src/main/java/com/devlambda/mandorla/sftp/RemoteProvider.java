@@ -86,8 +86,8 @@ final class RemoteProvider extends FileSystemProvider {
 
    @Override
    public OutputStream newOutputStream(Path path, OpenOption... options) throws IOException {
-      Set<OpenOption> wanted = options.length == 0
-            ? Set.of(StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING) : Set.of(options);
+      Set<OpenOption> wanted = Set.of(options);
+      if (wanted.isEmpty()) wanted = Set.of(StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
       Set<OpenMode> modes = EnumSet.of(OpenMode.Write);
       add(modes, wanted, StandardOpenOption.APPEND, OpenMode.Append);
       add(modes, wanted, StandardOpenOption.CREATE, OpenMode.Create);
@@ -217,8 +217,8 @@ final class RemoteProvider extends FileSystemProvider {
 
    @Override
    public <V extends FileAttributeView> V getFileAttributeView(Path path, Class<V> type, LinkOption... options) {
-      return type == PosixFileAttributeView.class || type == BasicFileAttributeView.class
-            ? type.cast(new RemoteAttributeView(path, follows(options))) : null;
+      if (type != PosixFileAttributeView.class && type != BasicFileAttributeView.class) return null;
+      return type.cast(new RemoteAttributeView(path, follows(options)));
    }
 
    @Override

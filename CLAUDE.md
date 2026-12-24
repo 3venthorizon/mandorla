@@ -11,6 +11,14 @@ This project uses **Checkstyle** to enforce Java conventions. The configuration 
 - **Modifier order**: Follow standard Java conventions (public/private, static, final, etc.)
 - **Braces**: Required for loops (but single-line statements allowed)
 - **One-line `if`**: an `if` without `else` whose block is a single one-line statement goes on one line without braces (`if (done) return;`), provided it fits in 120 characters. The same goes for `if`/`else`, one line per branch, if every branch is such a statement; otherwise all branches keep their braces
+- **Ternary expressions**: the whole expression on a single line, and never one inside another. Where that does not fit in 120 characters, use `if` statements
+- **Streams**: end the line after the call that gives the stream (`.stream()`, `Arrays.stream(x)`, `text.lines()`), and put every further call on a line of its own, indented by 6 from the line the chain starts on, even if there is only one. As an argument, the chain starts on a new line too. Do not put a chain in an `if` or loop header, a one-line `if`, a ternary, or the middle of `+` or `&&`: name its result first
+  ```java
+  long bytes = entries.stream()
+        .filter(e -> !e.directory())
+        .mapToLong(FileEntry::size)
+        .sum();
+  ```
 - **Array type style**: Use `int[]` not `int []`
 - **Lambda expressions**: Block-bodied lambdas should not be used as direct method/constructor arguments—extract to a variable or use expression lambdas instead
 

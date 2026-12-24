@@ -220,7 +220,10 @@ final class Screenshots {
 
    private static void delete(Path folder) throws IOException {
       try (Stream<Path> paths = Files.walk(folder)) {
-         for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+         List<Path> deepestFirst = paths
+               .sorted(Comparator.reverseOrder())
+               .toList();
+         for (Path path : deepestFirst) {
             Files.deleteIfExists(path);
          }
       }

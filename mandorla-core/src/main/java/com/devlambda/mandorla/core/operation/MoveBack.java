@@ -34,7 +34,10 @@ final class MoveBack {
 
    /// Takes each step off the list once it is dealt with, so that a cancelled undo can be continued.
    void run() {
-      job.addTotal(steps.size() + steps.stream().mapToLong(MoveBack::bytes).sum());
+      long bytes = steps.stream()
+            .mapToLong(MoveBack::bytes)
+            .sum();
+      job.addTotal(steps.size() + bytes);
       while (!steps.isEmpty()) {
          job.checkCancelled();
          revert(steps.getLast());

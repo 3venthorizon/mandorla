@@ -19,7 +19,9 @@ final class GioTrash implements Trash {
       try {
          Result result = gio("info", "--nofollow-symlinks", "--attributes=" + CAN_TRASH, path.toString());
          // Any other problem is no reason to offer permanent deletion; moveToTrash will meet and report it.
-         boolean refused = result.output().lines().map(String::strip).anyMatch((CAN_TRASH + ": FALSE")::equals);
+         boolean refused = result.output().lines()
+               .map(String::strip)
+               .anyMatch((CAN_TRASH + ": FALSE")::equals);
          return refused ? Optional.of("There is no trash for this folder") : Optional.empty();
       } catch (IOException e) {
          return Optional.of("No trash available on this system");

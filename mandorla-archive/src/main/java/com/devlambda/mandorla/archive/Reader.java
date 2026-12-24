@@ -55,7 +55,8 @@ interface Reader extends Closeable {
          for (int i = 0; i < entries.size(); i++) {
             ZipArchiveEntry entry = entries.get(i);
             boolean link = entry.isUnixSymlink();
-            Kind kind = entry.isDirectory() ? Kind.FOLDER : link ? Kind.LINK : Kind.FILE;
+            Kind kind = link ? Kind.LINK : Kind.FILE;
+            if (entry.isDirectory()) kind = Kind.FOLDER;
             items.add(new Item(i, entry.getName(), kind, Math.max(0, entry.getSize()), time(entry.getTime()),
                   link ? zip.getUnixSymlink(entry) : null));
          }
@@ -124,9 +125,12 @@ interface Reader extends Closeable {
          List<Item> items = new ArrayList<>();
          for (int i = 0; i < entries.size(); i++) {
             TarArchiveEntry entry = entries.get(i);
-            Kind kind = entry.isDirectory() ? Kind.FOLDER : entry.isSymbolicLink() ? Kind.LINK
-                  : entry.isLink() ? Kind.HARD_LINK : entry.isFile() && !special(entry) ? Kind.FILE : null;
-            if (kind == null) continue;
+            Kind kind;
+            if (entry.isDirectory()) kind = Kind.FOLDER;
+            else if (entry.isSymbolicLink()) kind = Kind.LINK;
+            else if (entry.isLink()) kind = Kind.HARD_LINK;
+            else if (entry.isFile() && !special(entry)) kind = Kind.FILE;
+            else continue;
             boolean linked = kind == Kind.LINK || kind == Kind.HARD_LINK;
             items.add(new Item(i, entry.getName(), kind, entry.getSize(), entry.getLastModifiedTime().toInstant(),
                   linked ? entry.getLinkName() : null));

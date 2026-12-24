@@ -65,7 +65,8 @@ public final class CompareCommand {
       left.setMarks(fromLeft);
       right.setMarks(fromRight);
       if (fromLeft.isEmpty() && fromRight.isEmpty()) {
-         boolean unchecked = left.allEntries().stream().anyMatch(FileEntry::directory);
+         boolean unchecked = left.allEntries().stream()
+               .anyMatch(FileEntry::directory);
          prompts.success(workspace.activeSide(), "No differences",
                unchecked ? "Folders inside were not compared" : "Both sides have the same files");
       } else if (left.markedEntries().isEmpty() && right.markedEntries().isEmpty()) {

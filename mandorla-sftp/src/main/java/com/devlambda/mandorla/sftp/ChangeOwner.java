@@ -44,6 +44,9 @@ record ChangeOwner(Path path, String command, String account) {
    private IOException failure(String errors) {
       if (errors.contains(NOT_PERMITTED)) return new FileSystemException(path.toString(), null, NOT_PERMITTED);
       if (UNKNOWN.matcher(errors).find()) return new UserPrincipalNotFoundException(account);
-      return new IOException(errors.lines().findFirst().orElse(UNCHANGED));
+      return new IOException(
+            errors.lines()
+                  .findFirst()
+                  .orElse(UNCHANGED));
    }
 }

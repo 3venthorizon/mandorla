@@ -155,8 +155,14 @@ public final class OperationService {
       CopiesToRemove copies = new CopiesToRemove(job.original());
       copies.kept().forEach((path, reason) -> job.fail(path, new IOException(reason)));
       List<Path> removable = copies.removable();
-      trash(job, removable.stream().filter(p -> !job.permanent().contains(p)).toList());
-      new Deletion(job).run(removable.stream().filter(job.permanent()::contains).toList());
+      trash(job,
+            removable.stream()
+                  .filter(p -> !job.permanent().contains(p))
+                  .toList());
+      new Deletion(job).run(
+            removable.stream()
+                  .filter(job.permanent()::contains)
+                  .toList());
    }
 
    private void trash(Job job, List<Path> paths) {

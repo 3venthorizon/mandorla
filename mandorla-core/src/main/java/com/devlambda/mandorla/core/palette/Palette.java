@@ -17,14 +17,23 @@ public final class Palette {
    }
 
    public List<PaletteItem> search(String query) {
-      if (query.isBlank()) return sources.stream().flatMap(s -> s.suggestions().stream()).toList();
+      if (query.isBlank()) {
+         return sources.stream()
+               .flatMap(s -> s.suggestions().stream())
+               .toList();
+      }
       Map<Match, List<PaletteItem>> found = new EnumMap<>(Match.class);
       for (Match match : Match.values()) {
          found.put(match, new ArrayList<>());
       }
-      sources.stream().flatMap(s -> s.items().stream()).forEach(i -> found.get(match(query, i)).add(i));
+      sources.stream()
+            .flatMap(s -> s.items().stream())
+            .forEach(i -> found.get(match(query, i)).add(i));
       found.remove(Match.NONE);
-      return found.values().stream().flatMap(List::stream).limit(MOST_RESULTS).toList();
+      return found.values().stream()
+            .flatMap(List::stream)
+            .limit(MOST_RESULTS)
+            .toList();
    }
 
    /// Words of the hint count too, which tells folders of the same name apart, but less than any match of the label.

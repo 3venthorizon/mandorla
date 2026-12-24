@@ -131,8 +131,8 @@ final class SshConnection {
          with.password().ifPresent(current::addPasswordIdentity);
          current.auth().verify(ANSWER_TIMEOUT);
       } catch (IOException | RuntimeException e) {
-         throw isRefusal(e) ? new SignInRefusedException(e)
-               : new IOException(current.isOpen() ? reason(e) : SHUT_OUT, e);
+         if (isRefusal(e)) throw new SignInRefusedException(e);
+         throw new IOException(current.isOpen() ? reason(e) : SHUT_OUT, e);
       } finally {
          // So that the next attempt does not start with the same again.
          with.keys().forEach(current::removePublicKeyIdentity);

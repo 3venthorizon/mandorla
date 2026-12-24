@@ -45,7 +45,9 @@ public final class StatusBar implements View {
    }
 
    private static String line(Command command) {
-      String keys = command.keys().stream().map(k -> k.display()).collect(Collectors.joining(" / "));
+      String keys = command.keys().stream()
+            .map(k -> k.display())
+            .collect(Collectors.joining(" / "));
       return String.format("%-28s %s", command.label(), keys);
    }
 }
