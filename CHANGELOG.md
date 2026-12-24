@@ -2,7 +2,7 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
-## 1.7.1
+## 1.8.0
 
 - **Statistics stay smooth in very large folders:** with Subfolders on, counting now runs in the background, so the window keeps responding, and the count itself ends much sooner. A double click on a block opens the folder even while the counting goes on. A single click marks the block at once and filters the panel half a second later.
 
