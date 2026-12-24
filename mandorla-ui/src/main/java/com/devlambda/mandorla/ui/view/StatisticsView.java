@@ -206,8 +206,8 @@ public final class StatisticsView implements OppositePane.Sheet {
    private void changed(Statistics source) {
       if (source != shown) return;
       Path folder = source.panel().location();
-      name.setText(folder == null ? "" : folder.getFileName() == null ? folder.toString()
-            : folder.getFileName().toString());
+      if (folder == null) name.setText("");
+      else name.setText(folder.getFileName() == null ? folder.toString() : folder.getFileName().toString());
       details.setText(details(source));
       subfolders.setSelected(source.deep());
       stopShown.set(source.surveying());
@@ -229,9 +229,11 @@ public final class StatisticsView implements OppositePane.Sheet {
    }
 
    private static String details(Statistics source) {
-      String items = String.format(Locale.ENGLISH, "%,d", source.total());
       Optional<Progress> progress = source.progress();
-      if (source.surveying()) return "counting  ·  " + items + "…";
+      if (source.counting()) {
+         int found = progress.map(Progress::count).orElse(source.total());
+         return "counting  ·  " + String.format(Locale.ENGLISH, "%,d", found) + "…";
+      }
       StringBuilder text = new StringBuilder(Measures.count(source.total(), "item"));
       text.append("  ·  ").append(Measures.size(source.totalBytes()));
       progress.filter(p -> p.unreadable() > 0).ifPresent(p -> text.append("  ·  ")
@@ -276,12 +278,19 @@ public final class StatisticsView implements OppositePane.Sheet {
       Map<String, DimensionChart> bySide = chartsBySide.get(workspace.activeSide());
       for (Node node : charts.getChildren()) {
          if (node == chart.node()) continue;
-         bySide.values().stream().filter(c -> c.node() == node).findFirst().ifPresent(c -> order.add(c.id()));
+         bySide.values().stream()
+               .filter(c -> c.node() == node)
+               .findFirst()
+               .ifPresent(c -> order.add(c.id()));
       }
       order.add(Math.min(place, order.size()), chart.id());
       List<String> full = new ArrayList<>(order);
-      preferences.charts().stream().filter(id -> !full.contains(id)).forEach(full::add);
-      Statistics.ORDER.stream().filter(id -> !full.contains(id)).forEach(full::add);
+      preferences.charts().stream()
+            .filter(id -> !full.contains(id))
+            .forEach(full::add);
+      Statistics.ORDER.stream()
+            .filter(id -> !full.contains(id))
+            .forEach(full::add);
       preferences.setCharts(full);
    }
 }

@@ -16,11 +16,13 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.Executor;
 
@@ -76,8 +78,12 @@ class StatisticsTest {
       statistics.setPicks(type, Set.of(txt));
       assertEquals(List.of("a.txt", "b.txt"), names());
       // Size counts only what Type lets through; Type ignores its own pick.
-      assertEquals(2, Arrays.stream(statistics.counts(size)).sum());
-      assertEquals(3, Arrays.stream(statistics.counts(type)).sum());
+      assertEquals(2,
+            Arrays.stream(statistics.counts(size))
+                  .sum());
+      assertEquals(3,
+            Arrays.stream(statistics.counts(type))
+                  .sum());
       int big = size.column(entry("c.jpg"));
       statistics.setPicks(size, Set.of(big));
       assertEquals(List.of(), names());
@@ -107,7 +113,9 @@ class StatisticsTest {
       open("/p");
       statistics.setDeep(true);
       assertFalse(statistics.surveying());
-      assertTrue(statistics.dimensions().stream().anyMatch(d -> d.id().equals("depth")));
+      assertTrue(
+            statistics.dimensions().stream()
+                  .anyMatch(d -> d.id().equals("depth")));
       assertEquals(List.of("x", "y", "one.jpg", "top.jpg", "two.jpg", "two.txt"), names());
       statistics.setExtensions("jpg");
       assertEquals(List.of("one.jpg", "top.jpg", "two.jpg"), names());
@@ -131,9 +139,15 @@ class StatisticsTest {
       Icicle icicle = statistics.icicle().orElseThrow();
       Block root = icicle.root();
       assertEquals(650, root.bytes());
-      assertEquals(List.of("big", "small"), root.children().stream().map(Block::name).toList());
+      assertEquals(List.of("big", "small"),
+            root.children().stream()
+                  .map(Block::name)
+                  .toList());
       assertEquals(500, root.children().getFirst().bytes());
-      assertEquals(List.of("inner"), root.children().getFirst().children().stream().map(Block::name).toList());
+      assertEquals(List.of("inner"),
+            root.children().getFirst().children().stream()
+                  .map(Block::name)
+                  .toList());
       assertEquals(1, root.files());
       assertEquals(50, root.fileBytes());
       assertEquals(List.of("empty"), icicle.without());
@@ -143,7 +157,9 @@ class StatisticsTest {
       assertEquals(650, statistics.icicle().orElseThrow().root().bytes());
       statistics.setBySize(false);
       assertEquals(List.of("big", "small"),
-            statistics.icicle().orElseThrow().root().children().stream().map(Block::name).toList());
+            statistics.icicle().orElseThrow().root().children().stream()
+                  .map(Block::name)
+                  .toList());
    }
 
    @Test
@@ -164,16 +180,25 @@ class StatisticsTest {
       assertEquals(100L, sizes.get("tools"));
       assertEquals(0L, sizes.get("empty"));
       Dimension size = dimension("size");
-      FileEntry game = panel.entries().stream().filter(e -> e.name().equals("game")).findFirst().orElseThrow();
+      FileEntry game = panel.entries().stream()
+            .filter(e -> e.name().equals("game"))
+            .findFirst()
+            .orElseThrow();
       assertTrue(size.column(game) > 1, "folders lie on the scale");
       assertEquals(0, statistics.counts(size)[0]);
       // Kept alone, folders size the icicle with all they hold, each byte once.
       statistics.setPicks(dimension("type"), Set.of(0));
       Block root = statistics.icicle().orElseThrow().root();
       assertEquals(5600, root.bytes());
-      assertEquals(List.of("game", "tools"), root.children().stream().map(Block::name).toList());
+      assertEquals(List.of("game", "tools"),
+            root.children().stream()
+                  .map(Block::name)
+                  .toList());
       assertEquals(5500, root.children().getFirst().bytes());
-      assertEquals(List.of("data"), root.children().getFirst().children().stream().map(Block::name).toList());
+      assertEquals(List.of("data"),
+            root.children().getFirst().children().stream()
+                  .map(Block::name)
+                  .toList());
       statistics.setPicks(dimension("type"), Set.of());
       assertEquals(5600, statistics.icicle().orElseThrow().root().bytes());
       assertEquals(500, statistics.icicle().orElseThrow().root().children().getFirst().fileBytes());
@@ -255,7 +280,9 @@ class StatisticsTest {
       open("/p");
       statistics.setOrder(List.of("accessed", "nonsense", "size"));
       assertEquals(List.of("accessed", "size", "type", "modified", "created"),
-            statistics.dimensions().stream().map(Dimension::id).toList());
+            statistics.dimensions().stream()
+                  .map(Dimension::id)
+                  .toList());
    }
 
    @Test
@@ -264,10 +291,114 @@ class StatisticsTest {
       file("/p/src/a.java", 1);
       List<FileEntry> found = new ArrayList<>();
       Survey.start(new NioFileSource(fs), path("/p"), false, DIRECT, DIRECT, (batch, p) -> found.addAll(batch));
-      assertEquals(Set.of(".git", "src", "a.java"), Set.copyOf(found.stream().map(FileEntry::name).toList()));
+      assertEquals(Set.of(".git", "src", "a.java"), Set.copyOf(
+            found.stream()
+                  .map(FileEntry::name)
+                  .toList()));
       found.clear();
       Survey.start(new NioFileSource(fs), path("/p"), true, DIRECT, DIRECT, (batch, p) -> found.addAll(batch));
       assertEquals(5, found.size());
+   }
+
+   @Test
+   void manyEntriesAreCountedInTheBackgroundAndRequestsMeanwhileAreMerged() {
+      Background background = new Background();
+      Statistics counted = background.open("/p", 2500);
+      assertEquals(2500, counted.total());
+      counted.setName("1");
+      counted.setName("12");
+      counted.setName("file123.");
+      assertEquals("file123.", counted.name());
+      assertTrue(background.panel.filter().isEmpty(), "filtered before it was counted");
+      assertEquals(1, background.io.size(), "one calculation at a time");
+      background.step();
+      assertTrue(background.panel.filter().isEmpty(), "a filter that is replaced at once is left out");
+      assertEquals(1, background.io.size(), "the rest is merged into one");
+      background.finish();
+      assertEquals(List.of("file123.txt"),
+            background.panel.entries().stream()
+                  .map(FileEntry::name)
+                  .toList());
+      assertEquals(1, counted.kept());
+   }
+
+   @Test
+   void whatWasCountedForAnotherFolderIsDropped() {
+      Background background = new Background();
+      Statistics counted = background.open("/p", 2500);
+      file("/q/other.txt", 1);
+      counted.setName("file1");
+      Runnable late = background.io.remove();
+      background.panel.navigate(path("/q"));
+      background.finish();
+      late.run();
+      background.finish();
+      assertEquals(1, counted.total());
+      assertTrue(background.panel.filter().isEmpty());
+      assertEquals(1, background.panel.entries().size());
+   }
+
+   @Test
+   void picksMadeWhileTheTypesAreChosenAnewFollowTheirLabel() {
+      Background background = new Background();
+      file("/p/a.jpg", 1);
+      file("/p/b.png", 1);
+      Statistics counted = background.open("/p", 2500);
+      for (int i = 0; i < 5; i++) {
+         file("/p/new" + i + ".png", 1);
+      }
+      background.panel.refresh();
+      background.step();
+      Dimension before = counted.dimensions().get(1);
+      counted.setPicks(before, Set.of(before.column(entryOf(background.panel, "b.png"))));
+      background.finish();
+      Dimension after = counted.dimensions().get(1);
+      assertEquals(".png", after.describe(counted.picks(after)));
+      assertEquals(6, background.panel.entries().size());
+   }
+
+   @Test
+   void foldersOutsideThePanelsFolderCannotBePicked() {
+      file("/p/a/b.txt", 1);
+      open("/p");
+      statistics.setDeep(true);
+      statistics.setFolders(Set.of(path("/q"), path("/p"), path("/p/a")));
+      assertEquals(Set.of(path("/p/a")), statistics.folders());
+   }
+
+   private static FileEntry entryOf(PanelModel panel, String name) {
+      return panel.allEntries().stream()
+            .filter(e -> e.name().equals(name))
+            .findFirst()
+            .orElseThrow();
+   }
+
+   /// A panel whose work on `io` waits until it is told to run.
+   private final class Background {
+
+      private final Queue<Runnable> io = new ArrayDeque<>();
+      private final PanelModel panel = new PanelModel(new NioFileSource(fs), io::add, DIRECT);
+
+      Statistics open(String folder, int files) {
+         for (int i = 0; i < files; i++) {
+            file(folder + "/file" + i + ".txt", 1);
+         }
+         Statistics counted = new Statistics(panel, io::add, DIRECT, Clock.systemUTC());
+         panel.navigate(path(folder));
+         counted.setShown(true);
+         finish();
+         return counted;
+      }
+
+      void step() {
+         io.remove().run();
+      }
+
+      void finish() {
+         while (!io.isEmpty()) {
+            step();
+         }
+      }
    }
 
    private void open(String folder) {
@@ -277,15 +408,23 @@ class StatisticsTest {
    }
 
    private Dimension dimension(String id) {
-      return statistics.dimensions().stream().filter(d -> d.id().equals(id)).findFirst().orElseThrow();
+      return statistics.dimensions().stream()
+            .filter(d -> d.id().equals(id))
+            .findFirst()
+            .orElseThrow();
    }
 
    private FileEntry entry(String name) {
-      return panel.allEntries().stream().filter(e -> e.name().equals(name)).findFirst().orElseThrow();
+      return panel.allEntries().stream()
+            .filter(e -> e.name().equals(name))
+            .findFirst()
+            .orElseThrow();
    }
 
    private List<String> names() {
-      return panel.entries().stream().map(FileEntry::name).toList();
+      return panel.entries().stream()
+            .map(FileEntry::name)
+            .toList();
    }
 
    private Path path(String path) {

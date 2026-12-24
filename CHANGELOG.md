@@ -2,6 +2,10 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
+## 1.7.1
+
+- **Statistics stay smooth in very large folders:** with Subfolders on, counting now runs in the background, so the window keeps responding, and the count itself ends much sooner. A double click on a block opens the folder even while the counting goes on. A single click marks the block at once and filters the panel half a second later.
+
 ## 1.7.0
 
 - **Archives open like folders:** Enter goes into zip, jar, 7z, tar, tar.gz, tar.bz2 and tar.xz files, and Backspace comes back out. Inside, you can view files, copy them out, open them in their programs, count them in the statistics and see their properties. Archives are read only for now: nothing in them can be changed, and the footer says so. Ctrl+Page Down looks inside other files that are archives underneath, such as a .docx or .epub, and Shift+Enter opens an archive in its program as before.

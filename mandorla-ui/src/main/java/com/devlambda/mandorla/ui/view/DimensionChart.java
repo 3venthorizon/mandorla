@@ -105,20 +105,34 @@ final class DimensionChart {
    }
 
    void update(Dimension next, Optional<FileEntry> atCursor) {
+      int[] nextCounts = statistics.counts(next);
+      Set<Integer> nextPicks = statistics.picks(next);
+      int nextCursor = atCursor.map(next::column).orElse(-1);
+      boolean repicked = !nextPicks.equals(picks);
+      // Told of every change, such as each step of a walk, but most leave the chart as it is.
+      if (next == dimension && nextCounts == counts && nextCursor == cursor && !repicked) return;
       boolean rebuilt = dimension == null || !dimension.ticks().equals(next.ticks())
             || dimension.columns() != next.columns();
       dimension = next;
-      counts = statistics.counts(next);
-      picks = statistics.picks(next);
-      cursor = atCursor.map(next::column).orElse(-1);
+      counts = nextCounts;
+      picks = nextPicks;
+      cursor = nextCursor;
       title.setText(next.label());
-      int counted = picks.isEmpty() ? Arrays.stream(counts).sum()
-            : picks.stream().filter(c -> c < counts.length).mapToInt(c -> counts[c]).sum();
+      int counted;
+      if (picks.isEmpty()) {
+         counted = Arrays.stream(counts)
+               .sum();
+      } else {
+         counted = picks.stream()
+               .filter(c -> c < counts.length)
+               .mapToInt(c -> counts[c])
+               .sum();
+      }
       count.setText(String.format(Locale.ENGLISH, "%,d", counted));
       range.setText(picks.isEmpty() ? "" : next.describe(picks));
       clear.setVisible(!picks.isEmpty());
       if (rebuilt) plot.build();
-      plot.mark();
+      if (rebuilt || repicked) plot.mark();
       plot.requestLayout();
    }
 
@@ -216,7 +230,9 @@ final class DimensionChart {
    /// The picked columns as runs of neighbours.
    private static List<Run> runs(Set<Integer> picked) {
       List<Run> runs = new ArrayList<>();
-      List<Integer> sorted = picked.stream().sorted().toList();
+      List<Integer> sorted = picked.stream()
+            .sorted()
+            .toList();
       int from = -1;
       int last = -2;
       for (int column : sorted) {
@@ -332,7 +348,9 @@ final class DimensionChart {
          double width = getWidth();
          double axisY = Math.max(4, getHeight() - BELOW);
          double top = 4;
-         int highest = Arrays.stream(counts).max().orElse(0);
+         int highest = Arrays.stream(counts)
+               .max()
+               .orElse(0);
          for (int i = 0; i < columns.size(); i++) {
             int counted = i < counts.length ? counts[i] : 0;
             double height = highest == 0 || counted == 0 ? 0 : Math.max(2, (axisY - top) * counted / highest);
@@ -344,8 +362,9 @@ final class DimensionChart {
             double x = xAt(ticks.get(i).at());
             tickMarks.get(i).resizeRelocate(Math.round(x), axisY, 1, 4);
             Label label = tickLabels.get(i);
-            double labelWidth = dimension.points() ? width / dimension.columns()
-                  : Math.min(width, label.prefWidth(-1));
+            double labelWidth;
+            if (dimension.points()) labelWidth = width / dimension.columns();
+            else labelWidth = Math.min(width, label.prefWidth(-1));
             double labelX = Math.clamp(x - labelWidth / 2, 0, Math.max(0, width - labelWidth));
             label.resizeRelocate(labelX, axisY + 3, labelWidth, label.prefHeight(labelWidth));
          }
@@ -367,8 +386,8 @@ final class DimensionChart {
 
       /// Columns on a scale share the room after the slot; points share all of it.
       private double step() {
-         return dimension.points() ? getWidth() / dimension.columns()
-               : (getWidth() - SLOT) / (dimension.columns() - 1);
+         if (dimension.points()) return getWidth() / dimension.columns();
+         return (getWidth() - SLOT) / (dimension.columns() - 1);
       }
 
       double left(int column) {
@@ -387,8 +406,9 @@ final class DimensionChart {
       }
 
       int columnAt(double x) {
-         int column = dimension.points() ? (int) Math.floor(x / step())
-               : x < SLOT ? 0 : 1 + (int) Math.floor((x - SLOT) / step());
+         int column = 0;
+         if (dimension.points()) column = (int) Math.floor(x / step());
+         else if (x >= SLOT) column = 1 + (int) Math.floor((x - SLOT) / step());
          return Math.clamp(column, 0, dimension.columns() - 1);
       }
    }
