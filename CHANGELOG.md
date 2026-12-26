@@ -2,6 +2,12 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
+## 1.9.0
+
+- **FTP servers** open in a panel like a drive, as SFTP servers do: press Ctrl+K and type `ftp://user@host`, or `ftps://user@host` for a server that is encrypted from the start. `ftp://host` signs in as everybody. View, copy and move both ways, rename, delete, undo and change permissions.
+- **Encrypted wherever possible:** with FTP, Mandorla uses encryption if the server has it, and asks before it sends a password without. A certificate that is not publicly trusted is shown once for you to accept, and a changed one is refused.
+- **Saved passwords:** after signing in to an FTP server, Mandorla offers to save the password with the other passwords of your system: in the Credential Manager on Windows, in the keyring on Linux. Forgetting the server removes it.
+
 ## 1.8.0
 
 - **Statistics stay smooth in very large folders:** with Subfolders on, counting now runs in the background, so the window keeps responding, and the count itself ends much sooner. A double click on a block opens the folder even while the counting goes on. A single click marks the block at once and filters the panel half a second later.

@@ -27,6 +27,11 @@ final class Answers implements SignIn {
    }
 
    @Override
+   public boolean unencrypted(Server server) {
+      throw new AssertionError();
+   }
+
+   @Override
    public Optional<String> password(Server server, boolean again) {
       asked.add(again ? "password again" : "password");
       return Optional.ofNullable(typed.poll());

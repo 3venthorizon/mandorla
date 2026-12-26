@@ -23,7 +23,10 @@ import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Workspace;
 import com.devlambda.mandorla.core.preview.FilePreviewer;
 import com.devlambda.mandorla.core.properties.NioPropertyReader;
+import com.devlambda.mandorla.core.server.Passwords;
+import com.devlambda.mandorla.core.server.Protocol;
 import com.devlambda.mandorla.core.server.ServerCommands;
+import com.devlambda.mandorla.core.server.Servers;
 import com.devlambda.mandorla.core.settings.Preferences;
 import com.devlambda.mandorla.core.settings.PropertiesStore;
 import com.devlambda.mandorla.core.settings.SettingsStore;
@@ -34,6 +37,7 @@ import com.devlambda.mandorla.core.update.HttpFetcher;
 import com.devlambda.mandorla.core.update.Installation;
 import com.devlambda.mandorla.core.update.Updates;
 import com.devlambda.mandorla.core.update.Version;
+import com.devlambda.mandorla.ftp.FtpServers;
 import com.devlambda.mandorla.sftp.SftpServers;
 import com.devlambda.mandorla.ui.SystemClipboard;
 import com.devlambda.mandorla.ui.Theme;
@@ -86,12 +90,13 @@ import java.util.function.Consumer;
 /// `--keys=F7,=name,ENTER`, which presses keys (types what follows `=`, clicks at `@x:y`, drags along
 /// `@x:y>x:y` and right-clicks at `!x:y`, in pixels of the window) once both panels have loaded,
 /// `--snapshot=FILE.png`, which then renders the window with any menu open, saves it and exits, `--settings=FILE`, and
-/// `--ssh=DIR`, the folder with the keys and known servers in place of the user's `.ssh`, and `--version=X`, which
+/// `--ssh=DIR`, the folder with the keys, known servers and certificates in place of the user's own, and
+/// `--version=X`, which
 /// makes the app take itself for version X, as when checking for updates.
 /// A folder or file without an option, also as a `file:` URI, opens in the active panel, as when it is typed into
 /// the path. Linux gives one so when the app is the default file manager.
 /// Runs with `--keys` or `--snapshot` neither read nor change the user's settings unless `--settings` is given, nor
-/// check for updates at start.
+/// use saved passwords, nor check for updates at start.
 public final class Main extends Application {
 
    /// Set by `Launcher` before JavaFX starts.
@@ -100,6 +105,7 @@ public final class Main extends Application {
    private final ExecutorService io = Executors.newVirtualThreadPerTaskExecutor();
    private Session session;
    private SftpServers servers;
+   private FtpServers ftpServers;
    private CompressArchives archives;
 
    @Override
@@ -125,9 +131,15 @@ public final class Main extends Application {
       SystemClipboard clipboard = new SystemClipboard();
       PathCommands.install(registry, clipboard);
       Path home = Path.of(System.getProperty("user.home"));
-      servers = new SftpServers(Path.of(options.getOrDefault("ssh", home.resolve(".ssh").toString())));
-      ServerCommands serverCommands = new ServerCommands(servers, source, workspace, new ServerCards(prompts, icons),
-            prompts, home, io, this::onUiThread);
+      Path keys = options.containsKey("ssh") ? Path.of(options.get("ssh")) : home.resolve(".ssh");
+      servers = new SftpServers(keys);
+      Path known = options.containsKey("ssh") ? keys : settingsFolder();
+      // Before anything uses TLS, as it says there.
+      ftpServers = new FtpServers(known.resolve("known_certificates"));
+      Map<Protocol, Servers> byProtocol = Map.of(Protocol.SFTP, servers, Protocol.FTP, ftpServers, Protocol.FTPS,
+            ftpServers);
+      ServerCommands serverCommands = new ServerCommands(byProtocol, servers, passwords(options), source, workspace,
+            new ServerCards(prompts, icons), prompts, home, io, this::onUiThread);
       serverCommands.install(registry, () -> operations.running().isEmpty());
       CommandItems commands = new CommandItems(registry, workspace);
       Places places = new Places(workspace);
@@ -193,6 +205,7 @@ public final class Main extends Application {
       io.awaitTermination(3, TimeUnit.SECONDS);
       if (session != null) session.close();
       if (servers != null) servers.close();
+      if (ftpServers != null) ftpServers.close();
       if (archives != null) archives.close();
       instance.close();
    }
@@ -303,6 +316,13 @@ public final class Main extends Application {
 
    private static boolean scripted(Map<String, String> options) {
       return options.containsKey("snapshot") || options.containsKey("keys");
+   }
+
+   private static Passwords passwords(Map<String, String> options) {
+      if (scripted(options)) return Passwords.NONE;
+      String os = System.getProperty("os.name");
+      if (os.startsWith("Windows")) return new WindowsPasswords();
+      return "Linux".equals(os) ? new LinuxPasswords() : Passwords.NONE;
    }
 
    private static Trash trash() {

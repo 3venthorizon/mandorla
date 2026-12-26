@@ -27,7 +27,9 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
@@ -43,6 +45,7 @@ class ServerCommandsTest {
 
    private static final Executor DIRECT = Runnable::run;
    private static final Server WEB = new Server("amy", "web01", 22);
+   private static final Server NAS = new Server(Protocol.FTP, "amy", "nas", 21);
 
    private final FileSystem local = Jimfs.newFileSystem(Configuration.unix());
    private final FileSystem remote = Jimfs.newFileSystem(Configuration.unix());
@@ -52,8 +55,10 @@ class ServerCommandsTest {
          new PanelModel(sources, DIRECT, DIRECT));
    private final Places places = new Places(workspace);
    private final FakeServers servers = new FakeServers();
+   private final FakePasswords passwords = new FakePasswords();
    private final Answers answers = new Answers();
-   private final ServerCommands commands = new ServerCommands(servers, sources, workspace, answers, answers, home,
+   private final ServerCommands commands = new ServerCommands(Map.of(Protocol.SFTP, servers, Protocol.FTP,
+         servers), servers, passwords, sources, workspace, answers, answers, home,
          DIRECT, DIRECT);
    private final CommandRegistry registry = DefaultCommands.create(Path::toString);
    private boolean idle = true;
@@ -119,6 +124,58 @@ class ServerCommandsTest {
       assertEquals(0, answers.busy);
    }
 
+   @Test
+   void savesAnFtpPasswordAndUsesItNextTime() {
+      answers.typed.add("secret");
+      commands.connect(NAS);
+      assertEquals(List.of("password", "Save the password on this computer?"), answers.log);
+      assertEquals(Map.of(NAS, "secret"), passwords.saved);
+      commands.connect(NAS);
+      assertEquals(2, answers.log.size());
+   }
+
+   @Test
+   void asksWhenTheSavedPasswordIsRefused() {
+      passwords.saved.put(NAS, "old");
+      answers.typed.add("secret");
+      commands.connect(NAS);
+      assertEquals(List.of("password", "Save the password on this computer?"), answers.log);
+      assertEquals(Map.of(NAS, "secret"), passwords.saved);
+   }
+
+   @Test
+   void savesNothingUnasked() {
+      answers.agree = false;
+      answers.typed.addAll(List.of("secret", "secret"));
+      commands.connect(NAS);
+      assertEquals(Map.of(), passwords.saved);
+      passwords.available = false;
+      commands.connect(NAS);
+      assertEquals(List.of("password", "Save the password on this computer?", "password"), answers.log);
+   }
+
+   @Test
+   void forgettingAServerRemovesItsPassword() {
+      passwords.saved.put(NAS, "secret");
+      commands.connect(NAS);
+      answers.server = "nonsense";
+      answers.forget = NAS;
+      run(DefaultCommands.CONNECT);
+      assertEquals(List.of(), commands.known());
+      assertEquals(Map.of(), passwords.saved);
+   }
+
+   @Test
+   void asksBeforeConnectingWithoutEncryption() {
+      servers.unencrypted = true;
+      answers.agree = false;
+      passwords.saved.put(NAS, "secret");
+      commands.connect(NAS);
+      assertEquals(List.of("Connect without encryption?"), answers.log);
+      assertFalse(workspace.active().remote());
+      assertEquals(0, answers.busy);
+   }
+
    private void connect() {
       servers.byPassword = false;
       commands.connect(WEB);
@@ -129,17 +186,23 @@ class ServerCommandsTest {
       registry.find(id).orElseThrow().run(workspace);
    }
 
-   private final class FakeServers implements Servers {
+   private final class FakeServers implements Servers, KeySetup {
 
       private final List<Server> disconnected = new ArrayList<>();
       private boolean byPassword = true;
+      private boolean unencrypted;
       private Optional<String> passphrase;
       private IOException failure;
 
       @Override
       public Connected connect(Server server, SignIn questions) throws IOException {
          if (failure != null) throw failure;
-         if (byPassword) questions.password(server, false).orElseThrow(CancellationException::new);
+         if (unencrypted && !questions.unencrypted(server)) throw new CancellationException();
+         boolean again = false;
+         while (byPassword && !"secret".equals(questions.password(server, again)
+               .orElseThrow(CancellationException::new))) {
+            again = true;
+         }
          return new Connected(server, new RemoteSource(), remote.getPath("/home/amy"), byPassword);
       }
 
@@ -156,6 +219,32 @@ class ServerCommandsTest {
       @Override
       public void setUpKey(Server server, Optional<String> chosen) {
          passphrase = chosen;
+      }
+   }
+
+   private static final class FakePasswords implements Passwords {
+
+      private final Map<Server, String> saved = new HashMap<>();
+      private boolean available = true;
+
+      @Override
+      public boolean available() {
+         return available;
+      }
+
+      @Override
+      public Optional<String> find(Server server) {
+         return Optional.ofNullable(saved.get(server));
+      }
+
+      @Override
+      public void save(Server server, String password) {
+         saved.put(server, password);
+      }
+
+      @Override
+      public void forget(Server server) {
+         saved.remove(server);
       }
    }
 
@@ -190,18 +279,22 @@ class ServerCommandsTest {
       private final Deque<String> typed = new ArrayDeque<>();
       private final List<String> log = new ArrayList<>();
       private String server;
+      private Server forget;
       private int busy;
+      private boolean agree = true;
 
       @Override
       public void server(Side side, List<Server> known, Function<String, Optional<String>> problem,
             Consumer<String> chosen, Consumer<Server> forgotten) {
          assertTrue(problem.apply("web01").isPresent());
          chosen.accept(server);
+         if (forget != null) forgotten.accept(forget);
       }
 
       @Override
       public void ask(Side side, Question question, boolean careful, Consumer<Boolean> answer) {
-         answer.accept(true);
+         log.add(question.title());
+         answer.accept(agree);
       }
 
       @Override

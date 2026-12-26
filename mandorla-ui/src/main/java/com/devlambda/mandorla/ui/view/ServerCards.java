@@ -43,7 +43,7 @@ public final class ServerCards implements ServerPrompts {
                forgotten));
       }
       TextField field = new TextField();
-      field.setPromptText("user@host");
+      field.setPromptText("user@host or ftp://user@host");
       Label error = new Label();
       error.getStyleClass().add("prompt-error");
       field.textProperty().addListener((o, was, now) -> error.setText(""));

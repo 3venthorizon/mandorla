@@ -45,14 +45,16 @@ Mandorla is released under the MIT License, see `LICENSE`.
 - **Compare** marks in both panels what is missing or older on the other side. It does not look into folders.
 
 ### Servers
-Linux and Unix machines open in a panel over SFTP, the file service of SSH, and then work like a drive: list, copy and move both ways and between two servers, view, rename, delete, undo, compare, and permissions.
-- **Connect to server** asks for `user@host`, or `user@host:port`, and remembers it. Tab goes through the servers used before. Servers are also in the command palette. The connected ones stand below the drives in the trees. The panel opens the user's own folder there.
+Linux and Unix machines open in a panel over SFTP, the file service of SSH, and other servers over FTP. They then work like a drive: list, copy and move both ways and between two servers, view, rename, delete, undo, compare, and permissions.
+- **Connect to server** asks for `user@host`, or `user@host:port`, and remembers it. For FTP it is `ftp://user@host`, `ftps://user@host` where the server is encrypted from the start (port 990), or `ftp://host` to sign in as everybody. Tab goes through the servers used before. Servers are also in the command palette. The connected ones stand below the drives in the trees. The panel opens the user's own folder there.
 - **The first time**, a server shows its fingerprint and has to be accepted. This is remembered in `~/.ssh/known_hosts`, which `ssh` uses too. A server that later shows another key is refused.
 - **Signing in** uses the key files in `~/.ssh`, then a password. After a password, Mandorla offers to set up a key file of its own, `id_ed25519_mandorla`, so that the password is not needed again. It may be protected with a passphrase.
-- Passwords and passphrases are kept in memory until the app closes, and are never written to disk.
+- Passwords and passphrases are kept in memory until the app closes. Only the password of an FTP server can be saved, if the user says so, and only where the system keeps passwords: the Credential Manager of Windows, or the keyring of a Linux desktop. Forgetting the server removes it.
+- **FTP is encrypted** with TLS wherever the server offers it. Where it does not, Mandorla asks before it sends the password, once in each run of the app; a server that offered it before is refused. A certificate that is not publicly trusted, or is for another name, has to be accepted by its fingerprint. This is remembered in `known_certificates` beside the settings, and another such certificate later is refused.
+- **FTP can do less:** it tells no free space and no time of access, makes no links, and cannot change the owner or group. Permissions and the modified time can be changed if the server allows it.
 - **Disconnect** returns the panels that show the server to this computer. A connection that was lost is made again at the next action or refresh.
 - Deleting on a server is always permanent, as there is no trash. Open, Edit, Terminal and favourites are for this computer only.
-- Changing the owner or group runs `chown` or `chgrp` on the server. The rest needs SFTP only.
+- Changing the owner or group over SFTP runs `chown` or `chgrp` on the server. The rest needs SFTP only.
 
 ### Archives
 Zip (and jar), 7z, tar, tar.gz, tar.bz2 and tar.xz open like folders: Enter goes in, Backspace at the top comes back out with the cursor on the archive. The path runs through the archive, `C:\Downloads\photos.zip\2024`, and can be copied and typed back. An archive in an archive opens too.
@@ -101,7 +103,7 @@ A few seconds after the window opens, the app asks GitHub for its latest release
 A card below the logo: the version, the story of the app, links to the project and to what is new, **Check for updates**, and a Bitcoin address for donations, which its button copies. The same story is in `README.md`. Also in the palette.
 
 ### Remembered between runs
-Both folders, sorting, groups, hidden files, tree widths, the window, favourites, recent folders and commands, servers, and the settings. Of a panel that shows a server, the last folder on this computer is remembered. These are in `%APPDATA%\Mandorla\settings.properties` on Windows and in `~/.config/mandorla/settings.properties` on Linux.
+Both folders, sorting, groups, hidden files, tree widths, the window, favourites, recent folders and commands, servers, and the settings. Of a panel that shows a server, the last folder on this computer is remembered. These are in `%APPDATA%\Mandorla\settings.properties` on Windows and in `~/.config/mandorla/settings.properties` on Linux. Accepted certificates and saved passwords are kept apart, see Servers.
 
 ## Keys
 
@@ -158,6 +160,8 @@ Ideas, not decided: tabs, changing keys, arranging favourites, more kinds of pre
 
 - Panels refresh after Mandorla's own work. Changes made by other programs show after a refresh (Mod+R).
 - On servers: `~/.ssh/config`, SSH agents, jump hosts and codes from a phone are not supported. Key files with a passphrase are skipped, except Mandorla's own.
+- Over FTP: only passive mode, no proxies and no client certificates. Encryption uses TLS 1.2, so a server that insists on 1.3 is refused. A server that allows a single connection cannot copy within itself. A computer that is open over both SFTP and FTP counts as two, so moving a file onto itself that way is not noticed.
+- Saving passwords on Linux needs the `secret-tool` command, which the packages bring in, and a desktop with a keyring.
 - Upgrading or uninstalling clears the whole installation folder, so it must not hold anything else.
 - On Linux it was tried on Ubuntu, Debian and Fedora without a desktop, so its window frame there is unchecked. The `.tar.gz` needs GTK 3 to be installed; the packages bring it in.
 - On a Mac it is untested, and there is no installer.

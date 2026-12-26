@@ -109,8 +109,9 @@ final class BuildInstaller {
       addLicenses(image.resolve("lib", "app"));
       describeLinuxPackages();
       // JavaFX unpacks its libraries when it starts, so jpackage does not see what they need.
-      linuxPackage(common, image, "deb", "libgtk-3-0, libgl1, libxtst6, libxxf86vm1, libglib2.0-bin, xdg-utils");
-      linuxPackage(common, image, "rpm", "gtk3, libglvnd-glx, libXtst, libXxf86vm, glib2, xdg-utils",
+      linuxPackage(common, image, "deb",
+            "libgtk-3-0, libgl1, libxtst6, libxxf86vm1, libglib2.0-bin, libsecret-tools, xdg-utils");
+      linuxPackage(common, image, "rpm", "gtk3, libglvnd-glx, libXtst, libXxf86vm, glib2, libsecret, xdg-utils",
             "--linux-rpm-license-type", "MIT");
       run(List.of("tar", "-C", DIST.toString(), "--owner=0", "--group=0", "-czf",
             DIST.resolve(LINUX_NAME + "-" + version + "-linux-x64.tar.gz").toString(), LINUX_NAME));

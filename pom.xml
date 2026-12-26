@@ -5,7 +5,7 @@
 
    <groupId>com.devlambda.mandorla</groupId>
    <artifactId>mandorla-parent</artifactId>
-   <version>1.8.0-SNAPSHOT</version>
+   <version>1.9.0-SNAPSHOT</version>
    <packaging>pom</packaging>
 
    <name>Mandorla</name>
@@ -22,6 +22,7 @@
       <module>mandorla-core</module>
       <module>mandorla-ui</module>
       <module>mandorla-sftp</module>
+      <module>mandorla-ftp</module>
       <module>mandorla-archive</module>
       <module>mandorla-app</module>
    </modules>
@@ -37,6 +38,9 @@
       <slf4j.version>2.0.17</slf4j.version>
       <compress.version>1.28.0</compress.version>
       <xz.version>1.13</xz.version>
+      <net.version>3.13.0</net.version>
+      <io.version>2.21.0</io.version>
+      <ftpserver.version>1.2.1</ftpserver.version>
       <junit.version>6.1.3</junit.version>
       <jimfs.version>1.3.2</jimfs.version>
 
@@ -68,6 +72,11 @@
          </dependency>
          <dependency>
             <groupId>com.devlambda.mandorla</groupId>
+            <artifactId>mandorla-ftp</artifactId>
+            <version>${project.version}</version>
+         </dependency>
+         <dependency>
+            <groupId>com.devlambda.mandorla</groupId>
             <artifactId>mandorla-archive</artifactId>
             <version>${project.version}</version>
          </dependency>
@@ -75,6 +84,21 @@
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-compress</artifactId>
             <version>${compress.version}</version>
+         </dependency>
+         <dependency>
+            <groupId>commons-io</groupId>
+            <artifactId>commons-io</artifactId>
+            <version>${io.version}</version>
+         </dependency>
+         <dependency>
+            <groupId>commons-net</groupId>
+            <artifactId>commons-net</artifactId>
+            <version>${net.version}</version>
+         </dependency>
+         <dependency>
+            <groupId>org.apache.ftpserver</groupId>
+            <artifactId>ftpserver-core</artifactId>
+            <version>${ftpserver.version}</version>
          </dependency>
          <dependency>
             <groupId>org.tukaani</groupId>

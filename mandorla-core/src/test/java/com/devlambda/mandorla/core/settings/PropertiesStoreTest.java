@@ -3,6 +3,7 @@ package com.devlambda.mandorla.core.settings;
 import com.devlambda.mandorla.core.panel.Grouping;
 import com.devlambda.mandorla.core.panel.Side;
 import com.devlambda.mandorla.core.panel.Sort;
+import com.devlambda.mandorla.core.server.Protocol;
 import com.devlambda.mandorla.core.server.Server;
 import com.google.common.jimfs.Configuration;
 import com.google.common.jimfs.Jimfs;
@@ -31,7 +32,8 @@ class PropertiesStoreTest {
             Optional.of(new Settings.Window(-1200, 40, 1000, 700, true)), List.of("file.copy", "panel.up"),
             List.of(fs.getPath("D:\\a,b=c"), fs.getPath("D:\\")), List.of(fs.getPath("C:\\x")),
             Optional.of(fs.getPath("C:\\My Tools\\edit.exe")), Settings.Theme.DARK,
-            List.of(new Server("amy", "web01", 22), new Server("a@b", "fe80::1", 2222)), false,
+            List.of(new Server("amy", "web01", 22), new Server("a@b", "fe80::1", 2222),
+                  new Server(Protocol.FTP, "amy", "nas", 21)), false,
             List.of("type", "size"));
       store.save(Settings.DEFAULT);
       store.save(settings);

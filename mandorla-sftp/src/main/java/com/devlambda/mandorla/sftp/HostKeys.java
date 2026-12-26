@@ -49,7 +49,8 @@ final class HostKeys {
    }
 
    synchronized void add(Server server, PublicKey key) throws IOException {
-      String host = server.port() == Server.USUAL_PORT ? server.host() : "[" + server.host() + "]:" + server.port();
+      boolean usual = server.port() == server.protocol().usualPort();
+      String host = usual ? server.host() : "[" + server.host() + "]:" + server.port();
       TextFile.append(file, host + " " + PublicKeyEntry.toString(key));
    }
 

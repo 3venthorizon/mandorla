@@ -1,5 +1,6 @@
 package com.devlambda.mandorla.sftp;
 
+import com.devlambda.mandorla.core.server.KeySetup;
 import com.devlambda.mandorla.core.server.Server;
 import com.devlambda.mandorla.core.server.Servers;
 import com.devlambda.mandorla.core.server.SignIn;
@@ -16,7 +17,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 
 /// Servers over SFTP. Keys and known servers are in the `.ssh` folder, where `ssh` has them too.
-public final class SftpServers implements Servers, AutoCloseable {
+public final class SftpServers implements Servers, KeySetup, AutoCloseable {
 
    private final HostKeys hostKeys;
    private final KeyFiles keys;

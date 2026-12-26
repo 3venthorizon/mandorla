@@ -479,12 +479,12 @@ public final class PanelView implements View {
       if (panel.loading()) placeholder.setText("");
       else placeholder.setText(panel.error().orElse("This folder is empty"));
       Optional<Space> space = panel.space();
-      // Archives tell no free space: nothing can be put in them.
+      // Archives tell no free space, as nothing can be put in them, and neither do FTP servers.
       boolean readOnly = panel.readOnly();
       free.setText(readOnly ? "Read-only archive" : space.map(s -> Formats.size(s.free()) + " free").orElse(""));
       free.setGraphic(readOnly ? lock : null);
-      disk.setVisible(!readOnly);
-      disk.setManaged(!readOnly);
+      disk.setVisible(space.isPresent());
+      disk.setManaged(space.isPresent());
       diskUsed.setMaxWidth(space.map(s -> 80 * s.usedFraction()).orElse(0.0));
    }
 

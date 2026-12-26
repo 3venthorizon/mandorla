@@ -10,11 +10,12 @@ What the app does is in `DESIGN.md`, how it looks in `UI-DESIGN.md`.
 mandorla-core     models, file access, commands; no JavaFX, no OS code
 mandorla-ui       JavaFX views, icons, themes (CSS); depends on core
 mandorla-sftp     servers over SFTP, with Apache MINA SSHD; depends on core
+mandorla-ftp      servers over FTP and FTPS, with Apache Commons Net; depends on core
 mandorla-archive  zip, 7z and tar archives, with Apache Commons Compress; depends on core
 mandorla-app      main(): the composition root that picks every implementation
 ```
 
-Dependencies point one way: `app → ui → core`, `app → sftp → core` and `app → archive → core`. Core is tested without a toolkit, on in-memory file systems (jimfs).
+Dependencies point one way: `app → ui → core`, `app → sftp → core`, `app → ftp → core` and `app → archive → core`. Core is tested without a toolkit, on in-memory file systems (jimfs).
 
 ## Replaceable parts (the seams)
 
@@ -22,7 +23,8 @@ Dependencies point one way: `app → ui → core`, `app → sftp → core` and `
 |---|---|---|---|
 | Where entries come from | `core.fs.FileSource`; it also tells whether a path is on another computer, in an archive (`container`) or read only | `FileSources`, which picks the source by the file system of a path: `NioFileSource` for this computer, `sftp.RemoteFileSource` per server, and the one a `SourcedFileSystem` brings along, as each archive does | test source |
 | Archives | `core.fs.Archives` opens an archive file as a file system and takes single files out of one; `PanelModel` goes into and out of archives, also along a typed path | `archive.CompressArchives`; `Archives.NONE` opens nothing | writing into archives, more formats |
-| Servers | `core.server.Servers` connects and sets up keys, asking through `SignIn` | `sftp.SftpServers`; `core.server.ServerCommands` holds the dialogue with the user | another protocol |
+| Servers | `core.server.Servers` connects, asking through `SignIn`; there is one per `Protocol`. `KeySetup` puts a key file in place of the password | `sftp.SftpServers` and `ftp.FtpServers`; `core.server.ServerCommands` holds the dialogue with the user | another protocol |
+| Saved passwords | `core.server.Passwords`, asked by `ServerCommands` before the user is, so the protocols know nothing about it; not used for SFTP, which has key files | `app.WindowsPasswords` (Credential Manager), `app.LinuxPasswords` (the `secret-tool` command); `Passwords.NONE` where there is no place, and in scripted runs | the keychain of macOS |
 | Mode, owner and group | `core.fs.AttributeEditor` changes them; `FileSource` lists them in `FileEntry.unix`, empty where there are none | `NioAttributeEditor` (the `unix` view of the JDK) | – |
 | Opening a file | `core.fs.FileOpener` | `ToolCommands.opener`, which uses `core.tools.Tools` and reports failures | "open with" |
 | Default program, editor and terminal | `core.tools.Tools` | `app.DesktopTools` (`app.WindowsShell` opens like Explorer; the one chosen in the settings, else VS Code, else Notepad; Windows Terminal; on Linux the first usual editor and terminal found) | an internal editor |
@@ -80,6 +82,18 @@ A server is an NIO `FileSystem` (`sftp.RemoteFileSystem`), so `Transfer`, `Delet
 - Owner and group come as numbers; their names are read from the line for people that a listing also has. If that line is not as expected, the numbers are shown.
 - Names for `chown` are put in single quotes after `--`. Nothing else is ever run on the server.
 - MINA SSHD 2 has no module descriptors, which jpackage needs. Ours are in `packaging/modules`, and `BuildInstaller` adds them to copies of the jars. Its Ed25519 needs Bouncy Castle.
+
+## FTP servers
+
+`ftp.FtpFileSystem` is built like `RemoteFileSystem`, and shares the paths with it (`core.fs.UnixPath`). FTP itself makes these differences:
+
+- A connection does one thing at a time. `FtpConnection` keeps up to 4, and fewer when the server refuses more. A request must not start another one inside it.
+- Only the last answer of the server tells whether a file arrived, so `close` of an upload and the end of a download wait for it.
+- There is no reliable question about one file, so everything comes from the listing of its folder. Listings are kept for 2 seconds, and our own changes noted in them, as `Transfer` asks for each file several times.
+- **Links:** some servers show a link to a folder as that folder in `MLSD`, and deleting would then empty the folder behind it. `Listing` therefore puts `LIST` beside it, which shows links. A folder that only `MLSD` tells of may be a link, and is never emptied.
+- **TLS sessions:** strict servers refuse a transfer that does not resume the session of the control connection. The JDK looks for a session by the host and port of the socket, so the sockets of `FtpClient` claim the port of the control connection. Only TLS 1.2 is used, because 1.3 resumes only as often as the server handed out tickets. vsftpd gives its tickets of 1.2 a life that the JDK refuses, so `FtpServers` turns those off (`jdk.tls.client.enableSessionTicketExtension`).
+- Commons Net lets line breaks through into commands. `FtpClient.sendCommand` refuses them, as a file name could otherwise contain a command.
+- `RealFtpTest` runs against vsftpd and ProFTPD; how to start them is in `mandorla-ftp/src/test/servers/Containerfile`.
 
 ## Archives
 

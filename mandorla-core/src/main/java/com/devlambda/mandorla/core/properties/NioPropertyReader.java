@@ -40,7 +40,7 @@ public final class NioPropertyReader implements PropertyReader {
       boolean created = flags.isPresent() || !basic.creationTime().equals(modified);
       return new FileProperties(entry, basic.isDirectory() ? 0 : basic.size(), modified.toInstant(),
             created ? Optional.of(basic.creationTime().toInstant()) : Optional.empty(),
-            Optional.of(basic.lastAccessTime().toInstant()), time(unix.get("ctime")), type(entry),
+            accessed(basic), time(unix.get("ctime")), type(entry),
             target(path, basic), owner(path, entry), entry.unix(), flags, details(path, unix, flags.isPresent()));
    }
 
@@ -119,6 +119,12 @@ public final class NioPropertyReader implements PropertyReader {
       } catch (IOException | RuntimeException _) {
          return Optional.empty();
       }
+   }
+
+   /// NIO gives the beginning of 1970 where it is not known, as over FTP.
+   private static Optional<Instant> accessed(BasicFileAttributes basic) {
+      Instant time = basic.lastAccessTime().toInstant();
+      return time.equals(Instant.EPOCH) ? Optional.empty() : Optional.of(time);
    }
 
    private static Optional<String> target(Path path, BasicFileAttributes basic) {

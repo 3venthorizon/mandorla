@@ -30,7 +30,9 @@ public final class ServerCommands {
 
    private static final int MOST_KNOWN = 8;
 
-   private final Servers servers;
+   private final Map<Protocol, Servers> servers;
+   private final KeySetup keys;
+   private final Passwords passwords;
    private final FileSources sources;
    private final Workspace workspace;
    private final ServerPrompts questions;
@@ -42,9 +44,11 @@ public final class ServerCommands {
    private List<Server> known = List.of();
 
    /// `localHome` is shown in place of a server that was disconnected.
-   public ServerCommands(Servers servers, FileSources sources, Workspace workspace, ServerPrompts questions,
-         Prompts prompts, Path localHome, Executor io, Executor ui) {
-      this.servers = servers;
+   public ServerCommands(Map<Protocol, Servers> servers, KeySetup keys, Passwords passwords, FileSources sources,
+         Workspace workspace, ServerPrompts questions, Prompts prompts, Path localHome, Executor io, Executor ui) {
+      this.servers = Map.copyOf(servers);
+      this.keys = keys;
+      this.passwords = passwords;
       this.sources = sources;
       this.workspace = workspace;
       this.questions = questions;
@@ -82,7 +86,7 @@ public final class ServerCommands {
 
    private void connect(Attempt attempt) {
       try {
-         Connected result = servers.connect(attempt.server, attempt);
+         Connected result = of(attempt.server).connect(attempt.server, attempt);
          ui.execute(() -> connected(attempt, result));
       } catch (CancellationException e) {
          ui.execute(attempt::hideBusy);
@@ -91,19 +95,34 @@ public final class ServerCommands {
       }
    }
 
+   private Servers of(Server server) {
+      return servers.get(server.protocol());
+   }
+
    private void choose() {
       Consumer<String> chosen = text -> Server.parse(text).ifPresent(this::connect);
       questions.server(workspace.activeSide(), known, ServerCommands::problem, chosen, this::forget);
    }
 
    private static Optional<String> problem(String text) {
-      return Server.parse(text).isPresent() ? Optional.empty() : Optional.of("Enter it as user@host");
+      if (Server.parse(text).isPresent()) return Optional.empty();
+      return Optional.of("Enter it as user@host or ftp://user@host");
    }
 
    private void forget(Server server) {
       known = known.stream()
             .filter(s -> !s.equals(server))
             .toList();
+      if (server.protocol() != Protocol.SFTP) io.execute(() -> forgetPassword(server));
+   }
+
+   private void forgetPassword(Server server) {
+      try {
+         passwords.forget(server);
+      } catch (IOException | RuntimeException e) {
+         ui.execute(() -> prompts.notice(workspace.activeSide(), "The saved password could not be removed",
+               message(e)));
+      }
    }
 
    private void failed(Attempt attempt, Exception reason) {
@@ -117,7 +136,7 @@ public final class ServerCommands {
       attempt.hideBusy();
       FileSystem files = result.home().getFileSystem();
       if (attempt.cancelled) {
-         if (!connected.containsKey(files)) io.execute(() -> servers.disconnect(result.server()));
+         if (!connected.containsKey(files)) io.execute(() -> of(result.server()).disconnect(result.server()));
          return;
       }
       connected.put(files, result.server());
@@ -126,12 +145,37 @@ public final class ServerCommands {
       latestFirst.addFirst(result.server());
       setKnown(latestFirst);
       workspace.panel(attempt.side).navigate(result.home());
-      if (result.byPassword()) offerKey(attempt.side, result.server());
+      if (result.byPassword()) offerToRemember(attempt);
+   }
+
+   private void offerToRemember(Attempt attempt) {
+      if (attempt.server.protocol() == Protocol.SFTP) offerKey(attempt.side, attempt.server);
+      else if (attempt.typed != null) io.execute(() -> offerSaving(attempt.side, attempt.server, attempt.typed));
+   }
+
+   private void offerSaving(Side side, Server server, String password) {
+      if (!passwords.available()) return;
+      Question question = new Question("Save the password on this computer?", "It goes to the other saved passwords of "
+            + "your account, and is used the next time you connect to " + server.host() + ".", "Save", "Not now");
+      Runnable save = () -> save(side, server, password);
+      ui.execute(() -> questions.ask(side, question, false, yes -> onYes(yes, save)));
+   }
+
+   private void onYes(boolean yes, Runnable action) {
+      if (yes) io.execute(action);
+   }
+
+   private void save(Side side, Server server, String password) {
+      try {
+         passwords.save(server, password);
+      } catch (IOException | RuntimeException e) {
+         ui.execute(() -> prompts.notice(side, "The password could not be saved", message(e)));
+      }
    }
 
    private void offerKey(Side side, Server server) {
       String title = "Sign in without a password from now on?";
-      if (servers.hasKey()) {
+      if (keys.hasKey()) {
          Question question = new Question(title, server.host() + " will accept the key file of this computer.",
                "Set up", "Not now");
          questions.ask(side, question, false, yes -> setUpKey(side, server, yes ? Optional.of("") : Optional.empty()));
@@ -150,7 +194,7 @@ public final class ServerCommands {
 
    private void setUpKeyNow(Side side, Server server, String passphrase) {
       try {
-         servers.setUpKey(server, Optional.of(passphrase).filter(p -> !p.isEmpty()));
+         keys.setUpKey(server, Optional.of(passphrase).filter(p -> !p.isEmpty()));
          ui.execute(() -> prompts.success(side, "Done", server.host() + " no longer needs the password"));
       } catch (IOException | RuntimeException e) {
          ui.execute(() -> prompts.notice(side, "The key file could not be set up",
@@ -165,7 +209,7 @@ public final class ServerCommands {
       }
       sources.remove(files);
       Server server = connected.remove(files);
-      io.execute(() -> servers.disconnect(server));
+      io.execute(() -> of(server).disconnect(server));
    }
 
    private static String message(Exception e) {
@@ -178,6 +222,7 @@ public final class ServerCommands {
       private final Side side;
       private final Server server;
       private volatile boolean cancelled;
+      private volatile String typed;
       private Runnable hide;
 
       Attempt(Side side, Server server) {
@@ -193,8 +238,22 @@ public final class ServerCommands {
       }
 
       @Override
+      public boolean unencrypted(Server account) {
+         Question question = new Question("Connect without encryption?", account.host() + " offers none. Others on the "
+               + "network can read " + (account.anonymous() ? "" : "the password and ") + "every file.",
+               "Take the risk", "Cancel");
+         return await(answer -> questions.ask(side, question, true, answer::complete));
+      }
+
+      @Override
       public Optional<String> password(Server account, boolean again) {
-         return secret("Password of " + account.user() + " on " + account.host(), again, "Cancel");
+         if (!again && account.protocol() != Protocol.SFTP) {
+            Optional<String> saved = passwords.find(account);
+            if (saved.isPresent()) return saved;
+         }
+         Optional<String> answer = secret("Password of " + account.user() + " on " + account.host(), again, "Cancel");
+         typed = answer.orElse(null);
+         return answer;
       }
 
       @Override

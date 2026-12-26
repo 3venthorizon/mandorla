@@ -1,0 +1,21 @@
+# Real servers for RealFtpTest. From the project folder:
+#    podman build --tag mandorla-ftp mandorla-ftp/src/test/servers
+#    podman run --detach --rm --name mandorla-ftp mandorla-ftp
+#    podman run --rm --network container:mandorla-ftp --volume .:/source:ro --volume mandorla-maven:/root/.m2 \
+#       --env MANDORLA_FTP=127.0.0.1 mandorla-linux-build bash -c "tar -C /source --exclude=target --exclude=./dist \
+#       --exclude=./.tools -c . | tar -x && ./mvnw -pl mandorla-ftp -am verify"
+#    podman stop mandorla-ftp
+# The tests run beside the servers, in the image that `packaging/linux` describes: the many short connections of FTP get
+# lost now and then in what Podman puts between a container and Windows.
+FROM docker.io/library/debian:13
+
+# Debian does not let the two be installed together, so vsftpd is only unpacked.
+RUN apt-get update -qq && apt-get install -y -qq proftpd-core proftpd-mod-crypto openssl libwrap0 >/dev/null \
+ && cd /tmp && apt-get download -qq vsftpd && dpkg --extract vsftpd_*.deb / \
+ && useradd --create-home --shell /bin/bash amy && echo 'amy:secret' | chpasswd \
+ && mkdir -p /var/run/vsftpd/empty /run/proftpd \
+ && openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=mandorla-test \
+      -keyout /etc/ssl/ftp.key -out /etc/ssl/ftp.crt
+
+COPY start.sh /start.sh
+CMD ["bash", "/start.sh"]
