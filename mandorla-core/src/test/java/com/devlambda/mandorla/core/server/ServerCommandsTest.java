@@ -34,6 +34,8 @@ import java.util.Optional;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -83,6 +85,25 @@ class ServerCommandsTest {
       assertEquals(List.of(WEB), commands.known());
       assertEquals(2, sources.roots().size());
       assertEquals(0, answers.busy);
+   }
+
+   @Test
+   void remembersTheKeyFileThatOpenedAServer() {
+      answers.server = "amy@web01";
+      answers.keyFile = "\"~/keys/deploy\"";
+      run(DefaultCommands.CONNECT);
+      assertEquals(Map.of(), commands.keyFiles());
+
+      servers.byPassword = false;
+      run(DefaultCommands.CONNECT);
+      Path deploy = home.resolve("keys/deploy");
+      assertEquals(Map.of(WEB, deploy), commands.keyFiles());
+      commands.connect(WEB);
+      assertEquals(Optional.of(deploy), servers.keyFile);
+
+      answers.forget = WEB;
+      run(DefaultCommands.CONNECT);
+      assertEquals(Map.of(), commands.keyFiles());
    }
 
    @Test
@@ -193,9 +214,11 @@ class ServerCommandsTest {
       private boolean unencrypted;
       private Optional<String> passphrase;
       private IOException failure;
+      private Optional<Path> keyFile;
 
       @Override
       public Connected connect(Server server, SignIn questions) throws IOException {
+         keyFile = questions.keyFile(server);
          if (failure != null) throw failure;
          if (unencrypted && !questions.unencrypted(server)) throw new CancellationException();
          boolean again = false;
@@ -279,15 +302,18 @@ class ServerCommandsTest {
       private final Deque<String> typed = new ArrayDeque<>();
       private final List<String> log = new ArrayList<>();
       private String server;
+      private String keyFile = "";
       private Server forget;
       private int busy;
       private boolean agree = true;
 
       @Override
-      public void server(Side side, List<Server> known, Function<String, Optional<String>> problem,
-            Consumer<String> chosen, Consumer<Server> forgotten) {
-         assertTrue(problem.apply("web01").isPresent());
-         chosen.accept(server);
+      public void server(Side side, List<Server> known, BiFunction<String, String, Optional<String>> problem,
+            BiConsumer<String, String> chosen, Consumer<Server> forgotten) {
+         assertTrue(problem.apply("web01", "").isPresent());
+         assertTrue(problem.apply("ftp://amy@nas", "deploy").isPresent());
+         assertTrue(problem.apply("amy@web01", "deploy").isEmpty());
+         chosen.accept(server, keyFile);
          if (forget != null) forgotten.accept(forget);
       }
 

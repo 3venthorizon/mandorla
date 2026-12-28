@@ -2,6 +2,10 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
+## 1.10.0
+
+- **Choose a key file for a server:** when you connect over SFTP, you can now pick any key file, whatever its name and folder, with or without a passphrase. Mandorla remembers it for that server.
+
 ## 1.9.0
 
 - **FTP servers** open in a panel like a drive, as SFTP servers do: press Ctrl+K and type `ftp://user@host`, or `ftps://user@host` for a server that is encrypted from the start. `ftp://host` signs in as everybody. View, copy and move both ways, rename, delete, undo and change permissions.

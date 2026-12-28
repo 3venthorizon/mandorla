@@ -1,5 +1,6 @@
 package com.devlambda.mandorla.core.server;
 
+import java.nio.file.Path;
 import java.util.Optional;
 
 /// What has to be asked while connecting. Each question blocks the worker that asks until there is an answer.
@@ -14,6 +15,9 @@ public interface SignIn {
    /// `again`: the one before was not accepted. Empty when the user gives up.
    Optional<String> password(Server server, boolean again);
 
-   /// Of our own key file. Empty when the user wants to do without it.
-   Optional<String> passphrase(boolean again);
+   /// The key file that the user chose for this server, to be tried before the usual ones.
+   Optional<Path> keyFile(Server server);
+
+   /// Empty when the user wants to do without this key file.
+   Optional<String> passphrase(String keyFile, boolean again);
 }

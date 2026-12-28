@@ -3,6 +3,7 @@ package com.devlambda.mandorla.ftp;
 import com.devlambda.mandorla.core.server.Server;
 import com.devlambda.mandorla.core.server.SignIn;
 
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -39,7 +40,12 @@ final class Answers implements SignIn {
    }
 
    @Override
-   public Optional<String> passphrase(boolean again) {
+   public Optional<Path> keyFile(Server server) {
+      throw new AssertionError();
+   }
+
+   @Override
+   public Optional<String> passphrase(String name, boolean again) {
       throw new AssertionError();
    }
 }

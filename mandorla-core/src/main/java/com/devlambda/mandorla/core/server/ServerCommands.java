@@ -11,6 +11,7 @@ import com.devlambda.mandorla.core.server.Servers.Connected;
 
 import java.io.IOException;
 import java.nio.file.FileSystem;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -29,6 +30,7 @@ import java.util.function.Consumer;
 public final class ServerCommands {
 
    private static final int MOST_KNOWN = 8;
+   private static final String REFUSED = "That was not accepted. Try again.";
 
    private final Map<Protocol, Servers> servers;
    private final KeySetup keys;
@@ -41,6 +43,7 @@ public final class ServerCommands {
    private final Executor io;
    private final Executor ui;
    private final Map<FileSystem, Server> connected = new HashMap<>();
+   private final Map<Server, Path> keyFiles = new HashMap<>();
    private List<Server> known = List.of();
 
    /// `localHome` is shown in place of a server that was disconnected.
@@ -75,11 +78,30 @@ public final class ServerCommands {
             .distinct()
             .limit(MOST_KNOWN)
             .toList();
+      keyFiles.keySet().retainAll(known);
+   }
+
+   /// Those that the user chose, for servers among the known ones.
+   public Map<Server, Path> keyFiles() {
+      return Map.copyOf(keyFiles);
+   }
+
+   /// To be called after `setKnown`.
+   public void setKeyFiles(Map<Server, Path> chosen) {
+      keyFiles.clear();
+      keyFiles.putAll(chosen);
+      keyFiles.keySet().retainAll(known);
    }
 
    /// Opens the server in the active panel.
    public void connect(Server server) {
-      Attempt attempt = new Attempt(workspace.activeSide(), server);
+      connect(server, Optional.empty());
+   }
+
+   /// Without a key file, the one chosen earlier is used.
+   private void connect(Server server, Optional<Path> keyFile) {
+      Optional<Path> key = keyFile.or(() -> Optional.ofNullable(keyFiles.get(server)));
+      Attempt attempt = new Attempt(workspace.activeSide(), server, key);
       attempt.showBusy();
       io.execute(() -> connect(attempt));
    }
@@ -100,19 +122,37 @@ public final class ServerCommands {
    }
 
    private void choose() {
-      Consumer<String> chosen = text -> Server.parse(text).ifPresent(this::connect);
-      questions.server(workspace.activeSide(), known, ServerCommands::problem, chosen, this::forget);
+      questions.server(workspace.activeSide(), known, this::problem, this::connectTo, this::forget);
    }
 
-   private static Optional<String> problem(String text) {
-      if (Server.parse(text).isPresent()) return Optional.empty();
-      return Optional.of("Enter it as user@host or ftp://user@host");
+   private void connectTo(String text, String keyFile) {
+      Server.parse(text).ifPresent(server -> connect(server, path(keyFile)));
+   }
+
+   private Optional<String> problem(String text, String keyFile) {
+      Optional<Server> server = Server.parse(text);
+      if (server.isEmpty()) return Optional.of("Enter it as user@host or ftp://user@host");
+      if (keyFile.isBlank()) return Optional.empty();
+      if (server.get().protocol() != Protocol.SFTP) return Optional.of("FTP does not use key files");
+      return path(keyFile).isPresent() ? Optional.empty() : Optional.of("This is not the path of a file");
+   }
+
+   /// Explorer copies paths in quotes.
+   private Optional<Path> path(String typed) {
+      String text = typed.replace("\"", "").strip();
+      if (text.startsWith("~/") || text.startsWith("~\\")) text = text.substring(2);
+      try {
+         return text.isEmpty() ? Optional.empty() : Optional.of(localHome.resolve(text));
+      } catch (InvalidPathException e) {
+         return Optional.empty();
+      }
    }
 
    private void forget(Server server) {
       known = known.stream()
             .filter(s -> !s.equals(server))
             .toList();
+      keyFiles.remove(server);
       if (server.protocol() != Protocol.SFTP) io.execute(() -> forgetPassword(server));
    }
 
@@ -144,6 +184,7 @@ public final class ServerCommands {
       List<Server> latestFirst = new ArrayList<>(known);
       latestFirst.addFirst(result.server());
       setKnown(latestFirst);
+      if (!result.byPassword()) attempt.keyFile.ifPresent(file -> keyFiles.put(result.server(), file));
       workspace.panel(attempt.side).navigate(result.home());
       if (result.byPassword()) offerToRemember(attempt);
    }
@@ -221,13 +262,15 @@ public final class ServerCommands {
 
       private final Side side;
       private final Server server;
+      private final Optional<Path> keyFile;
       private volatile boolean cancelled;
       private volatile String typed;
       private Runnable hide;
 
-      Attempt(Side side, Server server) {
+      Attempt(Side side, Server server, Optional<Path> keyFile) {
          this.side = side;
          this.server = server;
+         this.keyFile = keyFile;
       }
 
       @Override
@@ -251,18 +294,25 @@ public final class ServerCommands {
             Optional<String> saved = passwords.find(account);
             if (saved.isPresent()) return saved;
          }
-         Optional<String> answer = secret("Password of " + account.user() + " on " + account.host(), again, "Cancel");
+         String detail = keyFile.map(file -> "It did not open with " + file.getFileName() + ".").orElse("");
+         Optional<String> answer = secret("Password of " + account.user() + " on " + account.host(),
+               again ? REFUSED : detail, "Cancel");
          typed = answer.orElse(null);
          return answer;
       }
 
       @Override
-      public Optional<String> passphrase(boolean again) {
-         return secret("Passphrase of the key file", again, "Use the password");
+      public Optional<Path> keyFile(Server account) {
+         return keyFile;
       }
 
-      private Optional<String> secret(String title, boolean again, String refuse) {
-         Question question = new Question(title, again ? "That was not accepted. Try again." : "", "OK", refuse);
+      @Override
+      public Optional<String> passphrase(String name, boolean again) {
+         return secret("Passphrase of " + name, again ? REFUSED : "", "Go on without it");
+      }
+
+      private Optional<String> secret(String title, String detail, String refuse) {
+         Question question = new Question(title, detail, "OK", refuse);
          return await(answer -> questions.secret(side, question, "", answer::complete));
       }
 

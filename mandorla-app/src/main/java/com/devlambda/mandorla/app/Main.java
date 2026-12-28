@@ -139,7 +139,7 @@ public final class Main extends Application {
       Map<Protocol, Servers> byProtocol = Map.of(Protocol.SFTP, servers, Protocol.FTP, ftpServers, Protocol.FTPS,
             ftpServers);
       ServerCommands serverCommands = new ServerCommands(byProtocol, servers, passwords(options), source, workspace,
-            new ServerCards(prompts, icons), prompts, home, io, this::onUiThread);
+            new ServerCards(prompts, icons, keys), prompts, home, io, this::onUiThread);
       serverCommands.install(registry, () -> operations.running().isEmpty());
       CommandItems commands = new CommandItems(registry, workspace);
       Places places = new Places(workspace);

@@ -13,7 +13,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Properties;
@@ -38,7 +40,7 @@ public final class PropertiesStore implements SettingsStore {
       return new Settings(panel(p, "left."), panel(p, "right."), constant(Side.class, p, "active", Side.LEFT),
             window(p), list(p.getProperty("recentCommands", "")), paths(p, "favourite."),
             paths(p, "recentFolder."), path(p.getProperty("editor")),
-            constant(Settings.Theme.class, p, "theme", Settings.Theme.SYSTEM), servers(p),
+            constant(Settings.Theme.class, p, "theme", Settings.Theme.SYSTEM), servers(p), keyFiles(p),
             !"false".equals(p.getProperty("checkUpdates")), list(p.getProperty("charts", "")));
    }
 
@@ -57,7 +59,10 @@ public final class PropertiesStore implements SettingsStore {
       p.setProperty("checkUpdates", String.valueOf(settings.checkUpdates()));
       if (!settings.charts().isEmpty()) p.setProperty("charts", String.join(",", settings.charts()));
       for (int i = 0; i < settings.servers().size(); i++) {
-         p.setProperty("server." + i, settings.servers().get(i).toString());
+         Server server = settings.servers().get(i);
+         p.setProperty("server." + i, server.toString());
+         Path key = settings.keyFiles().get(server);
+         if (key != null) p.setProperty(keyFile(i), key.toString());
       }
       settings.window().ifPresent(w -> put(p, w));
       Files.createDirectories(file.toAbsolutePath().getParent());
@@ -110,6 +115,19 @@ public final class PropertiesStore implements SettingsStore {
          Server.parse(p.getProperty("server." + i)).ifPresent(servers::add);
       }
       return List.copyOf(servers);
+   }
+
+   private Map<Server, Path> keyFiles(Properties p) {
+      Map<Server, Path> files = new HashMap<>();
+      for (int i = 0; p.containsKey("server." + i); i++) {
+         Optional<Path> key = path(p.getProperty(keyFile(i)));
+         Server.parse(p.getProperty("server." + i)).ifPresent(s -> key.ifPresent(k -> files.put(s, k)));
+      }
+      return Map.copyOf(files);
+   }
+
+   private static String keyFile(int server) {
+      return "server." + server + ".keyFile";
    }
 
    private static List<String> list(String text) {

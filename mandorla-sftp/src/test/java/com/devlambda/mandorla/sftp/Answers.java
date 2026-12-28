@@ -3,6 +3,7 @@ package com.devlambda.mandorla.sftp;
 import com.devlambda.mandorla.core.server.Server;
 import com.devlambda.mandorla.core.server.SignIn;
 
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -14,6 +15,7 @@ final class Answers implements SignIn {
 
    final List<String> asked = new ArrayList<>();
    boolean trust = true;
+   Optional<Path> keyFile = Optional.empty();
    private final Deque<String> typed;
 
    Answers(String... typed) {
@@ -38,7 +40,12 @@ final class Answers implements SignIn {
    }
 
    @Override
-   public Optional<String> passphrase(boolean again) {
+   public Optional<Path> keyFile(Server server) {
+      return keyFile;
+   }
+
+   @Override
+   public Optional<String> passphrase(String name, boolean again) {
       asked.add(again ? "passphrase again" : "passphrase");
       return Optional.ofNullable(typed.poll());
    }

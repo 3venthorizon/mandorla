@@ -222,6 +222,58 @@ class SftpServersTest {
    }
 
    @Test
+   void aChosenKeyFileOpensTheServer() throws IOException {
+      Path key = acceptedKey(Optional.empty());
+      Answers answers = new Answers();
+      answers.keyFile = Optional.of(key);
+      assertFalse(servers.connect(server.as("amy"), answers).byPassword());
+      assertEquals(List.of("trust"), answers.asked);
+   }
+
+   @Test
+   void aChosenKeyFileMayBeProtected() throws IOException {
+      Path key = acceptedKey(Optional.of("open sesame"));
+      Answers answers = new Answers("wrong", "open sesame");
+      answers.keyFile = Optional.of(key);
+      assertFalse(servers.connect(server.as("amy"), answers).byPassword());
+      assertEquals(List.of("passphrase", "passphrase again", "trust"), answers.asked);
+   }
+
+   @Test
+   void withoutAnAcceptedKeyFileThePasswordIsAskedFor() throws IOException {
+      Path key = acceptedKey(Optional.empty());
+      Files.delete(server.folder().resolve(".ssh/authorized_keys"));
+      Answers answers = new Answers("secret");
+      answers.keyFile = Optional.of(key);
+      assertTrue(servers.connect(server.as("amy"), answers).byPassword());
+      assertEquals(List.of("trust", "password"), answers.asked);
+   }
+
+   @Test
+   void saysWhatIsWrongWithAChosenKeyFile() throws IOException {
+      Path key = acceptedKey(Optional.empty());
+      Path open = key.resolveSibling(key.getFileName() + ".pub");
+      assertEquals(open.getFileName() + " is not a private key that SSH can use", refusal(open));
+      Path missing = here.resolve("missing");
+      assertEquals("There is no key file " + missing, refusal(missing));
+   }
+
+   private String refusal(Path keyFile) {
+      Answers answers = new Answers("secret");
+      answers.keyFile = Optional.of(keyFile);
+      return assertThrows(IOException.class, () -> servers.connect(server.as("amy"), answers)).getMessage();
+   }
+
+   /// Outside the `.ssh` folder, under a name that nothing looks for.
+   private Path acceptedKey(Optional<String> passphrase) throws IOException {
+      KeyPair key = new KeyFiles(here).create(passphrase);
+      Path accepted = Files.createDirectories(server.folder().resolve(".ssh")).resolve("authorized_keys");
+      Files.writeString(accepted, KeyFiles.publicLine(key) + "\n");
+      Files.move(here.resolve(KeyFiles.OWN + ".pub"), here.resolve("deploy.pub"));
+      return Files.move(here.resolve(KeyFiles.OWN), here.resolve("deploy"));
+   }
+
+   @Test
    void saysWhyThereIsNoConnection() throws IOException {
       server.stop();
       IOException refused = assertThrows(IOException.class, () -> servers.connect(server.as("amy"), new Answers()));

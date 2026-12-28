@@ -4,12 +4,14 @@ import org.apache.sshd.common.NamedResource;
 import org.apache.sshd.common.config.keys.FilePasswordProvider;
 import org.apache.sshd.common.config.keys.writer.openssh.OpenSSHKeyEncryptionContext;
 import org.apache.sshd.common.config.keys.writer.openssh.OpenSSHKeyPairResourceWriter;
+import org.apache.sshd.common.session.SessionContext;
 import org.apache.sshd.common.util.security.SecurityUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
@@ -59,6 +61,27 @@ final class KeyFiles {
       return keys;
    }
 
+   /// Any file, chosen by the user. Empty if it is protected and this is not its passphrase.
+   static Optional<KeyPair> read(Path file, Optional<String> passphrase) throws IOException {
+      if (!Files.isRegularFile(file)) throw new IOException("There is no key file " + file);
+      Passphrase given = new Passphrase(passphrase.orElse(null));
+      Optional<KeyPair> key;
+      try {
+         key = parse(file, given);
+      } catch (AccessDeniedException e) {
+         throw new IOException("The key file " + file + " may not be read", e);
+      } catch (IOException | GeneralSecurityException | RuntimeException e) {
+         if (given.needed) return Optional.empty();
+         throw new IOException(notAKey(file), e);
+      }
+      if (key.isEmpty() && !given.needed) throw new IOException(notAKey(file));
+      return key;
+   }
+
+   private static String notAKey(Path file) {
+      return file.getFileName() + " is not a private key that SSH can use";
+   }
+
    KeyPair create(Optional<String> passphrase) throws IOException {
       try {
          KeyPair key = SecurityUtils.getKeyPairGenerator("Ed25519").generateKeyPair();
@@ -97,12 +120,37 @@ final class KeyFiles {
    private Optional<KeyPair> load(String name, FilePasswordProvider passphrase) {
       Path file = folder.resolve(name);
       if (!Files.isRegularFile(file)) return Optional.empty();
-      try (InputStream in = Files.newInputStream(file)) {
-         Iterable<KeyPair> keys = SecurityUtils.loadKeyPairIdentities(null, NamedResource.ofName(name), in, passphrase);
-         Iterator<KeyPair> all = keys == null ? List.<KeyPair>of().iterator() : keys.iterator();
-         return all.hasNext() ? Optional.of(all.next()) : Optional.empty();
+      try {
+         return parse(file, passphrase);
       } catch (IOException | GeneralSecurityException | RuntimeException e) {
          return Optional.empty();
+      }
+   }
+
+   private static Optional<KeyPair> parse(Path file, FilePasswordProvider passphrase)
+         throws IOException, GeneralSecurityException {
+      NamedResource name = NamedResource.ofName(file.getFileName().toString());
+      try (InputStream in = Files.newInputStream(file)) {
+         Iterable<KeyPair> keys = SecurityUtils.loadKeyPairIdentities(null, name, in, passphrase);
+         Iterator<KeyPair> all = keys == null ? List.<KeyPair>of().iterator() : keys.iterator();
+         return all.hasNext() ? Optional.of(all.next()) : Optional.empty();
+      }
+   }
+
+   /// Also tells whether the file asked for one.
+   private static final class Passphrase implements FilePasswordProvider {
+
+      private final String text;
+      private boolean needed;
+
+      Passphrase(String text) {
+         this.text = text;
+      }
+
+      @Override
+      public String getPassword(SessionContext session, NamedResource file, int attempt) {
+         needed = true;
+         return text;
       }
    }
 }

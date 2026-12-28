@@ -68,7 +68,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
+import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -171,25 +172,32 @@ class LayoutStabilityTest {
 
    private static Boolean checkServers() {
       InlinePrompts prompts = new InlinePrompts(new LineIcons());
-      ServerCards cards = new ServerCards(prompts, new LineIcons());
+      ServerCards cards = new ServerCards(prompts, new LineIcons(), Path.of(".ssh"));
       Region root = show(workspace(), prompts);
       Map<String, Bounds> before = bounds(root);
       List<Server> known = List.of(new Server("amy", "web01", 22), new Server("root", "nas", 2222));
-      Function<String, Optional<String>> problem = t -> t.isEmpty() ? Optional.of("Empty") : Optional.empty();
-      List<String> chosen = new ArrayList<>();
+      BiFunction<String, String, Optional<String>> problem =
+            (t, k) -> t.isEmpty() ? Optional.of("Empty") : Optional.empty();
+      List<String> typed = new ArrayList<>();
+      BiConsumer<String, String> chosen = (t, k) -> typed.add(t + " " + k);
       List<Server> forgotten = new ArrayList<>();
-      cards.server(Side.LEFT, known, problem, chosen::add, forgotten::add);
+      cards.server(Side.LEFT, known, problem, chosen, forgotten::add);
       assertEquals(before, bounds(root));
       press(root, KeyCode.ENTER);
       assertEquals("Empty", ((Label) root.lookup(".prompt-error")).getText());
       ((Button) root.lookup(".server-forget")).fire();
       assertEquals(List.of(known.getFirst()), forgotten);
+      // Past the key file and its button, round to the first server.
+      press(root, KeyCode.TAB);
+      press(root, KeyCode.TAB);
       press(root, KeyCode.TAB);
       press(root, KeyCode.ENTER);
-      cards.server(Side.LEFT, List.of(), problem, chosen::add, forgotten::add);
+      cards.server(Side.LEFT, List.of(), problem, chosen, forgotten::add);
       ((TextField) root.getScene().getFocusOwner()).setText("eve@x");
+      press(root, KeyCode.TAB);
+      ((TextField) root.getScene().getFocusOwner()).setText("deploy");
       press(root, KeyCode.ENTER);
-      assertEquals(List.of("root@nas:2222", "eve@x"), chosen);
+      assertEquals(List.of("root@nas:2222 ", "eve@x deploy"), typed);
       return true;
    }
 
@@ -205,7 +213,7 @@ class LayoutStabilityTest {
 
    private static Boolean checkServerQuestions() {
       InlinePrompts prompts = new InlinePrompts(new LineIcons());
-      ServerCards cards = new ServerCards(prompts, new LineIcons());
+      ServerCards cards = new ServerCards(prompts, new LineIcons(), Path.of(".ssh"));
       Region root = show(workspace(), prompts);
       List<Object> answers = new ArrayList<>();
       ServerPrompts.Question question = new ServerPrompts.Question("Title", "Detail", "Yes", "No");

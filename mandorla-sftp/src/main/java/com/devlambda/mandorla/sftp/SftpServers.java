@@ -81,6 +81,8 @@ public final class SftpServers implements Servers, KeySetup, AutoCloseable {
    }
 
    private boolean opensWithKey(RemoteFileSystem files, SignIn questions) throws IOException {
+      Optional<Path> chosen = questions.keyFile(files.server());
+      if (chosen.isPresent() && opensWith(chosen.get(), files, questions)) return true;
       if (opens(files, Credentials.of(keys.ready()), questions)) return true;
       if (!keys.hasOwn() || keys.own().isPresent() || !unlocks(questions)) return false;
       List<KeyPair> unlocked = keys.own().stream()
@@ -88,10 +90,22 @@ public final class SftpServers implements Servers, KeySetup, AutoCloseable {
       return opens(files, Credentials.of(unlocked), questions);
    }
 
+   private boolean opensWith(Path keyFile, RemoteFileSystem files, SignIn questions) throws IOException {
+      Optional<KeyPair> key = KeyFiles.read(keyFile, Optional.empty());
+      boolean again = false;
+      while (key.isEmpty()) {
+         Optional<String> passphrase = questions.passphrase(keyFile.getFileName().toString(), again);
+         if (passphrase.isEmpty()) return false;
+         key = KeyFiles.read(keyFile, passphrase);
+         again = true;
+      }
+      return opens(files, Credentials.of(List.of(key.get())), questions);
+   }
+
    private boolean unlocks(SignIn questions) {
-      Optional<String> passphrase = questions.passphrase(false);
+      Optional<String> passphrase = questions.passphrase(KeyFiles.OWN, false);
       while (passphrase.isPresent() && !keys.unlock(passphrase.get())) {
-         passphrase = questions.passphrase(true);
+         passphrase = questions.passphrase(KeyFiles.OWN, true);
       }
       return passphrase.isPresent();
    }

@@ -1440,6 +1440,33 @@
    -fx-stroke: -mnd-text2;
 }
 
+.server-key {
+   -fx-spacing: 6;
+}
+
+.server-browse {
+   -fx-padding: 6 9 6 9;
+   -fx-background-color: -mnd-chrome;
+   -fx-background-insets: 0;
+   -fx-background-radius: 8;
+   -fx-border-color: transparent;
+   -fx-border-radius: 8;
+   -fx-border-width: 1.5;
+   -fx-cursor: hand;
+}
+
+.server-browse:hover {
+   -fx-background-color: -mnd-border;
+}
+
+.server-browse:focused {
+   -fx-border-color: -mnd-accent;
+}
+
+.server-browse .icon {
+   -fx-stroke: -mnd-text2;
+}
+
 .permissions {
    -fx-hgap: 8;
    -fx-vgap: 6;
