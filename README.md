@@ -11,7 +11,7 @@ A file manager with two panels, for people who like their tools quiet. Free and 
 
 *Mandorla* is Italian for almond. It is the shape you get where two circles overlap. In old church art it frames holy figures, and many see in it the place where heaven and earth meet. Here the two circles are two folders, side by side, and the work happens in between: you copy, move and compare from one to the other.
 
-*Dewald Pretorius, DevLambda*
+*Dewald Pretorius, [DevLambda](https://devlambda.co.za)*
 
 ## What it does
 
