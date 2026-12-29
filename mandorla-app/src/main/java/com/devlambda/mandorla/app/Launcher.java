@@ -14,7 +14,8 @@ public final class Launcher {
    private Launcher() {
    }
 
-   public static void main(String[] args) {
+   public static void main(String[] given) {
+      String[] args = WindowsArguments.original(given);
       // Only the installed or unpacked app, as a build of the source should start beside it. Scripted runs and
       // other settings files go their own way too.
       boolean single = System.getProperty("jpackage.app-path") != null && Arrays.stream(args)

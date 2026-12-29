@@ -75,6 +75,7 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -148,7 +149,7 @@ public final class Main extends Application {
             new ServerItems(serverCommands), commands,
             FolderItems.recent(places, workspace), new FileItems(workspace)));
       SettingsView settings = new SettingsView(registry, workspace, preferences, tools::automaticEditor,
-            systemChoice(), icons, io, this::onUiThread);
+            systemChoices(), icons, io, this::onUiThread);
       // Set by the installed app's launcher.
       String version = options.getOrDefault("version", System.getProperty("jpackage.app-version"));
       Optional<UpdateNotice> updates = Optional.ofNullable(version).flatMap(Version::parse)
@@ -267,10 +268,15 @@ public final class Main extends Application {
       workspace.active().goTo(path, opened, failed);
    }
 
-   /// What the settings can switch on this system: Win+E on Windows, the default file manager on Linux.
-   private static Optional<SystemChoice> systemChoice() {
-      Optional<SystemChoice> windows = windowsLauncher().map(ExplorerKey::new);
-      return windows.or(() -> DefaultFileManager.find(settingsFolder()));
+   /// What the settings can switch on this system: Win+E and folders on Windows, the default file manager on Linux.
+   private static List<SystemChoice> systemChoices() {
+      List<SystemChoice> choices = new ArrayList<>();
+      windowsLauncher().map(ExplorerKey::new).ifPresent(choices::add);
+      if (installation() == Installation.WINDOWS_INSTALLER) {
+         windowsLauncher().map(l -> new ExplorerFolders(l, ExplorerFolders.CLASSES)).ifPresent(choices::add);
+      }
+      DefaultFileManager.find(settingsFolder()).ifPresent(choices::add);
+      return choices;
    }
 
    /// The program that starts this copy on Windows; built from source there is none.

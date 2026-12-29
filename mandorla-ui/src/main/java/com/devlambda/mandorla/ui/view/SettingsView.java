@@ -30,6 +30,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Executor;
@@ -55,18 +57,16 @@ public final class SettingsView implements View {
    private final Button reset;
    private final ToggleButton hidden = new ToggleButton();
    private final ToggleButton updates = new ToggleButton();
-   private final Optional<SystemChoice> systemChoice;
-   private final ToggleButton systemSwitch = new ToggleButton();
+   private final Map<SystemChoice, ToggleButton> systemSwitches = new LinkedHashMap<>();
 
-   /// `automaticEditor` names the editor used when none is chosen. `systemChoice` is a choice that the operating
-   /// system keeps, such as Win+E on Windows, if there is one here. Both are asked on `io`.
+   /// `automaticEditor` names the editor used when none is chosen. `systemChoices` are those that the
+   /// operating system keeps, such as Win+E on Windows. Both are asked on `io`.
    public SettingsView(CommandRegistry registry, Workspace workspace, Preferences preferences,
-         Supplier<String> automaticEditor, Optional<SystemChoice> systemChoice, IconSet icons, Executor io,
+         Supplier<String> automaticEditor, List<SystemChoice> systemChoices, IconSet icons, Executor io,
          Executor ui) {
       this.workspace = workspace;
       this.preferences = preferences;
       this.automaticEditor = automaticEditor;
-      this.systemChoice = systemChoice;
       this.icons = icons;
       this.io = io;
       this.ui = ui;
@@ -84,7 +84,7 @@ public final class SettingsView implements View {
 
       card.getStyleClass().add("settings-card");
       card.getChildren().addAll(header(), themeRow(), editorRows(), hiddenRow(), updatesRow());
-      systemChoice.ifPresent(c -> card.getChildren().add(systemRow(c)));
+      systemChoices.forEach(c -> card.getChildren().add(systemRow(c)));
       card.addEventFilter(KeyEvent.KEY_PRESSED, this::pressed);
       preferences.onChanged(this::update);
    }
@@ -155,6 +155,8 @@ public final class SettingsView implements View {
    }
 
    private Node systemRow(SystemChoice choice) {
+      ToggleButton systemSwitch = new ToggleButton();
+      systemSwitches.put(choice, systemSwitch);
       systemSwitch.getStyleClass().setAll("settings-switch");
       systemSwitch.setGraphic(new Circle(8));
       systemSwitch.setTooltip(new Tooltip(choice.explanation()));
@@ -164,6 +166,7 @@ public final class SettingsView implements View {
 
    /// The switch then shows what the system really has; until then it cannot be pressed again.
    private void switchSystemChoice(SystemChoice choice) {
+      ToggleButton systemSwitch = systemSwitches.get(choice);
       boolean wanted = systemSwitch.isSelected();
       systemSwitch.setDisable(true);
       io.execute(() -> changeSystemChoice(choice, wanted));
@@ -180,10 +183,11 @@ public final class SettingsView implements View {
 
    private void readSystemChoice(SystemChoice choice) {
       boolean on = isOn(choice);
-      ui.execute(() -> showSystemChoice(on));
+      ui.execute(() -> showSystemChoice(choice, on));
    }
 
-   private void showSystemChoice(boolean on) {
+   private void showSystemChoice(SystemChoice choice, boolean on) {
+      ToggleButton systemSwitch = systemSwitches.get(choice);
       systemSwitch.setSelected(on);
       systemSwitch.setDisable(false);
    }
@@ -260,7 +264,7 @@ public final class SettingsView implements View {
       themes.forEach((theme, choice) -> choice.setSelected(theme == preferences.theme()));
       hidden.setSelected(workspace.active().showHidden());
       updates.setSelected(preferences.checkUpdates());
-      systemChoice.ifPresent(c -> io.execute(() -> readSystemChoice(c)));
+      systemSwitches.keySet().forEach(c -> io.execute(() -> readSystemChoice(c)));
       Optional<Path> editor = preferences.editor();
       automatic.setVisible(editor.isEmpty());
       automatic.setManaged(editor.isEmpty());

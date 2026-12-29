@@ -63,6 +63,8 @@
       <Custom Action="RemoveInstalledFiles" Before="RemoveExistingProducts">INSTALLEDFOLDER AND (JP_UPGRADABLE_FOUND OR JP_DOWNGRADABLE_FOUND OR REMOVE="ALL")</Custom>
       <Custom Action="ApplyWinE" After="InstallFinalize">NOT REMOVE="ALL"</Custom>
       <Custom Action="RemoveWinE" After="InstallFinalize">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="MoveFolders" After="InstallFinalize">NOT REMOVE="ALL"</Custom>
+      <Custom Action="RemoveFolders" After="InstallFinalize">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
     </InstallExecuteSequence>
 
     <!-- Win+E opens the app when WINEOPENSAPP is set, by its checkbox on the page of shortcuts (added by
@@ -123,5 +125,69 @@
     ]]></Property>
     <CustomAction Id="ApplyWinE" Property="WINESCRIPT" JScriptCall="apply" Execute="immediate" Return="ignore"/>
     <CustomAction Id="RemoveWinE" Property="WINESCRIPT" JScriptCall="removeAll" Execute="immediate"
+                  Return="ignore"/>
+
+    <!-- Folders and drives open in the app when its settings say so (app.ExplorerFolders). Were that left behind, no
+         folder would open any more: it moves along when the app is installed elsewhere, and goes with the app. -->
+    <Property Id="FOLDERSCRIPT"><![CDATA[
+      var ARGUMENTS = { Directory: "\"%1\"", Drive: "%1" };
+
+      function move() {
+         var shell = new ActiveXObject("WScript.Shell");
+         for (var kind in ARGUMENTS) {
+            if (isOurs(shell, kind)) {
+               shell.RegWrite(verb(kind) + "command\\",
+                     "\"" + Session.Property("INSTALLDIR") + "Mandorla Commander.exe\" " + ARGUMENTS[kind], "REG_SZ");
+            }
+         }
+         return 1;
+      }
+
+      function removeAll() {
+         var shell = new ActiveXObject("WScript.Shell");
+         for (var kind in ARGUMENTS) {
+            if (isOurs(shell, kind)) {
+               remove(shell, kind);
+            }
+         }
+         return 1;
+      }
+
+      // The keys above stay, as this cannot tell whether they hold anything else; empty, they do nothing.
+      function remove(shell, kind) {
+         try {
+            if (/^open$/i.test(shell.RegRead(classKey(kind) + "shell\\"))) {
+               // The name of the default value is empty, which RegDelete cannot say, so it gets what Windows has.
+               shell.RegWrite(classKey(kind) + "shell\\", "none", "REG_SZ");
+            }
+         } catch (e) {
+         }
+         var keys = [verb(kind) + "command\\", verb(kind)];
+         for (var i = 0; i < keys.length; i++) {
+            try {
+               shell.RegDelete(keys[i]);
+            } catch (e) {
+            }
+         }
+      }
+
+      function isOurs(shell, kind) {
+         try {
+            return /Mandorla Commander\.exe/i.test(shell.RegRead(verb(kind) + "command\\"));
+         } catch (e) {
+            return false;
+         }
+      }
+
+      function verb(kind) {
+         return classKey(kind) + "shell\\open\\";
+      }
+
+      function classKey(kind) {
+         return "HKCU\\Software\\Classes\\" + kind + "\\";
+      }
+    ]]></Property>
+    <CustomAction Id="MoveFolders" Property="FOLDERSCRIPT" JScriptCall="move" Execute="immediate" Return="ignore"/>
+    <CustomAction Id="RemoveFolders" Property="FOLDERSCRIPT" JScriptCall="removeAll" Execute="immediate"
                   Return="ignore"/>
 

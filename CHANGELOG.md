@@ -2,6 +2,11 @@
 
 What changes for the people who use Mandorla Commander, the latest version first. The section of a version becomes the text of its release on GitHub.
 
+## 1.11.0
+
+- **Open folders and drives** in Mandorla Commander on Windows: switch it on in the settings, and those you open from the desktop, in File Explorer or from other programs come to Mandorla. "Show in folder" in browsers still opens File Explorer. It needs the installed version; uninstalling gives folders back to File Explorer.
+- A folder given when starting Mandorla Commander on Windows now opens whatever script its name is in, such as Greek or Japanese.
+
 ## 1.10.0
 
 - **Choose a key file for a server:** when you connect over SFTP, you can now pick any key file, whatever its name and folder, with or without a passphrase. Mandorla remembers it for that server.

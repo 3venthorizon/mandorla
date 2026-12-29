@@ -48,7 +48,22 @@ final class WindowsShell {
          FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT));
    private static final MethodHandle UNINITIALIZE = function("ole32", "CoUninitialize", FunctionDescriptor.ofVoid());
 
+   private static final MethodHandle NOTIFY = function("shell32", "SHChangeNotify",
+         FunctionDescriptor.ofVoid(JAVA_INT, JAVA_INT, ADDRESS, ADDRESS));
+   private static final int ASSOCIATIONS_CHANGED = 0x08000000;
+
    private WindowsShell() {
+   }
+
+   /// Tells Explorer to read again which program opens what.
+   static void associationsChanged() throws IOException {
+      try {
+         NOTIFY.invokeExact(ASSOCIATIONS_CHANGED, 0, MemorySegment.NULL, MemorySegment.NULL);
+      } catch (RuntimeException | Error e) {
+         throw e;
+      } catch (Throwable e) {
+         throw new IOException(e);
+      }
    }
 
    /// Returns once the program has started. The shell needs a real thread that is set up for it.

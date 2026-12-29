@@ -24,7 +24,7 @@ A file manager with two panels, for people who like their tools quiet. Free and 
 - **Find by the numbers.** F12 charts the folder, and everything below it, by size, type, age and depth. Drag across a chart, or type a name or extension, and the panel shows only what matches.
 - **Servers as if they were drives.** Press Ctrl+K and type `user@host` to open a Linux or Unix machine over SFTP, the file service of SSH, or `ftp://user@host` for FTP, encrypted wherever the server can do that.
 - **Unix permissions.** See and change mode, owner and group, on servers and on Linux.
-- **At home on your system.** On Windows, Win+E can open it instead of File Explorer; on Linux it can be the default file manager. It tells you when a new version is out.
+- **At home on your system.** On Windows it can take the place of File Explorer for Win+E, folders and drives; on Linux it can be the default file manager. It tells you when a new version is out.
 - **Light and dark**, following your system.
 
 All features and keys are in [docs/DESIGN.md](docs/DESIGN.md), and what changed in each version is in [CHANGELOG.md](CHANGELOG.md).
