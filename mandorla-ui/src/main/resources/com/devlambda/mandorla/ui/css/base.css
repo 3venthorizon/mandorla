@@ -234,6 +234,42 @@
    -fx-text-fill: -mnd-text3;
 }
 
+.about-signature {
+   -fx-spacing: 4;
+   -fx-alignment: bottom-left;
+}
+
+.about-signature .label {
+   /* On the line that the letters of the logo stand on. */
+   -fx-padding: 0 0 1 0;
+}
+
+.about-site {
+   -fx-padding: 4 6 4 6;
+   -fx-background-color: transparent;
+   -fx-background-radius: 8;
+   -fx-border-color: transparent;
+   -fx-border-radius: 8;
+   -fx-border-width: 1.5;
+   -fx-cursor: hand;
+}
+
+.about-site:hover {
+   -fx-background-color: -mnd-chrome;
+}
+
+.about-site:focus-visible {
+   -fx-border-color: -mnd-text;
+}
+
+.site-letters {
+   -fx-fill: -mnd-text;
+}
+
+.site-lambda {
+   -fx-fill: -mnd-lambda;
+}
+
 .about-links,
 .about-support {
    -fx-spacing: 6;

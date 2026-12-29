@@ -699,6 +699,8 @@ class LayoutStabilityTest {
       Node card = root.lookup(".about-card");
       assertEquals(12, boundsOf(card).getMinX(), 1);
       assertTrue(boundsOf(card).getMaxY() < 600, "cut off in a small window");
+      ((Button) root.lookup(".about-site")).fire();
+      assertEquals("https://devlambda.co.za", OPENED.removeLast());
       ((Button) root.lookup(".about-link")).fire();
       assertEquals(List.of("https://github.com/3venthorizon/mandorla"), OPENED);
       ((Button) root.lookup(".settings-button")).fire();

@@ -6,6 +6,7 @@ What changes for the people who use Mandorla Commander, the latest version first
 
 - **Open folders and drives** in Mandorla Commander on Windows: switch it on in the settings, and those you open from the desktop, in File Explorer or from other programs come to Mandorla. "Show in folder" in browsers still opens File Explorer. It needs the installed version; uninstalling gives folders back to File Explorer.
 - A folder given when starting Mandorla Commander on Windows now opens whatever script its name is in, such as Greek or Japanese.
+- The About card links to the site of DevLambda, with its logo.
 
 ## 1.10.0
 

@@ -101,7 +101,7 @@ Starting the app again, by Win+E or otherwise, brings the window that is open to
 A few seconds after the window opens, the app asks GitHub for its latest release, unless that is switched off in the settings or the app was built from source. If the release is newer, the status bar says so. The copy installed with the Windows installer then updates with one click: it downloads the installer, checks it against the release's `SHA256SUMS`, starts it and closes. The portable zip and the Linux packages open the release's page instead. Nothing is said when GitHub cannot be reached. **Check for updates**, in the palette and on the About card, works either way, and also says when there is nothing newer or what went wrong.
 
 ### About
-A card below the logo: the version, the story of the app, links to the project and to what is new, **Check for updates**, and a Bitcoin address for donations, which its button copies. The same story is in `README.md`. Also in the palette.
+A card below the logo: the version, the story of the app, signed with the logo of DevLambda, which opens [its site](https://devlambda.co.za), links to the project and to what is new, **Check for updates**, and a Bitcoin address for donations, which its button copies. The same story is in `README.md`. Also in the palette.
 
 ### Remembered between runs
 Both folders, sorting, groups, hidden files, tree widths, the window, favourites, recent folders and commands, servers, and the settings. Of a panel that shows a server, the last folder on this computer is remembered. These are in `%APPDATA%\Mandorla\settings.properties` on Windows and in `~/.config/mandorla/settings.properties` on Linux. Accepted certificates and saved passwords are kept apart, see Servers.

@@ -5,6 +5,7 @@ import com.devlambda.mandorla.core.command.CommandRegistry;
 import com.devlambda.mandorla.core.command.DefaultCommands;
 import com.devlambda.mandorla.ui.View;
 import com.devlambda.mandorla.ui.icon.IconSet;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
@@ -20,6 +21,9 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.FillRule;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.transform.Scale;
 
 import java.util.Map;
 import java.util.Optional;
@@ -30,14 +34,19 @@ public final class AboutView implements View {
 
    static final String BITCOIN = "bc1qp729g02ctal8d4t7zdaeurraqeuxy3dw6eevex";
 
+   private static final String SITE = "https://devlambda.co.za";
    private static final String PROJECT = "https://github.com/3venthorizon/mandorla";
    /// The same text is in README.md.
    private static final String STORY = """
          Mandorla is Italian for almond. It is the shape you get where two circles overlap. In old church art it \
          frames holy figures, and many see in it the place where heaven and earth meet. Here the two circles are two \
-         folders, side by side, and the work happens in between: you copy, move and compare from one to the other.
+         folders, side by side, and the work happens in between: you copy, move and compare from one to the other.""";
 
-         Dewald Pretorius, DevLambda""";
+   /// The logo of the site, from its `Logo.astro`: D, E and V, and the lambda in red.
+   private static final String SITE_LETTERS = "M0 0h14a20 20 0 0 1 0 40H0ZM7 7v26h7a13 13 0 0 0 0-26Z"
+         + "M42 0h24v7H42ZM45 16.5h18v7H45ZM42 33h24v7H42ZM72 0h7.5L91 29.7 102.5 0h7.5L94.5 40h-7Z";
+   private static final String SITE_LAMBDA = "M118.58-14h11.5L151 40h-11.5L130 15.48 120.5 40H109L124.25.65Z";
+   private static final double SITE_LOGO_SCALE = 0.4;
 
    private final IconSet icons;
    private final Consumer<String> browser;
@@ -66,7 +75,7 @@ public final class AboutView implements View {
       checkUpdates.ifPresent(check -> links.getChildren().add(checkLink(check)));
       VBox support = new VBox(new Label("It is free. A donation helps me to keep going."), address());
       support.getStyleClass().add("about-support");
-      VBox card = new VBox(header(version), story, links, support);
+      VBox card = new VBox(header(version), story, signature(), links, support);
       card.getStyleClass().add("about-card");
       card.addEventFilter(KeyEvent.KEY_PRESSED, this::pressed);
       popover = new Popover(card, opener, false, this::showCopy);
@@ -99,6 +108,31 @@ public final class AboutView implements View {
       HBox header = new HBox(logo(), title, close);
       header.getStyleClass().add("about-header");
       return header;
+   }
+
+   private Node signature() {
+      Button site = new Button(null, siteLogo());
+      site.getStyleClass().setAll("about-site");
+      site.setAccessibleText("DevLambda");
+      site.setTooltip(new Tooltip(SITE));
+      site.setOnAction(e -> browser.accept(SITE));
+      HBox signature = new HBox(new Label("Dewald Pretorius"), site);
+      signature.getStyleClass().add("about-signature");
+      return signature;
+   }
+
+   private static Node siteLogo() {
+      SVGPath letters = new SVGPath();
+      letters.setContent(SITE_LETTERS);
+      letters.setFillRule(FillRule.EVEN_ODD);
+      letters.getStyleClass().add("site-letters");
+      SVGPath lambda = new SVGPath();
+      lambda.setContent(SITE_LAMBDA);
+      lambda.getStyleClass().add("site-lambda");
+      Group logo = new Group(letters, lambda);
+      logo.getTransforms().add(new Scale(SITE_LOGO_SCALE, SITE_LOGO_SCALE));
+      // The button's own layout does not count transforms, only a group around them does.
+      return new Group(logo);
    }
 
    private static Node logo() {
