@@ -1,6 +1,6 @@
 # Mandorla Commander
 
-A file manager with two panels, for people who like their tools quiet. Free and open source, for Windows and Linux.
+A dual-panel file manager: copy or move files from one side to the other and vice versa, with a mouse drag or just the keyboard. Free and open source, for Windows and Linux.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dark.png">
